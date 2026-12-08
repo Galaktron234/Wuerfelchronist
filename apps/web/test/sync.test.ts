@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LocalStore } from '../src/lib/store';
+import { resolveConflict, syncDocuments, type Fetcher } from '../src/lib/sync';
+import { THEMES, themeContrastProblems } from '../src/lib/themes';
+
+/** Kleiner Server-Ersatz mit derselben Versionslogik wie der echte Server. */
+function fakeServer() {
+  const docs = new Map<string, any>();
+  let seq = 0;
+  const fetcher: Fetcher = async (_url, init) => {
+    const req = JSON.parse(String(init!.body));
+    const accepted: any[] = [];
+    const conflicts: any[] = [];
+    for (const c of req.changes) {
+      const cur = docs.get(c.id);
+      if ((cur?.version ?? 0) !== c.baseVersion) {
+        conflicts.push({ id: c.id, server: cur ?? null, reason: 'version' });
+        continue;
+      }
+      const d = { id: c.id, type: c.type, system: c.system, parentId: c.parentId, version: (cur?.version ?? 0) + 1, data: c.data, deleted: c.deleted, updatedAt: c.changedAt, seq: ++seq };
+      docs.set(c.id, d);
+      accepted.push({ id: c.id, version: d.version });
+    }
+    const pull = [...docs.values()].filter((d) => d.seq > req.cursor).sort((a, b) => a.seq - b.seq);
+    return new Response(JSON.stringify({ accepted, conflicts, pull, cursor: pull.at(-1)?.seq ?? req.cursor }));
+  };
+  return { docs, fetcher };
+}
+
+let n = 0;
+const newStore = () => new LocalStore(`test-${n++}`);
+
+describe('Offline-Abgleich', () => {
+  let server: ReturnType<typeof fakeServer>;
+  beforeEach(() => {
+    server = fakeServer();
+  });
+
+  it('offline gespeicherte Änderungen werden beim Abgleich hochgeladen', async () => {
+    const s = newStore();
+    await s.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: null, data: { titel: 'Rotfurt' }, deleted: false });
+    expect(await s.pendingCount()).toBe(1);
+    const r = await syncDocuments(s, server.fetcher);
+    expect(r).toMatchObject({ sent: 1, accepted: 1 });
+    expect(await s.pendingCount()).toBe(0);
+    expect((await s.docs.get('sz1'))?.version).toBe(1);
+  });
+
+  it('zwei Geräte: zweite Änderung wird Konflikt, nichts geht verloren', async () => {
+    const laptop = newStore();
+    const tablet = newStore();
+    await laptop.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: null, data: { titel: 'A' }, deleted: false });
+    await syncDocuments(laptop, server.fetcher);
+    await syncDocuments(tablet, server.fetcher);
+    // Beide ändern offline
+    await laptop.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: null, data: { titel: 'Laptop' }, deleted: false });
+    await tablet.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: null, data: { titel: 'Tablet' }, deleted: false });
+    await syncDocuments(tablet, server.fetcher);
+    const r = await syncDocuments(laptop, server.fetcher);
+    expect(r.conflicts).toBe(1);
+    const c = await laptop.conflicts.get('sz1');
+    expect(c?.local.data.titel).toBe('Laptop');
+    expect(c?.server?.data.titel).toBe('Tablet');
+    // SL entscheidet sich für die eigene Fassung
+    await resolveConflict(laptop, 'sz1', 'lokal');
+    await syncDocuments(laptop, server.fetcher);
+    expect(server.docs.get('sz1').data.titel).toBe('Laptop');
+    expect(await laptop.conflicts.count()).toBe(0);
+  });
+
+  it('Serveränderungen kommen auf andere Geräte', async () => {
+    const a = newStore();
+    const b = newStore();
+    await a.saveDoc({ id: 'n1', type: 'nsc', system: 'dsa5', parentId: null, data: { name: 'Bogdan' }, deleted: false });
+    await syncDocuments(a, server.fetcher);
+    await syncDocuments(b, server.fetcher);
+    expect((await b.docs.get('n1'))?.data.name).toBe('Bogdan');
+  });
+});
+
+describe('Themes', () => {
+  it('alle mitgelieferten Themes erfüllen WCAG AA', () => {
+    for (const th of THEMES) expect(themeContrastProblems(th), th.name).toEqual([]);
+  });
+});

@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test';
+
+const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
+
+test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({ page }) => {
+  await page.goto(BASE);
+  await expect(page.getByRole('heading', { name: 'SL-Zentrale einrichten' })).toBeVisible();
+  await page.getByLabel('Benutzername').fill('galak');
+  await page.getByLabel('Anzeigename').fill('Galak');
+  await page.getByLabel('Passwort').fill('geheim-1234');
+  await page.getByRole('button', { name: 'Konto anlegen' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Bibliothek' })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Suchen …' }).fill('goblin');
+  await page.getByRole('button', { name: 'Goblin Warrior' }).click();
+  await expect(page.getByRole('heading', { name: 'Goblin Warrior' })).toBeVisible();
+  await expect(page.getByText('Geprüft')).toBeVisible();
+  await page.screenshot({ path: 'e2e/out/bibliothek-dnd.png', fullPage: true });
+
+  await page.getByRole('button', { name: 'DSA5' }).click();
+  await page.getByRole('button', { name: 'Werteblock einfügen' }).click();
+  await page.getByLabel('Kopierter Text').fill('Ilka, die Mittagsfrau\nLeP 22 AsP 34\nSichel: AT 14 TP 1W6+3\nZauber: Horriphobus 10, Duplicatus 10\nTypus: Geist (niederer)');
+  await page.getByRole('button', { name: 'Werte erkennen' }).click();
+  await expect(page.getByText(/INI fehlt/)).toBeVisible();
+  await page.getByLabel('Quelle (Buch oder Webseite)').fill('Abend 1, NSCs und Monster');
+  await page.getByLabel('Begründung').fill('Werte laut Abenteuer');
+  await page.getByRole('button', { name: 'Mit SL-Entscheid speichern' }).click();
+  await expect(page.getByText('Gespeichert.')).toBeVisible();
+  await expect(page.getByLabel('Suche', { exact: false }).first()).toHaveValue('');
+  await expect(page.getByText(/\d+ SL-Entscheide/).first()).toBeVisible();
+  await expect(page.getByText('1 Treffer')).toBeVisible();
+  await page.screenshot({ path: 'e2e/out/werteblock-dsa5.png', fullPage: true });
+
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('radio', { name: /Finsterwald/ }).click();
+  await expect(page.getByText('Kontrast geprüft')).toBeVisible();
+  await page.screenshot({ path: 'e2e/out/einstellungen-finsterwald.png', fullPage: true });
+});

@@ -96,3 +96,13 @@ describe('Abgleich', () => {
     expect(r.body.conflicts[0].reason).toBe('fremd');
   });
 });
+
+describe('Offline-Abgleich der Bibliothek', () => {
+  it('liefert Einträge seitenweise ab Cursor', async () => {
+    const a = await req('GET', '/api/library-changes?since=0&limit=100');
+    expect(a.body.entries).toHaveLength(100);
+    expect(a.body.more).toBe(true);
+    const b = await req('GET', `/api/library-changes?since=${a.body.cursor}&limit=100`);
+    expect(b.body.entries[0].id).not.toBe(a.body.entries[0].id);
+  });
+});

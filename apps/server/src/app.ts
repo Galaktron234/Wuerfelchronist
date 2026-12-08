@@ -163,6 +163,13 @@ export function buildApp(opts: AppOptions) {
     return { entry, check };
   });
 
+  /** Für den Offline-Speicher: alle Bibliothekseinträge seit einer Änderungsnummer, seitenweise. */
+  app.get('/api/library-changes', { preHandler: requireUser }, async (req) => {
+    const q = z.object({ since: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(2000).default(1000) }).parse(req.query);
+    const rows = db.prepare('SELECT entry, seq FROM library WHERE seq > ? ORDER BY seq LIMIT ?').all(q.since, q.limit) as { entry: string; seq: number }[];
+    return { entries: rows.map((r) => JSON.parse(r.entry) as LibraryEntry), cursor: rows.at(-1)?.seq ?? q.since, more: rows.length === q.limit };
+  });
+
   app.get('/api/rulesets', { preHandler: requireUser }, async () => ({ rulesets: listRulesets(db) }));
 
   // ---------- Abgleich ----------

@@ -1,0 +1,271 @@
+import { dnd2024, type CheckedIssue, type LibraryEntry, type SystemId } from '@slz/shared';
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api';
+import { useApp } from '../lib/app-context';
+import { store } from '../lib/store';
+import { WerteblockImport } from './WerteblockImport';
+
+interface Hit {
+  id: string;
+  name: string;
+  kind: string;
+  origin: string;
+  variantOf: string | null;
+}
+
+export interface Check {
+  ok: boolean;
+  issues: CheckedIssue[];
+  messages: string[];
+}
+
+const KINDS: Record<SystemId, { id: string; de: string; en: string }[]> = {
+  dnd2024: [
+    { id: 'kreatur', de: 'Monster', en: 'Monsters' },
+    { id: 'zauber', de: 'Zauber', en: 'Spells' },
+    { id: 'zustand', de: 'Zustände', en: 'Conditions' },
+    { id: 'gegenstand', de: 'Ausrüstung', en: 'Equipment' },
+    { id: 'magischer-gegenstand', de: 'Magische Gegenstände', en: 'Magic items' },
+    { id: 'talentmerkmal', de: 'Talente', en: 'Feats' },
+    { id: 'klasse', de: 'Klassen', en: 'Classes' },
+    { id: 'spezies', de: 'Spezies', en: 'Species' },
+  ],
+  dsa5: [
+    { id: 'kreatur', de: 'Kreaturen', en: 'Creatures' },
+    { id: 'nsc', de: 'NSCs', en: 'NPCs' },
+    { id: 'zauber', de: 'Zauber', en: 'Spells' },
+    { id: 'liturgie', de: 'Liturgien', en: 'Liturgies' },
+    { id: 'sonderfertigkeit', de: 'Sonderfertigkeiten', en: 'Special abilities' },
+    { id: 'waffe', de: 'Waffen', en: 'Weapons' },
+    { id: 'ruestung', de: 'Rüstungen', en: 'Armor' },
+    { id: 'alchimie', de: 'Alchimie', en: 'Alchemy' },
+    { id: 'zustand', de: 'Zustände', en: 'Conditions' },
+  ],
+};
+
+async function searchOffline(system: SystemId, kind: string, q: string): Promise<{ hits: Hit[]; total: number }> {
+  const needle = q.trim().toLowerCase();
+  const all = await store.library.where('[system+kind]').equals([system, kind]).toArray();
+  const hits = all
+    .filter((e) => !needle || e.name.toLowerCase().includes(needle))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((e) => ({ id: e.id, name: e.name, kind: e.kind, origin: e.entry.origin, variantOf: e.entry.variantOf ?? null }));
+  return { hits: hits.slice(0, 100), total: hits.length };
+}
+
+export function LibraryView() {
+  const { t, locale, online } = useApp();
+  const [system, setSystem] = useState<SystemId>('dnd2024');
+  const [kind, setKind] = useState('kreatur');
+  const [q, setQ] = useState('');
+  const [result, setResult] = useState<{ hits: Hit[]; total: number }>({ hits: [], total: 0 });
+  const [selected, setSelected] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      const run = online
+        ? api<{ hits: Hit[]; total: number }>(`/api/library?system=${system}&kind=${kind}&q=${encodeURIComponent(q)}&limit=100`).catch(() =>
+            searchOffline(system, kind, q),
+          )
+        : searchOffline(system, kind, q);
+      void run.then((r) => !cancelled && setResult(r));
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [system, kind, q, online, reload]);
+
+  return (
+    <>
+      <div className="row">
+        <h1 className="grow">{t('bib.titel')}</h1>
+        <div role="group" aria-label="Regelsystem" className="row">
+          {(['dsa5', 'dnd2024'] as const).map((s) => (
+            <button key={s} type="button" className="chip" aria-pressed={system === s} onClick={() => { setSystem(s); setKind('kreatur'); setSelected(null); setQ(''); }}>
+              {t(`system.${s}`)}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="primary" onClick={() => setImportOpen((v) => !v)} aria-expanded={importOpen}>
+          {t('bib.werteblock')}
+        </button>
+      </div>
+
+      {importOpen && <WerteblockImport system={system} onSaved={() => setReload((n) => n + 1)} />}
+
+      <div className="row" role="group" aria-label="Kategorie">
+        {KINDS[system].map((k) => (
+          <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setSelected(null); }}>
+            {k[locale]}
+          </button>
+        ))}
+      </div>
+
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <section className="panel" style={{ flex: '2 1 380px', minWidth: 0, padding: 0, overflowX: 'auto' }} aria-label={t('bib.titel')}>
+          <div className="row" style={{ padding: 12 }}>
+            <input type="search" className="grow" aria-label={t('bib.suche')} placeholder={t('bib.suche')} value={q} onChange={(e) => setQ(e.target.value)} />
+            <span className="muted">{t('bib.treffer', { n: result.total })}</span>
+          </div>
+          {result.hits.length === 0 ? (
+            <p className="muted" style={{ padding: '0 16px 16px' }}>{t('bib.leer')}</p>
+          ) : (
+            <table>
+              <tbody>
+                {result.hits.map((h) => (
+                  <tr key={h.id} className="selectable" aria-selected={selected === h.id} onClick={() => setSelected(h.id)}>
+                    <td>
+                      <button type="button" onClick={() => setSelected(h.id)} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600 }}>
+                        {h.name}
+                      </button>
+                      {h.origin !== 'regeldaten' && <div className="muted" style={{ fontSize: 12 }}>{h.origin}</div>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <section style={{ flex: '3 1 460px', minWidth: 0 }}>{selected && <EntryDetail id={selected} />}</section>
+      </div>
+    </>
+  );
+}
+
+function EntryDetail({ id }: { id: string }) {
+  const { online } = useApp();
+  const [data, setData] = useState<{ entry: LibraryEntry; check: Check | null } | null>(null);
+  useEffect(() => {
+    setData(null);
+    const load = async () => {
+      if (online) {
+        try {
+          return await api<{ entry: LibraryEntry; check: Check }>(`/api/library/${encodeURIComponent(id)}`);
+        } catch {
+          /* offline weiter */
+        }
+      }
+      const local = await store.library.get(id);
+      return local ? { entry: local.entry, check: null } : null;
+    };
+    void load().then(setData);
+  }, [id, online]);
+  if (!data) return <div className="panel muted">…</div>;
+  const { entry, check } = data;
+  return (
+    <article className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div>
+        <span className="label">{entry.kind}</span>
+        <h2>{entry.name}</h2>
+      </div>
+      {check && <CheckBox check={check} />}
+      {entry.system === 'dnd2024' && entry.kind === 'kreatur' ? <DndMonsterView m={entry.data as unknown as dnd2024.DndMonster} /> : <GenericData data={entry.data} />}
+      {entry.source && (
+        <p className="muted" style={{ fontSize: 12 }}>
+          {entry.source.url ? <a href={entry.source.url} target="_blank" rel="noreferrer">{entry.source.title}</a> : entry.source.title}
+          {entry.source.page ? `, S. ${entry.source.page}` : ''}
+          {entry.source.license ? <><br />{entry.source.license}</> : null}
+        </p>
+      )}
+    </article>
+  );
+}
+
+export function CheckBox({ check }: { check: Check }) {
+  const { t } = useApp();
+  if (check.issues.length === 0) return <p className="ok">{t('bib.geprueft')}</p>;
+  const items = check.issues.map((issue, n) => ({ issue, msg: check.messages[n] }));
+  const open = items.filter((x) => !x.issue.ruling);
+  const ruled = items.filter((x) => x.issue.ruling);
+  const line = ({ issue, msg }: (typeof items)[number], n: number) => (
+    <li key={n} className={issue.ruling ? 'ruled' : undefined}>
+      {msg}
+      {issue.ruling && ` (${t('bib.slEntscheid')}: ${issue.ruling.reason})`}
+      {issue.sourceUrl && (
+        <>
+          {' '}
+          <a href={issue.sourceUrl} target="_blank" rel="noreferrer">{t('regel.oeffnen')}</a>
+        </>
+      )}
+    </li>
+  );
+  return (
+    <>
+      {open.length > 0 ? (
+        <div className="warn" role="note">
+          <strong>{t('bib.hinweise', { n: open.length })}</strong>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>{open.map(line)}</ul>
+        </div>
+      ) : (
+        <p className="ok">{t('bib.geprueftMitEntscheid')}</p>
+      )}
+      {ruled.length > 0 && (
+        <details className="rulings">
+          <summary>{t('bib.slEntscheide', { n: ruled.length })}</summary>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>{ruled.map(line)}</ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+const ABIL: [keyof dnd2024.DndMonster['abilities'], string][] = [
+  ['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA'],
+];
+
+function DndMonsterView({ m }: { m: dnd2024.DndMonster }) {
+  const cr = m.cr === null ? '–' : m.cr === 0.125 ? '1/8' : m.cr === 0.25 ? '1/4' : m.cr === 0.5 ? '1/2' : String(m.cr);
+  const speed = Object.entries(m.speed).filter(([, v]) => typeof v === 'string').map(([k, v]) => (k === 'walk' ? v : `${k} ${v}`)).join(', ');
+  const block = (title: string, list: { name: string; desc: string }[]) =>
+    list.length > 0 && (
+      <div>
+        <h3>{title}</h3>
+        {list.map((a) => (
+          <p key={a.name} style={{ margin: '6px 0' }}><strong>{a.name}.</strong> {a.desc}</p>
+        ))}
+      </div>
+    );
+  return (
+    <>
+      <p className="muted" style={{ margin: 0 }}>{[m.size, m.type, m.alignment].filter(Boolean).join(', ')}</p>
+      <div className="row">
+        <span><strong>AC</strong> {m.ac ?? '–'}</span>
+        <span><strong>HP</strong> {m.hp ?? '–'}{m.hpFormula ? ` (${m.hpFormula})` : ''}</span>
+        <span><strong>Speed</strong> {speed || '–'}</span>
+        <span><strong>CR</strong> {cr} ({m.xp ?? '–'} XP; PB +{m.proficiencyBonus ?? '–'})</span>
+      </div>
+      <div className="stat-grid">
+        {ABIL.map(([k, label]) => (
+          <div key={k}><div className="label">{label}</div><strong>{m.abilities[k] ?? '–'}</strong> <span className="muted">{dnd2024.formatModifier(m.abilities[k])}</span></div>
+        ))}
+      </div>
+      {block('Traits', m.traits)}
+      {block('Actions', m.actions)}
+      {block('Bonus Actions', m.bonusActions)}
+      {block('Reactions', m.reactions)}
+      {block('Legendary Actions', m.legendaryActions)}
+    </>
+  );
+}
+
+function GenericData({ data }: { data: Record<string, unknown> }) {
+  const desc = (data.description ?? data.desc) as string | string[] | undefined;
+  const text = Array.isArray(desc) ? desc.join('\n\n') : desc;
+  const rest = Object.entries(data).filter(([k, v]) => !['description', 'desc'].includes(k) && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'));
+  return (
+    <>
+      {rest.length > 0 && (
+        <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 12px', margin: 0 }}>
+          {rest.map(([k, v]) => (
+            <div key={k} style={{ display: 'contents' }}><dt className="muted">{k}</dt><dd style={{ margin: 0 }}>{String(v)}</dd></div>
+          ))}
+        </dl>
+      )}
+      {text && <div className="prose">{text}</div>}
+    </>
+  );
+}
