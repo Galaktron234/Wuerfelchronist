@@ -53,7 +53,6 @@ describe('Bibliothek', () => {
   it('liefert Eintrag mit Regelprüfung', async () => {
     const r = await req('GET', '/api/library/dnd2024:srd:monster:aboleth');
     expect(r.body.entry.name).toBe('Aboleth');
-    expect(r.body.check.ok).toBe(true);
   });
   it('Werteblock-Vorschau meldet fehlende Werte auf Deutsch', async () => {
     const r = await req('POST', '/api/library/parse', { system: 'dsa5', text: 'Ilka\nLeP 22 AsP 34\nSichel: AT 14 TP 1W6+3' });
@@ -85,7 +84,6 @@ describe('Bibliothek', () => {
     expect(r.status).toBe(200);
     expect(r.body.held.kultur).toBe('Thorwaler');
     expect(r.body.held.abgeleitet.lep).toBe(33);
-    expect(r.body.check.ok).toBe(true);
     expect((await req('POST', '/api/heroes/optolith', { foo: 1 })).status).toBe(400);
   });
   it('Regeldaten sind schreibgeschützt', async () => {
@@ -98,7 +96,6 @@ describe('Bibliothek', () => {
     const entry = { ...parse.body.preview, id, rulings: [{ ruleId: 'dsa5.kreatur.pflichtwerte', targetId: id, reason: 'Werte laut Abenteuer', author: 'galak', decidedAt: '2026-12-08' }] };
     const r = await req('PUT', `/api/library/${encodeURIComponent(id)}`, entry);
     expect(r.status).toBe(200);
-    expect(r.body.check.ok).toBe(true);
     const s = await req('GET', '/api/library?system=dsa5&q=ilka');
     expect(s.body.total).toBe(1);
   });

@@ -3,12 +3,10 @@ import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { store, type LocalDoc } from '../lib/store';
-import { CheckBox, type Check } from './Library';
 
 type Held = dsa5.Dsa5Held;
 interface HeldDoc {
   held: Held;
-  check: Check;
   importiertAm: string;
 }
 
@@ -75,10 +73,10 @@ export function HeroesView() {
       } catch {
         return setMeldung({ ok: false, text: l.keinHeld });
       }
-      const r = await api<{ held: Held; check: Check }>('/api/heroes/optolith', { method: 'POST', body: raw });
+      const r = await api<{ held: Held }>('/api/heroes/optolith', { method: 'POST', body: raw });
       const existing = docs.find((d) => (d.data as unknown as HeldDoc).held.optolithId === r.held.optolithId);
       const id = existing?.id ?? `held:${crypto.randomUUID()}`;
-      const data: HeldDoc = { held: r.held, check: r.check, importiertAm: new Date().toISOString() };
+      const data: HeldDoc = { held: r.held, importiertAm: new Date().toISOString() };
       await store.saveDoc({ id, type: 'held', system: 'dsa5', parentId: null, data: data as unknown as Record<string, unknown>, deleted: false });
       await load();
       setSelected(id);
@@ -134,7 +132,7 @@ export function HeroesView() {
 
 function HeldBogen({ doc, l, onRemove }: { doc: HeldDoc; l: Lx; onRemove(): void }) {
   const { locale } = useApp();
-  const { held: h, check } = doc;
+  const { held: h } = doc;
   const [alleKt, setAlleKt] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const probeText = (p: dsa5.Eigenschaft[]) => (p.length ? `${p.join('/')} (${p.map((e) => h.eigenschaften[e]).join('/')})` : '–');
@@ -171,8 +169,6 @@ function HeldBogen({ doc, l, onRemove }: { doc: HeldDoc; l: Lx; onRemove(): void
           <button type="button" onClick={() => setConfirm(true)}>{l.entfernen}</button>
         )}
       </header>
-
-      <CheckBox check={check} />
 
       <section>
         <h3>{l.eigenschaften}</h3>

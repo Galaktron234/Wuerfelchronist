@@ -1,11 +1,11 @@
-import type { Rule, RuleIssue } from '../../rules/engine';
-import { DSA5_EIGENSCHAFTEN, REGELWIKI, type Eigenschaft } from './probe';
+import { DSA5_EIGENSCHAFTEN, type Eigenschaft } from './probe';
 import type { OptolithData, OptolithRow } from './optolith';
 
 /**
  * Helden aus Optolith (Export-Datei .json, Client 1.5.x).
  * Die IDs werden mit den statischen Optolith-Daten in Namen und Werte aufgelöst,
  * abgeleitete Werte nach dem DSA5-Regelwerk berechnet.
+ * Keine eigene Regelprüfung: Optolith prüft Erschaffung und Steigerung bereits.
  */
 
 export const EIGENSCHAFT_IDS = ['ATTR_1', 'ATTR_2', 'ATTR_3', 'ATTR_4', 'ATTR_5', 'ATTR_6', 'ATTR_7', 'ATTR_8'] as const;
@@ -427,88 +427,3 @@ export function optolithHeldZuDsa5(h: OptolithHeldExport, data: OptolithData, la
     persoenlich,
   };
 }
-
-// ---------------------------------------------------------------- Regelprüfung
-
-const REGELWERK_ERSCHAFFUNG = `${REGELWIKI}`;
-const warn = (ruleId: string, messageKey: string, path: string, params: RuleIssue['params']): RuleIssue => ({
-  ruleId,
-  severity: 'warnung',
-  messageKey,
-  params,
-  path,
-  sourceUrl: REGELWERK_ERSCHAFFUNG,
-});
-
-/** Höchstwert einer Fertigkeit: höchste Probeneigenschaft + 2 (+ Herausragende Fertigkeit). */
-function fwGrenze(held: Dsa5Held, f: HeldFertigkeit): number {
-  const hoechste = Math.max(8, ...f.probe.map((e) => held.eigenschaften[e]));
-  return hoechste + 2 + (f.herausragend ?? 0);
-}
-
-export const dsa5HeldRules: Rule<Dsa5Held, null>[] = [
-  {
-    id: 'dsa5.held.eigenschaftMax',
-    description: 'Bei der Erschaffung darf keine Eigenschaft das Maximum des Erfahrungsgrads (plus Speziesmodifikator) übersteigen.',
-    check(h) {
-      if (h.phase >= 3 || !h.erfahrungsgrad) return [];
-      const out: RuleIssue[] = [];
-      for (const e of EIGENSCHAFT_KURZ) {
-        const max = h.erfahrungsgrad.maxEigenschaft + (h.speziesModifikator[e] ?? 0);
-        if (h.eigenschaften[e] > max) out.push(warn('dsa5.held.eigenschaftMax', 'dsa5.held.eigenschaftMax', `eigenschaften.${e}`, { name: e, wert: h.eigenschaften[e], max }));
-      }
-      return out;
-    },
-  },
-  {
-    id: 'dsa5.held.eigenschaftSumme',
-    description: 'Bei der Erschaffung darf die Summe der Eigenschaften das Maximum des Erfahrungsgrads nicht übersteigen.',
-    check(h) {
-      if (h.phase >= 3 || !h.erfahrungsgrad) return [];
-      const summe = EIGENSCHAFT_KURZ.reduce((s, e) => s + h.eigenschaften[e], 0);
-      const max = h.erfahrungsgrad.maxEigenschaftSumme;
-      return summe > max ? [warn('dsa5.held.eigenschaftSumme', 'dsa5.held.eigenschaftSumme', 'eigenschaften', { wert: summe, max })] : [];
-    },
-  },
-  {
-    id: 'dsa5.held.fwMax',
-    description: 'Ein Fertigkeitswert darf höchstens höchste Probeneigenschaft + 2 betragen, bei der Erschaffung zusätzlich das Maximum des Erfahrungsgrads.',
-    check(h) {
-      const out: RuleIssue[] = [];
-      const pruefe = (list: HeldFertigkeit[], pfad: string, elMax: number | undefined) =>
-        list.forEach((f, i) => {
-          let max = fwGrenze(h, f);
-          if (h.phase < 3 && elMax !== undefined) max = Math.min(max, elMax + (f.herausragend ?? 0));
-          if (f.fw > max) out.push(warn('dsa5.held.fwMax', 'dsa5.held.fwMax', `${pfad}.${i}`, { name: f.name, wert: f.fw, max }));
-        });
-      pruefe(h.talente, 'talente', h.erfahrungsgrad?.maxFertigkeit);
-      pruefe(h.zauber, 'zauber', h.erfahrungsgrad?.maxFertigkeit);
-      pruefe(h.liturgien, 'liturgien', h.erfahrungsgrad?.maxFertigkeit);
-      return out;
-    },
-  },
-  {
-    id: 'dsa5.held.ktwMax',
-    description: 'Ein Kampftechnikwert darf höchstens höchste Leiteigenschaft + 2 betragen, bei der Erschaffung zusätzlich das Maximum des Erfahrungsgrads.',
-    check(h) {
-      const out: RuleIssue[] = [];
-      h.kampftechniken.forEach((k, i) => {
-        const leit = Math.max(8, ...k.leiteigenschaften.map((e) => h.eigenschaften[e]));
-        let max = leit + 2 + (k.herausragend ?? 0);
-        if (h.phase < 3 && h.erfahrungsgrad) max = Math.min(max, h.erfahrungsgrad.maxKampftechnik + (k.herausragend ?? 0));
-        if (k.ktw > max) out.push(warn('dsa5.held.ktwMax', 'dsa5.held.ktwMax', `kampftechniken.${i}`, { name: k.name, wert: k.ktw, max }));
-      });
-      return out;
-    },
-  },
-  {
-    id: 'dsa5.held.zauberAnzahl',
-    description: 'Bei der Erschaffung ist die Zahl der Zauber und Liturgien je Erfahrungsgrad begrenzt.',
-    check(h) {
-      if (h.phase >= 3 || !h.erfahrungsgrad) return [];
-      const n = h.zauber.length + h.liturgien.length;
-      const max = h.erfahrungsgrad.maxZauber;
-      return n > max ? [warn('dsa5.held.zauberAnzahl', 'dsa5.held.zauberAnzahl', 'zauber', { wert: n, max })] : [];
-    },
-  },
-];

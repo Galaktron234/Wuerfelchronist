@@ -8,11 +8,6 @@ export const messages = {
     'dnd.attributBereich': 'Attributswert {wert} liegt außerhalb von 1 bis 30.',
     'dsa5.sfUnbekannt': 'Sonderfertigkeit „{name}“ steht nicht in den Regeldaten.',
     'dsa5.zauberUnbekannt': 'Zauber „{name}“ steht nicht in den Regeldaten.',
-    'dsa5.held.eigenschaftMax': '{name} {wert} liegt über dem Maximum {max} für diesen Erfahrungsgrad.',
-    'dsa5.held.eigenschaftSumme': 'Eigenschaftssumme {wert} liegt über dem Maximum {max} für diesen Erfahrungsgrad.',
-    'dsa5.held.fwMax': '{name}: FW {wert} liegt über dem erlaubten Höchstwert {max}.',
-    'dsa5.held.ktwMax': '{name}: KtW {wert} liegt über dem erlaubten Höchstwert {max}.',
-    'dsa5.held.zauberAnzahl': '{wert} Zauber und Liturgien, erlaubt sind {max} bei der Erschaffung.',
   },
   en: {
     'regel.wertFehlt': '{feld} is missing. Enter the value from the source or make a GM ruling.',
@@ -22,11 +17,6 @@ export const messages = {
     'dnd.attributBereich': 'Ability score {wert} is outside 1 to 30.',
     'dsa5.sfUnbekannt': 'Special ability "{name}" is not in the rules data.',
     'dsa5.zauberUnbekannt': 'Spell "{name}" is not in the rules data.',
-    'dsa5.held.eigenschaftMax': '{name} {wert} is above the maximum {max} for this experience level.',
-    'dsa5.held.eigenschaftSumme': 'Attribute total {wert} is above the maximum {max} for this experience level.',
-    'dsa5.held.fwMax': '{name}: SR {wert} is above the allowed maximum {max}.',
-    'dsa5.held.ktwMax': '{name}: CTR {wert} is above the allowed maximum {max}.',
-    'dsa5.held.zauberAnzahl': '{wert} spells and chants, {max} are allowed at creation.',
   },
 } as const;
 

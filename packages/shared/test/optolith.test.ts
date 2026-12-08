@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { checkAll, dsa5 } from '../src';
+import { dsa5 } from '../src';
 
 const DIR = resolve(import.meta.dirname, '../../../data/dsa5/optolith-1.5.2');
 const read = (lang: string, f: string) => {
@@ -113,15 +113,5 @@ describe('Optolith-Held', () => {
   it('Ausrüstung und Geld', () => {
     expect(h.ausruestung[0]!.waffe?.tp).toBe('1W6+1');
     expect(h.geld.dukaten).toBe(100);
-  });
-
-  it('Regelprüfung: Test-Held ist regelkonform, überhöhter FW wird gemeldet', () => {
-    const ok = checkAll(h, 'held', dsa5.dsa5HeldRules, { data: null }, []);
-    expect(ok.issues).toEqual([]);
-    const zuHoch = structuredClone(h);
-    zuHoch.talente.find((t) => t.id === 'TAL_35')!.fw = 15;
-    zuHoch.eigenschaften.MU = 16;
-    const r = checkAll(zuHoch, 'held', dsa5.dsa5HeldRules, { data: null }, []);
-    expect(r.issues.map((i) => i.ruleId).sort()).toEqual(['dsa5.held.eigenschaftMax', 'dsa5.held.fwMax']);
   });
 });

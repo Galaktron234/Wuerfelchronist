@@ -141,7 +141,7 @@ export function buildApp(opts: AppOptions) {
     return { entry, check: checkEntry(entry, req.user!.locale, rd()) };
   });
 
-  /** Helden-Export aus Optolith umwandeln und prüfen. Speichert nichts; der Held wird als Dokument abgeglichen. */
+  /** Helden-Export aus Optolith umwandeln (Optolith hat die Regeln bereits geprüft). Speichert nichts; der Held wird als Dokument abgeglichen. */
   app.post('/api/heroes/optolith', { preHandler: requireUser }, async (req, reply) => {
     const body = z
       .object({ id: z.string().min(1), name: z.string(), clientVersion: z.string().optional() })
@@ -150,8 +150,7 @@ export function buildApp(opts: AppOptions) {
     if (!body.success) return reply.code(400).send({ error: 'keinOptolithHeld' });
     const locale = req.user!.locale;
     const held = dsa5.optolithHeldZuDsa5(body.data as unknown as dsa5.OptolithHeldExport, od(), locale);
-    const check = checkAll(held, `held:${held.optolithId}`, dsa5.dsa5HeldRules, { data: null }, []);
-    return { held, check: { ...check, messages: check.issues.map((i) => t(locale, i.messageKey, i.params)) } };
+    return { held };
   });
 
   /** Werteblock einfügen: erkennt Werte und prüft sie, speichert aber noch nichts. */
