@@ -30,7 +30,7 @@ export function importSrd(db: DB, dir = SRD_DIR): number {
 }
 
 const OPTOLITH_DIR = resolve(import.meta.dirname, '../../../data/dsa5/optolith-1.5.2');
-const OPTOLITH_LOOKUPS = ['Attributes', 'Books', 'Properties', 'Aspects', 'MagicalTraditions', 'BlessedTraditions', 'CombatTechniques', 'EquipmentGroups'];
+const OPTOLITH_LOOKUPS = ['Attributes', 'Books', 'Properties', 'Aspects', 'MagicalTraditions', 'BlessedTraditions', 'CombatTechniques', 'EquipmentGroups', 'Races', 'RaceVariants', 'Cultures', 'Professions', 'ProfessionVariants', 'ExperienceLevels', 'SkillGroups', 'HairColors', 'EyeColors', 'SocialStatuses'];
 
 /** Liest die Optolith-Daten (YAML) aus dem Repo-Snapshot. */
 export function readOptolith(dir = OPTOLITH_DIR): dsa5.OptolithData {

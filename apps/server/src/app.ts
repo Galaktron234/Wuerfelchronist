@@ -8,11 +8,13 @@ import { z } from 'zod';
 import { countUsers, createUser, login, logout, userForSession, type User } from './auth';
 import type { DB } from './db/database';
 import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
-import { dsa5Regeldaten } from './rules-import';
+import { dsa5Regeldaten, readOptolith } from './rules-import';
 import { sync, SyncRequest } from './sync';
 
 export interface AppOptions {
   db: DB;
+  /** Ordner mit den Optolith-Daten (Standard: data/dsa5/optolith-1.5.2). */
+  optolithDir?: string;
   /** Ordner mit der gebauten Oberfläche (apps/web/dist). */
   webRoot?: string;
   /** Cookies nur über HTTPS (Produktion). */
@@ -51,6 +53,9 @@ export function buildApp(opts: AppOptions) {
   let regeldaten: dsa5.Dsa5Regeldaten | null = null;
   /** DSA5-Namen für die Prüfung; einmal geladen, solange Regeldaten vorhanden sind. */
   const rd = () => (regeldaten ??= dsa5Regeldaten(db));
+  let optolith: dsa5.OptolithData | null = null;
+  /** Optolith-Rohdaten für den Heldenimport, beim ersten Bedarf geladen. */
+  const od = () => (optolith ??= readOptolith(opts.optolithDir));
   const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024 });
   app.register(cookie);
   app.decorateRequest('user', null);
@@ -134,6 +139,19 @@ export function buildApp(opts: AppOptions) {
     const entry = getEntry(db, id);
     if (!entry) return reply.code(404).send({ error: 'nicht-gefunden' });
     return { entry, check: checkEntry(entry, req.user!.locale, rd()) };
+  });
+
+  /** Helden-Export aus Optolith umwandeln und prüfen. Speichert nichts; der Held wird als Dokument abgeglichen. */
+  app.post('/api/heroes/optolith', { preHandler: requireUser }, async (req, reply) => {
+    const body = z
+      .object({ id: z.string().min(1), name: z.string(), clientVersion: z.string().optional() })
+      .passthrough()
+      .safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'keinOptolithHeld' });
+    const locale = req.user!.locale;
+    const held = dsa5.optolithHeldZuDsa5(body.data as unknown as dsa5.OptolithHeldExport, od(), locale);
+    const check = checkAll(held, `held:${held.optolithId}`, dsa5.dsa5HeldRules, { data: null }, []);
+    return { held, check: { ...check, messages: check.issues.map((i) => t(locale, i.messageKey, i.params)) } };
   });
 
   /** Werteblock einfügen: erkennt Werte und prüft sie, speichert aber noch nichts. */

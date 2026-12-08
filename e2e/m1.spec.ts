@@ -46,6 +46,18 @@ test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({
   await expect(page.getByText('1W6+1')).toBeVisible();
   await page.screenshot({ path: 'e2e/out/dsa5-waffe.png', fullPage: true });
 
+  await page.getByRole('button', { name: 'Helden' }).click();
+  await expect(page.getByText(/Noch keine Helden/)).toBeVisible();
+  await page.getByLabel('Aus Optolith importieren').setInputFiles('e2e/fixtures/optolith-held.json');
+  await expect(page.getByText('„TEst“ importiert.')).toBeVisible();
+  await expect(page.getByText('Menschen (Thorwaler) · Thorwaler · Söldner – Leichtgerüsteter')).toBeVisible();
+  await expect(page.getByText('Partisanenkampf', { exact: false })).toBeVisible();
+  await page.screenshot({ path: 'e2e/out/held-optolith.png', fullPage: true });
+  // Zweiter Import desselben Helden aktualisiert statt zu verdoppeln
+  await page.getByLabel('Aus Optolith importieren').setInputFiles('e2e/fixtures/optolith-held.json');
+  await expect(page.getByText('„TEst“ aktualisiert.')).toBeVisible();
+  await expect(page.locator('.hero-list li')).toHaveCount(1);
+
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('radio', { name: /Finsterwald/ }).click();
   await expect(page.getByText('Kontrast geprüft')).toBeVisible();

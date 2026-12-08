@@ -9,6 +9,7 @@ import { applyTheme, THEMES } from './lib/themes';
 import { LibraryView } from './views/Library';
 import { LoginView } from './views/Login';
 import { SettingsView } from './views/Settings';
+import { HeroesView } from './views/Heroes';
 
 const SECTIONS = ['spieltisch', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'logbuch', 'vorbereitung', 'einstellungen'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -124,7 +125,7 @@ function Shell() {
         </div>
       </nav>
       <main className="main">
-        {section === 'bibliothek' ? <LibraryView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
+        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
       </main>
     </div>
   );

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { openDatabase } from '../src/db/database';
@@ -76,6 +78,15 @@ describe('Bibliothek', () => {
     expect(msgs).toMatch(/Fantasie-SF/);
     expect(msgs).not.toMatch(/Horriphobus/);
     expect(msgs).not.toMatch(/Wuchtschlag/);
+  });
+  it('Optolith-Held wird umgewandelt und geprüft', async () => {
+    const raw = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/shared/test/fixtures/optolith-held-test.json'), 'utf8'));
+    const r = await req('POST', '/api/heroes/optolith', raw);
+    expect(r.status).toBe(200);
+    expect(r.body.held.kultur).toBe('Thorwaler');
+    expect(r.body.held.abgeleitet.lep).toBe(33);
+    expect(r.body.check.ok).toBe(true);
+    expect((await req('POST', '/api/heroes/optolith', { foo: 1 })).status).toBe(400);
   });
   it('Regeldaten sind schreibgeschützt', async () => {
     const r = await req('PUT', '/api/library/dnd2024:srd:monster:aboleth', { system: 'dnd2024', kind: 'kreatur', name: 'X', origin: 'manuell', data: {} });
