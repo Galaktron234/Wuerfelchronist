@@ -79,7 +79,9 @@ export function searchLibrary(db: DB, query: SearchQuery): { hits: SearchHit[]; 
     from = 'library_fts f JOIN library l ON l.id = f.id';
     where.push('library_fts MATCH @match');
     params.match = terms.map((t) => `"${t}"*`).join(' ');
-    order = 'bm25(library_fts, 0, 10, 3, 1), l.name COLLATE NOCASE';
+    params.exact = terms.join(' ');
+    // Exakter Name zuerst, dann Namensanfang, dann Relevanz.
+    order = "(l.name = @exact COLLATE NOCASE) DESC, (l.name LIKE @exact || '%') DESC, bm25(library_fts, 0, 10, 3, 1), l.name COLLATE NOCASE";
   }
   const w = where.join(' AND ');
   const total = (db.prepare(`SELECT COUNT(*) n FROM ${from} WHERE ${w}`).get(params) as { n: number }).n;

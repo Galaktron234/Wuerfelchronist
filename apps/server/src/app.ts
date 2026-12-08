@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { countUsers, createUser, login, logout, userForSession, type User } from './auth';
 import type { DB } from './db/database';
 import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
+import { dsa5Regeldaten } from './rules-import';
 import { sync, SyncRequest } from './sync';
 
 export interface AppOptions {
@@ -27,7 +28,7 @@ declare module 'fastify' {
 }
 
 /** Prüft einen Bibliothekseintrag mit den Regeln seines Systems und übersetzt die Meldungen. */
-export function checkEntry(entry: LibraryEntry, locale: Locale): CheckResult & { messages: string[] } {
+export function checkEntry(entry: LibraryEntry, locale: Locale, regeldaten: dsa5.Dsa5Regeldaten | null = null): CheckResult & { messages: string[] } {
   let result: CheckResult;
   if (entry.system === 'dnd2024' && entry.kind === 'kreatur') {
     const parsed = dnd2024.DndMonster.safeParse(entry.data);
@@ -37,7 +38,7 @@ export function checkEntry(entry: LibraryEntry, locale: Locale): CheckResult & {
   } else if (entry.system === 'dsa5' && (entry.kind === 'kreatur' || entry.kind === 'nsc')) {
     const parsed = dsa5.Dsa5Kreatur.safeParse(entry.data);
     result = parsed.success
-      ? checkAll(parsed.data, entry.id, dsa5.dsa5KreaturRules, { data: null }, entry.rulings)
+      ? checkAll(parsed.data, entry.id, dsa5.dsa5KreaturRules, { data: regeldaten }, entry.rulings)
       : { issues: [], open: [], ok: false };
   } else {
     result = { issues: [], open: [], ok: true };
@@ -47,6 +48,9 @@ export function checkEntry(entry: LibraryEntry, locale: Locale): CheckResult & {
 
 export function buildApp(opts: AppOptions) {
   const { db } = opts;
+  let regeldaten: dsa5.Dsa5Regeldaten | null = null;
+  /** DSA5-Namen für die Prüfung; einmal geladen, solange Regeldaten vorhanden sind. */
+  const rd = () => (regeldaten ??= dsa5Regeldaten(db));
   const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024 });
   app.register(cookie);
   app.decorateRequest('user', null);
@@ -129,7 +133,7 @@ export function buildApp(opts: AppOptions) {
     const { id } = z.object({ id: z.string() }).parse(req.params);
     const entry = getEntry(db, id);
     if (!entry) return reply.code(404).send({ error: 'nicht-gefunden' });
-    return { entry, check: checkEntry(entry, req.user!.locale) };
+    return { entry, check: checkEntry(entry, req.user!.locale, rd()) };
   });
 
   /** Werteblock einfügen: erkennt Werte und prüft sie, speichert aber noch nichts. */
@@ -147,7 +151,7 @@ export function buildApp(opts: AppOptions) {
       rulings: [],
       updatedAt: new Date().toISOString(),
     };
-    return { preview, recognized: parsed.recognized, unsure: parsed.unsure, check: checkEntry(preview, req.user!.locale) };
+    return { preview, recognized: parsed.recognized, unsure: parsed.unsure, check: checkEntry(preview, req.user!.locale, rd()) };
   });
 
   app.put('/api/library/:id', { preHandler: requireUser }, async (req, reply) => {
@@ -158,7 +162,7 @@ export function buildApp(opts: AppOptions) {
       // Regeldaten bleiben unverändert; Abweichungen werden als Variante angelegt.
       return reply.code(409).send({ error: 'regeldaten-schreibgeschuetzt' });
     }
-    const check = checkEntry(entry, req.user!.locale);
+    const check = checkEntry(entry, req.user!.locale, rd());
     upsertEntry(db, entry);
     return { entry, check };
   });

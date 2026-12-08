@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { store } from '../lib/store';
 import { WerteblockImport } from './WerteblockImport';
+import { Dsa5RegelView } from './Dsa5Eintrag';
 
 interface Hit {
   id: string;
@@ -36,8 +37,13 @@ const KINDS: Record<SystemId, { id: string; de: string; en: string }[]> = {
     { id: 'zauber', de: 'Zauber', en: 'Spells' },
     { id: 'liturgie', de: 'Liturgien', en: 'Liturgies' },
     { id: 'sonderfertigkeit', de: 'Sonderfertigkeiten', en: 'Special abilities' },
+    { id: 'vorteil', de: 'Vorteile', en: 'Advantages' },
+    { id: 'nachteil', de: 'Nachteile', en: 'Disadvantages' },
+    { id: 'talent', de: 'Talente', en: 'Skills' },
     { id: 'waffe', de: 'Waffen', en: 'Weapons' },
     { id: 'ruestung', de: 'Rüstungen', en: 'Armor' },
+    { id: 'gegenstand', de: 'Ausrüstung', en: 'Equipment' },
+    { id: 'magischer-gegenstand', de: 'Artefakte', en: 'Artifacts' },
     { id: 'alchimie', de: 'Alchimie', en: 'Alchemy' },
     { id: 'zustand', de: 'Zustände', en: 'Conditions' },
   ],
@@ -136,8 +142,22 @@ export function LibraryView() {
   );
 }
 
+/** Unterarten aus den Optolith-Daten, die neben der Bibliotheksart angezeigt werden. */
+const ART: Record<string, { de: string; en: string }> = {
+  zauberspruch: { de: 'Zauberspruch', en: 'Spell' }, zaubertrick: { de: 'Zaubertrick', en: 'Cantrip' }, ritual: { de: 'Ritual', en: 'Ritual' },
+  schelmenzauber: { de: 'Schelmenzauber', en: 'Rogue spell' }, hexenfluch: { de: 'Hexenfluch', en: 'Curse' }, elfenlied: { de: 'Elfenlied', en: 'Elven song' },
+  zaubertanz: { de: 'Zaubertanz', en: 'Magical dance' }, zaubermelodie: { de: 'Zaubermelodie', en: 'Magical melody' },
+  herrschaftsritual: { de: 'Herrschaftsritual', en: 'Domination ritual' }, animistenkraft: { de: 'Animistenkraft', en: 'Animist force' },
+  geodenritual: { de: 'Geodenritual', en: 'Geode ritual' }, zibiljaritual: { de: 'Zibiljaritual', en: 'Zibilja ritual' },
+  zeremonie: { de: 'Zeremonie', en: 'Ceremony' }, segen: { de: 'Segen', en: 'Blessing' }, status: { de: 'Status', en: 'State' },
+};
+
+function kindLabel(system: SystemId, kind: string, locale: 'de' | 'en'): string {
+  return KINDS[system].find((k) => k.id === kind)?.[locale] ?? kind;
+}
+
 function EntryDetail({ id }: { id: string }) {
-  const { online } = useApp();
+  const { online, locale } = useApp();
   const [data, setData] = useState<{ entry: LibraryEntry; check: Check | null } | null>(null);
   useEffect(() => {
     setData(null);
@@ -159,11 +179,17 @@ function EntryDetail({ id }: { id: string }) {
   return (
     <article className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div>
-        <span className="label">{entry.kind}</span>
+        <span className="label">{kindLabel(entry.system, entry.kind, locale)}{entry.system === 'dsa5' && typeof entry.data.art === 'string' && ART[entry.data.art] ? ` · ${ART[entry.data.art]![locale]}` : ''}</span>
         <h2>{entry.name}</h2>
       </div>
       {check && <CheckBox check={check} />}
-      {entry.system === 'dnd2024' && entry.kind === 'kreatur' ? <DndMonsterView m={entry.data as unknown as dnd2024.DndMonster} /> : <GenericData data={entry.data} />}
+      {entry.system === 'dnd2024' && entry.kind === 'kreatur' ? (
+        <DndMonsterView m={entry.data as unknown as dnd2024.DndMonster} />
+      ) : entry.system === 'dsa5' && entry.origin === 'regeldaten' ? (
+        <Dsa5RegelView data={entry.data} />
+      ) : (
+        <GenericData data={entry.data} />
+      )}
       {entry.source && (
         <p className="muted" style={{ fontSize: 12 }}>
           {entry.source.url ? <a href={entry.source.url} target="_blank" rel="noreferrer">{entry.source.title}</a> : entry.source.title}

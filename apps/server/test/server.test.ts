@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { openDatabase } from '../src/db/database';
-import { importSrd } from '../src/rules-import';
+import { importOptolith, importSrd } from '../src/rules-import';
 
 const db = openDatabase(':memory:');
 const app = buildApp({ db });
@@ -14,6 +14,7 @@ async function req(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknow
 
 beforeAll(async () => {
   importSrd(db);
+  importOptolith(db);
 });
 
 describe('Einrichtung und Anmeldung', () => {
@@ -56,6 +57,25 @@ describe('Bibliothek', () => {
     const r = await req('POST', '/api/library/parse', { system: 'dsa5', text: 'Ilka\nLeP 22 AsP 34\nSichel: AT 14 TP 1W6+3' });
     expect(r.body.preview.name).toBe('Ilka');
     expect(r.body.check.messages.join(' ')).toMatch(/INI fehlt/);
+  });
+  it('DSA5-Regeldaten aus Optolith: Suche auf Deutsch und Englisch', async () => {
+    const de = await req('GET', '/api/library?system=dsa5&kind=zauber&q=adlerauge');
+    expect(de.body.hits[0].id).toBe('dsa5:optolith:SPELL_1');
+    const en = await req('GET', '/api/library?system=dsa5&kind=zauber&q=eagle');
+    expect(en.body.hits.map((h: { id: string }) => h.id)).toContain('dsa5:optolith:SPELL_1');
+    const rs = await req('GET', '/api/rulesets');
+    expect(JSON.stringify(rs.body)).toMatch(/optolith-1\.5\.2/);
+  });
+  it('Werteblock: unbekannte Zauber und SF werden gemeldet, bekannte nicht', async () => {
+    const r = await req('POST', '/api/library/parse', {
+      system: 'dsa5',
+      text: 'Testhexe\nLeP 22 AsP 34\nZauber: Horriphobus 10, Quatschzauber 5\nSonderfertigkeiten: Wuchtschlag II, Fantasie-SF',
+    });
+    const msgs = r.body.check.messages.join(' | ');
+    expect(msgs).toMatch(/Quatschzauber/);
+    expect(msgs).toMatch(/Fantasie-SF/);
+    expect(msgs).not.toMatch(/Horriphobus/);
+    expect(msgs).not.toMatch(/Wuchtschlag/);
   });
   it('Regeldaten sind schreibgeschützt', async () => {
     const r = await req('PUT', '/api/library/dnd2024:srd:monster:aboleth', { system: 'dnd2024', kind: 'kreatur', name: 'X', origin: 'manuell', data: {} });

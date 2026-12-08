@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Rule, RuleIssue } from '../../rules/engine';
 import type { ParseResult } from '../dnd2024/statblock-parser';
 import { DSA5_EIGENSCHAFTEN, REGELWIKI } from './probe';
+import { normalisiereRegelname } from './optolith';
 
 /**
  * DSA5-Kreatur bzw. Gegner-Werteblock.
@@ -164,6 +165,7 @@ export function parseDsa5Werteblock(text: string): ParseResult<Dsa5Kreatur> {
 }
 
 /** Regeldaten, gegen die geprüft wird (aus der Optolith-Datenbank). */
+/** Namen in Vergleichsform (siehe normalisiereRegelname). */
 export interface Dsa5Regeldaten {
   sonderfertigkeiten: ReadonlySet<string>;
   zauber: ReadonlySet<string>;
@@ -221,12 +223,12 @@ export const dsa5KreaturRules: Rule<Dsa5Kreatur, Dsa5Regeldaten | null>[] = [
       if (!ctx.data) return [];
       const out: RuleIssue[] = [];
       k.sonderfertigkeiten.forEach((sf, i) => {
-        if (!ctx.data!.sonderfertigkeiten.has(sf)) {
+        if (!ctx.data!.sonderfertigkeiten.has(normalisiereRegelname(sf))) {
           out.push(warn('dsa5.kreatur.unbekannt', 'dsa5.sfUnbekannt', `sonderfertigkeiten.${i}`, { name: sf }));
         }
       });
       k.zauber.forEach((z, i) => {
-        if (!ctx.data!.zauber.has(z.name)) {
+        if (!ctx.data!.zauber.has(normalisiereRegelname(z.name))) {
           out.push(warn('dsa5.kreatur.unbekannt', 'dsa5.zauberUnbekannt', `zauber.${i}`, { name: z.name }));
         }
       });

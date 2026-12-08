@@ -64,3 +64,9 @@ tr.selectable:hover, tr.selectable[aria-selected='true'] { background: color-mix
 
 details.rulings { margin-top: 8px; color: var(--muted, #6b5a43); }
 details.rulings summary { cursor: pointer; font-weight: 600; }
+
+.prose p { margin: 0 0 10px; }
+.prose ul { margin: 0 0 10px; padding-left: 20px; white-space: normal; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+dl.facts dt { color: var(--muted, #6b5a43); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+dl.facts dd { margin: 0; }

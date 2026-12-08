@@ -65,7 +65,7 @@ describe('DSA5-Werteblock-Parser', () => {
   });
   it('prüft Sonderfertigkeiten gegen Regeldaten', () => {
     const r = dsa5.parseDsa5Werteblock(DSA_TEXT);
-    const data = { sonderfertigkeiten: new Set(['Verbeißen']), zauber: new Set<string>() };
+    const data = { sonderfertigkeiten: new Set(['verbeißen']), zauber: new Set<string>() };
     const check = checkAll(r.value, 'w', dsa5.dsa5KreaturRules, { data });
     expect(check.open).toHaveLength(1);
     expect(check.open[0]).toMatchObject({ ruleId: 'dsa5.kreatur.unbekannt', params: { name: 'Unbekannte SF' } });

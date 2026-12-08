@@ -1,5 +1,6 @@
-import { dnd2024, type LibraryEntry } from '@slz/shared';
-import { readFileSync } from 'node:fs';
+import { dnd2024, dsa5, type LibraryEntry } from '@slz/shared';
+import { parse as parseYaml } from 'yaml';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { DB } from './db/database';
 import { recordRuleset, upsertEntry } from './library';
@@ -28,11 +29,51 @@ export function importSrd(db: DB, dir = SRD_DIR): number {
   return count;
 }
 
+const OPTOLITH_DIR = resolve(import.meta.dirname, '../../../data/dsa5/optolith-1.5.2');
+const OPTOLITH_LOOKUPS = ['Attributes', 'Books', 'Properties', 'Aspects', 'MagicalTraditions', 'BlessedTraditions', 'CombatTechniques', 'EquipmentGroups'];
+
+/** Liest die Optolith-Daten (YAML) aus dem Repo-Snapshot. */
+export function readOptolith(dir = OPTOLITH_DIR): dsa5.OptolithData {
+  const read = (lang: string, f: string): dsa5.OptolithRow[] => {
+    const p = resolve(dir, lang, `${f}.yaml`);
+    return existsSync(p) ? ((parseYaml(readFileSync(p, 'utf8'), { maxAliasCount: -1 }) ?? []) as dsa5.OptolithRow[]) : [];
+  };
+  const files = [...dsa5.OPTOLITH_FILES.map((f) => f.file), ...OPTOLITH_LOOKUPS];
+  return Object.fromEntries(files.map((f) => [f, { univ: read('univ', f), de: read('de-DE', f), en: read('en-US', f) }]));
+}
+
+/** Spielt die DSA5-Regeldaten aus Optolith ein. */
+export function importOptolith(db: DB, dir = OPTOLITH_DIR): number {
+  const entries = dsa5.optolithToEntries(readOptolith(dir), new Date().toISOString());
+  db.transaction(() => {
+    for (const e of entries) upsertEntry(db, e);
+    recordRuleset(db, 'dsa5', dsa5.OPTOLITH_VERSION, entries.length);
+  })();
+  return entries.length;
+}
+
+/** Namen der DSA5-Regeldaten für die Prüfung von Werteblöcken. */
+export function dsa5Regeldaten(db: DB): dsa5.Dsa5Regeldaten | null {
+  const rows = db
+    .prepare("SELECT kind, name FROM library WHERE system = 'dsa5' AND origin = 'regeldaten' AND kind IN ('sonderfertigkeit', 'zauber', 'liturgie')")
+    .all() as { kind: string; name: string }[];
+  if (rows.length === 0) return null;
+  const sf = new Set<string>();
+  const zauber = new Set<string>();
+  for (const r of rows) (r.kind === 'sonderfertigkeit' ? sf : zauber).add(dsa5.normalisiereRegelname(r.name));
+  return { sonderfertigkeiten: sf, zauber };
+}
+
 /** Beim Start: fehlende Regeldaten einspielen. */
 export function ensureRulesets(db: DB): void {
   const has = db.prepare('SELECT 1 FROM rulesets WHERE system = ? AND version = ?').get('dnd2024', SRD_VERSION);
   if (!has) {
     const n = importSrd(db);
     console.log(`SRD 5.2.1 eingespielt: ${n} Einträge`);
+  }
+  const hasDsa = db.prepare('SELECT 1 FROM rulesets WHERE system = ? AND version = ?').get('dsa5', dsa5.OPTOLITH_VERSION);
+  if (!hasDsa && existsSync(OPTOLITH_DIR)) {
+    const n = importOptolith(db);
+    console.log(`Optolith-Daten eingespielt: ${n} Einträge`);
   }
 }
