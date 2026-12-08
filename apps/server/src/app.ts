@@ -1,0 +1,188 @@
+import cookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
+import { checkAll, dnd2024, dsa5, LibraryEntry, SystemId, t, type CheckResult, type Locale } from '@slz/shared';
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { z } from 'zod';
+import { countUsers, createUser, login, logout, userForSession, type User } from './auth';
+import type { DB } from './db/database';
+import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
+import { sync, SyncRequest } from './sync';
+
+export interface AppOptions {
+  db: DB;
+  /** Ordner mit der gebauten Oberfläche (apps/web/dist). */
+  webRoot?: string;
+  /** Cookies nur über HTTPS (Produktion). */
+  secureCookies?: boolean;
+}
+
+const COOKIE = 'slz_session';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    user: User | null;
+  }
+}
+
+/** Prüft einen Bibliothekseintrag mit den Regeln seines Systems und übersetzt die Meldungen. */
+export function checkEntry(entry: LibraryEntry, locale: Locale): CheckResult & { messages: string[] } {
+  let result: CheckResult;
+  if (entry.system === 'dnd2024' && entry.kind === 'kreatur') {
+    const parsed = dnd2024.DndMonster.safeParse(entry.data);
+    result = parsed.success
+      ? checkAll(parsed.data, entry.id, dnd2024.dndMonsterRules, { data: undefined }, entry.rulings)
+      : { issues: [], open: [], ok: false };
+  } else if (entry.system === 'dsa5' && (entry.kind === 'kreatur' || entry.kind === 'nsc')) {
+    const parsed = dsa5.Dsa5Kreatur.safeParse(entry.data);
+    result = parsed.success
+      ? checkAll(parsed.data, entry.id, dsa5.dsa5KreaturRules, { data: null }, entry.rulings)
+      : { issues: [], open: [], ok: false };
+  } else {
+    result = { issues: [], open: [], ok: true };
+  }
+  return { ...result, messages: result.issues.map((i) => t(locale, i.messageKey, i.params)) };
+}
+
+export function buildApp(opts: AppOptions) {
+  const { db } = opts;
+  const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024 });
+  app.register(cookie);
+  app.decorateRequest('user', null);
+
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'same-origin');
+  });
+
+  app.addHook('preHandler', async (req) => {
+    req.user = userForSession(db, req.cookies[COOKIE]);
+  });
+
+  const requireUser = async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!req.user) return reply.code(401).send({ error: 'nicht-angemeldet' });
+  };
+  const requireAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!req.user?.isAdmin) return reply.code(403).send({ error: 'nur-admin' });
+  };
+
+  // ---------- Anmeldung ----------
+  app.get('/api/setup', async () => ({ needsSetup: countUsers(db) === 0 }));
+
+  /** Erster Start: das erste Konto wird Administrator. Danach gesperrt. */
+  app.post('/api/setup', async (req, reply) => {
+    if (countUsers(db) > 0) return reply.code(409).send({ error: 'bereits-eingerichtet' });
+    const body = z
+      .object({ username: z.string().min(2).max(40), displayName: z.string().min(1).max(80), password: z.string().min(10).max(200) })
+      .parse(req.body);
+    const user = await createUser(db, { ...body, isAdmin: true });
+    return { user };
+  });
+
+  app.post('/api/auth/login', async (req, reply) => {
+    const body = z.object({ username: z.string(), password: z.string() }).parse(req.body);
+    const r = await login(db, body.username, body.password);
+    if (!r.ok) return reply.code(r.reason === 'gesperrt' ? 429 : 401).send({ error: r.reason });
+    reply.setCookie(COOKIE, r.sessionId, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: opts.secureCookies ?? false,
+      path: '/',
+      maxAge: 30 * 86_400,
+    });
+    return { user: r.user };
+  });
+
+  app.post('/api/auth/logout', async (req, reply) => {
+    const sid = req.cookies[COOKIE];
+    if (sid) logout(db, sid);
+    reply.clearCookie(COOKIE, { path: '/' });
+    return { ok: true };
+  });
+
+  app.get('/api/auth/me', { preHandler: requireUser }, async (req) => ({ user: req.user }));
+
+  app.post('/api/users', { preHandler: [requireUser, requireAdmin] }, async (req) => {
+    const body = z
+      .object({ username: z.string().min(2).max(40), displayName: z.string().min(1).max(80), password: z.string().min(10).max(200) })
+      .parse(req.body);
+    return { user: await createUser(db, body) };
+  });
+
+  // ---------- Bibliothek ----------
+  app.get('/api/library', { preHandler: requireUser }, async (req) => {
+    const q = z
+      .object({
+        system: SystemId,
+        kind: z.string().optional(),
+        q: z.string().max(200).optional(),
+        limit: z.coerce.number().int().min(1).max(200).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    return searchLibrary(db, q);
+  });
+
+  app.get('/api/library/:id', { preHandler: requireUser }, async (req, reply) => {
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    const entry = getEntry(db, id);
+    if (!entry) return reply.code(404).send({ error: 'nicht-gefunden' });
+    return { entry, check: checkEntry(entry, req.user!.locale) };
+  });
+
+  /** Werteblock einfügen: erkennt Werte und prüft sie, speichert aber noch nichts. */
+  app.post('/api/library/parse', { preHandler: requireUser }, async (req) => {
+    const body = z.object({ system: SystemId, text: z.string().min(1).max(50_000) }).parse(req.body);
+    const parsed = body.system === 'dnd2024' ? dnd2024.parseDndStatblock(body.text) : dsa5.parseDsa5Werteblock(body.text);
+    const preview: LibraryEntry = {
+      id: `${body.system}:werteblock:${randomUUID()}`,
+      system: body.system,
+      kind: 'kreatur',
+      name: parsed.name ?? '',
+      origin: 'werteblock',
+      tags: [],
+      data: parsed.value as unknown as Record<string, unknown>,
+      rulings: [],
+      updatedAt: new Date().toISOString(),
+    };
+    return { preview, recognized: parsed.recognized, unsure: parsed.unsure, check: checkEntry(preview, req.user!.locale) };
+  });
+
+  app.put('/api/library/:id', { preHandler: requireUser }, async (req, reply) => {
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    const entry = LibraryEntry.parse({ ...(req.body as object), id, updatedAt: new Date().toISOString() });
+    const existing = getEntry(db, id);
+    if (existing?.origin === 'regeldaten') {
+      // Regeldaten bleiben unverändert; Abweichungen werden als Variante angelegt.
+      return reply.code(409).send({ error: 'regeldaten-schreibgeschuetzt' });
+    }
+    const check = checkEntry(entry, req.user!.locale);
+    upsertEntry(db, entry);
+    return { entry, check };
+  });
+
+  app.get('/api/rulesets', { preHandler: requireUser }, async () => ({ rulesets: listRulesets(db) }));
+
+  // ---------- Abgleich ----------
+  app.post('/api/sync', { preHandler: requireUser }, async (req) => sync(db, req.user!.id, SyncRequest.parse(req.body)));
+
+  app.get('/api/health', async () => ({ ok: true }));
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof z.ZodError) return reply.code(400).send({ error: 'ungueltig', details: err.issues });
+    const status = (err as { statusCode?: number }).statusCode ?? 500;
+    if (status >= 500) console.error(err);
+    return reply.code(status).send({ error: status >= 500 ? 'serverfehler' : (err as Error).message });
+  });
+
+  if (opts.webRoot && existsSync(opts.webRoot)) {
+    app.register(fastifyStatic, { root: opts.webRoot, wildcard: false });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api/')) return reply.code(404).send({ error: 'nicht-gefunden' });
+      return reply.sendFile('index.html');
+    });
+  }
+  return app;
+}

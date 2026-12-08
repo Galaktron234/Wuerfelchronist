@@ -1,0 +1,98 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app';
+import { openDatabase } from '../src/db/database';
+import { importSrd } from '../src/rules-import';
+
+const db = openDatabase(':memory:');
+const app = buildApp({ db });
+let cookie = '';
+
+async function req(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown, c = cookie) {
+  const r = await app.inject({ method, url, payload: payload as never, headers: c ? { cookie: c } : {} });
+  return { status: r.statusCode, body: r.json() as any, headers: r.headers };
+}
+
+beforeAll(async () => {
+  importSrd(db);
+});
+
+describe('Einrichtung und Anmeldung', () => {
+  it('erstes Konto wird Admin, danach ist Einrichtung gesperrt', async () => {
+    expect((await req('GET', '/api/setup')).body.needsSetup).toBe(true);
+    const r = await req('POST', '/api/setup', { username: 'galak', displayName: 'Galak', password: 'geheim-1234' });
+    expect(r.body.user.isAdmin).toBe(true);
+    expect((await req('POST', '/api/setup', { username: 'x', displayName: 'x', password: 'geheim-1234' })).status).toBe(409);
+  });
+  it('ohne Anmeldung kein Zugriff', async () => {
+    expect((await req('GET', '/api/library?system=dnd2024', undefined, '')).status).toBe(401);
+  });
+  it('Anmeldung setzt ein HttpOnly-Cookie', async () => {
+    const r = await req('POST', '/api/auth/login', { username: 'galak', password: 'geheim-1234' });
+    expect(r.status).toBe(200);
+    const set = String(r.headers['set-cookie']);
+    expect(set).toMatch(/HttpOnly/);
+    cookie = set.split(';')[0]!;
+    expect((await req('GET', '/api/auth/me')).body.user.username).toBe('galak');
+  });
+  it('sperrt nach 5 Fehlversuchen', async () => {
+    for (let i = 0; i < 5; i++) {
+      expect((await req('POST', '/api/auth/login', { username: 'galak2', password: 'falsch' }, '')).status).toBe(401);
+    }
+    expect((await req('POST', '/api/auth/login', { username: 'galak2', password: 'falsch' }, '')).status).toBe(429);
+  });
+});
+
+describe('Bibliothek', () => {
+  it('findet SRD-Monster per Präfixsuche', async () => {
+    const r = await req('GET', '/api/library?system=dnd2024&kind=kreatur&q=gobl');
+    expect(r.body.hits.map((h: any) => h.name)).toContain('Goblin Warrior');
+  });
+  it('liefert Eintrag mit Regelprüfung', async () => {
+    const r = await req('GET', '/api/library/dnd2024:srd:monster:aboleth');
+    expect(r.body.entry.name).toBe('Aboleth');
+    expect(r.body.check.ok).toBe(true);
+  });
+  it('Werteblock-Vorschau meldet fehlende Werte auf Deutsch', async () => {
+    const r = await req('POST', '/api/library/parse', { system: 'dsa5', text: 'Ilka\nLeP 22 AsP 34\nSichel: AT 14 TP 1W6+3' });
+    expect(r.body.preview.name).toBe('Ilka');
+    expect(r.body.check.messages.join(' ')).toMatch(/INI fehlt/);
+  });
+  it('Regeldaten sind schreibgeschützt', async () => {
+    const r = await req('PUT', '/api/library/dnd2024:srd:monster:aboleth', { system: 'dnd2024', kind: 'kreatur', name: 'X', origin: 'manuell', data: {} });
+    expect(r.status).toBe(409);
+  });
+  it('speichert eigene Einträge mit SL-Entscheid', async () => {
+    const id = 'dsa5:eigen:ilka';
+    const parse = await req('POST', '/api/library/parse', { system: 'dsa5', text: 'Ilka\nLeP 22 AsP 34\nSichel: AT 14 TP 1W6+3' });
+    const entry = { ...parse.body.preview, id, rulings: [{ ruleId: 'dsa5.kreatur.pflichtwerte', targetId: id, reason: 'Werte laut Abenteuer', author: 'galak', decidedAt: '2026-12-08' }] };
+    const r = await req('PUT', `/api/library/${encodeURIComponent(id)}`, entry);
+    expect(r.status).toBe(200);
+    expect(r.body.check.ok).toBe(true);
+    const s = await req('GET', '/api/library?system=dsa5&q=ilka');
+    expect(s.body.total).toBe(1);
+  });
+});
+
+describe('Abgleich', () => {
+  const base = { type: 'szene', system: 'dsa5', parentId: null, deleted: false, changedAt: '2026-12-08T20:00:00Z' };
+  it('übernimmt neue Dokumente und liefert sie beim Pull', async () => {
+    const r = await req('POST', '/api/sync', { deviceId: 'laptop', cursor: 0, changes: [{ ...base, id: 's1', baseVersion: 0, data: { titel: 'Rotfurt' } }] });
+    expect(r.body.accepted).toEqual([{ id: 's1', version: 1 }]);
+    expect(r.body.pull[0].data.titel).toBe('Rotfurt');
+  });
+  it('meldet Konflikt bei veralteter Version und überschreibt nichts', async () => {
+    await req('POST', '/api/sync', { deviceId: 'tablet', cursor: 0, changes: [{ ...base, id: 's1', baseVersion: 1, data: { titel: 'Rotfurt (Tablet)' } }] });
+    const r = await req('POST', '/api/sync', { deviceId: 'laptop', cursor: 0, changes: [{ ...base, id: 's1', baseVersion: 1, data: { titel: 'Rotfurt (Laptop)' } }] });
+    expect(r.body.accepted).toEqual([]);
+    expect(r.body.conflicts[0]).toMatchObject({ id: 's1', reason: 'version' });
+    expect(r.body.conflicts[0].server.data.titel).toBe('Rotfurt (Tablet)');
+  });
+  it('andere SL sehen fremde Abenteuer nicht', async () => {
+    await req('POST', '/api/users', { username: 'zweiter', displayName: 'Zweiter SL', password: 'geheim-5678' });
+    const login = await req('POST', '/api/auth/login', { username: 'zweiter', password: 'geheim-5678' }, '');
+    const c2 = String(login.headers['set-cookie']).split(';')[0]!;
+    const r = await req('POST', '/api/sync', { deviceId: 'x', cursor: 0, changes: [{ ...base, id: 's1', baseVersion: 2, data: {} }] }, c2);
+    expect(r.body.pull).toEqual([]);
+    expect(r.body.conflicts[0].reason).toBe('fremd');
+  });
+});
