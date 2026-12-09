@@ -49,9 +49,23 @@ export function parseDndStatblock(text: string): ParseResult<DndMonster> {
     hp: null,
     initiative: null,
     speed: {},
+    savingThrows: {},
+    skills: {},
+    damageVulnerabilities: [],
+    damageResistances: [],
+    damageImmunities: [],
+    conditionImmunities: [],
+    senses: {},
+    languages: '',
+    gear: '',
+    details: {},
+    unparsed: [],
+    rawText: text,
     abilities: { str: null, dex: null, con: null, int: null, wis: null, cha: null },
     cr: null,
     xp: null,
+    xpInLair: null,
+    forms: [],
     proficiencyBonus: null,
     traits: [],
     actions: [],
@@ -120,9 +134,10 @@ export function parseDndStatblock(text: string): ParseResult<DndMonster> {
       recognized.push('speed');
       matched = true;
     }
-    for (const ab of line.matchAll(/\b(Str|Dex|Con|Int|Wis|Cha)\s+(\d{1,2})\b/gi)) {
+    for (const ab of line.matchAll(/\b(Str|Dex|Con|Int|Wis|Cha)\s+(\d{1,2})\b(?:\s+([+\-−–]\d+)\s+([+\-−–]\d+))?/gi)) {
       const key = ab[1]!.toLowerCase() as keyof DndMonster['abilities'];
       m.abilities[key] = num(ab[2]!);
+      if (ab[4]) m.savingThrows[key] = num(ab[4]);
       recognized.push(`abilities.${key}`);
       matched = true;
     }
@@ -139,12 +154,47 @@ export function parseDndStatblock(text: string): ParseResult<DndMonster> {
         m.proficiencyBonus = num(cr[3]);
         recognized.push('proficiencyBonus');
       }
+      const lair = line.match(/\bor\s+([\d,.]+)\s+in\s+(?:its\s+)?lair\b/i);
+      if (lair) { m.xpInLair = num(lair[1]!); recognized.push('xpInLair'); }
       matched = true;
     }
-    if (/^(MOD SAVE|Skills|Gear|Senses|Languages|Resistances|Immunities|Vulnerabilities|Saving Throws)\b/i.test(line)) {
+    const detail = line.match(/^(Saving Throws|Skills|Gear|Senses|Languages|(?:Damage )?Resistances|(?:Damage |Condition )?Immunities|(?:Damage )?Vulnerabilities)\s+(.+)$/i);
+    if (detail) {
+      const label = detail[1]!;
+      const value = detail[2]!;
+      m.details[label] = value;
+      const kind = label.toLowerCase();
+      if (kind === 'saving throws' || kind === 'skills') {
+        const values = kind === 'skills' ? m.skills : m.savingThrows;
+        for (const entry of value.split(',')) {
+          const bonus = entry.trim().match(/^(.+?)\s+([+\-−–]?\d+)$/);
+          if (bonus) values[kind === 'skills' ? bonus[1]! : bonus[1]!.toLowerCase()] = num(bonus[2]!);
+        }
+      } else if (kind === 'languages') m.languages = value;
+      else if (kind === 'gear') m.gear = value;
+      else if (kind.endsWith('resistances')) m.damageResistances.push(value);
+      else if (kind.endsWith('vulnerabilities')) m.damageVulnerabilities.push(value);
+      else if (kind === 'condition immunities') m.conditionImmunities.push(value);
+      else if (kind.endsWith('immunities')) {
+        // 2024: "Immunities Poison; Exhaustion, Poisoned". Keep wording/qualifiers intact.
+        for (const part of value.split(';').map((v) => v.trim()).filter(Boolean)) {
+          const condition = /\b(charmed|deafened|exhaustion|frightened|grappled|incapacitated|invisible|paralyzed|petrified|poisoned|prone|restrained|stunned|unconscious)\b/i.test(part);
+          (condition && kind !== 'damage immunities' ? m.conditionImmunities : m.damageImmunities).push(part);
+        }
+      } else if (kind === 'senses') {
+        for (const part of value.split(/[;,]/).map((v) => v.trim()).filter(Boolean)) {
+          const sense = part.match(/^(.+?)\s+(\d+.*)$/);
+          if (sense) m.senses[sense[1]!] = sense[2]!;
+        }
+      }
+      recognized.push('details');
       matched = true;
     }
-    if (!matched) unsure.push(line);
+    if (/^(?:MOD\s+SAVE\s*)+$/i.test(line)) matched = true;
+    if (!matched) {
+      unsure.push(line);
+      m.unparsed.push(line);
+    }
   }
 
   for (const k of ['ac', 'hp', 'cr'] as const) if (m[k] === null) unsure.push(k);

@@ -60,6 +60,16 @@ describe('Optolith-Held', () => {
   const raw = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/optolith-held-test.json'), 'utf8')) as dsa5.OptolithHeldExport;
   const h = dsa5.optolithHeldZuDsa5(raw, data, 'de');
 
+  it('berücksichtigt Kampfreflexe und den AsP-Faktor einer magischen Tradition', () => {
+    const reflektiert = structuredClone(raw);
+    reflektiert.activatable = { ...reflektiert.activatable, SA_51: [{ tier: 3 }] };
+    expect(dsa5.optolithHeldZuDsa5(reflektiert, data).abgeleitet.ini).toBe(h.abgeleitet.ini + 3);
+    const barde = structuredClone(raw);
+    barde.activatable = { ...barde.activatable, ADV_50: [{}], SA_677: [{}] };
+    barde.attr!.values!.find((v) => v.id === 'ATTR_4')!.value = 15;
+    expect(dsa5.optolithHeldZuDsa5(barde, data).abgeleitet.asp).toBe(28); // 20 + aufgerundet 15/2
+  });
+
   it('löst Herkunft und Erfahrungsgrad auf', () => {
     expect(h.spezies).toBe('Menschen');
     expect(h.variante).toBe('Thorwaler');

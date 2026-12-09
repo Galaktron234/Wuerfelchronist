@@ -122,7 +122,7 @@ export interface Dsa5Held {
     gs: number;
     schip: number;
   };
-  traditionMagie?: { name: string; leiteigenschaft?: Eigenschaft };
+  traditionMagie?: { name: string; leiteigenschaft?: Eigenschaft; aeMod?: number };
   traditionGeweiht?: { name: string; leiteigenschaft?: Eigenschaft };
   talente: HeldFertigkeit[];
   kampftechniken: HeldKampftechnik[];
@@ -293,7 +293,7 @@ export function optolithHeldZuDsa5(h: OptolithHeldExport, data: OptolithData, la
     for (const t of data[file]?.univ ?? []) {
       const id = String(t.id);
       if ((akt[id]?.length ?? 0) > 0) {
-        return { name: idx.name(id) ?? sa.name(id) ?? id, leiteigenschaft: kurz(t.primary) };
+        return { name: idx.name(id) ?? sa.name(id) ?? id, leiteigenschaft: kurz(t.primary), aeMod: typeof t.aeMod === 'number' ? t.aeMod : 1 };
       }
     }
     return undefined;
@@ -330,7 +330,7 @@ export function optolithHeldZuDsa5(h: OptolithHeldExport, data: OptolithData, la
   const abgeleitet = {
     lep: Number(race?.lp ?? 0) + 2 * eig.KO + st('ADV_25') - st('DISADV_28') + (a.lp ?? 0) - (a.permanentLP?.lost ?? 0),
     asp: zauberer
-      ? 20 + (traditionMagie?.leiteigenschaft ? eig[traditionMagie.leiteigenschaft] : 0) + st('ADV_23') - st('DISADV_26') + (a.ae ?? 0) -
+      ? 20 + (traditionMagie?.leiteigenschaft ? Math.ceil(eig[traditionMagie.leiteigenschaft] * (traditionMagie.aeMod ?? 1)) : 0) + st('ADV_23') - st('DISADV_26') + (a.ae ?? 0) -
         (a.permanentAE?.lost ?? 0) + (a.permanentAE?.redeemed ?? 0)
       : null,
     kap: geweiht
@@ -340,7 +340,7 @@ export function optolithHeldZuDsa5(h: OptolithHeldExport, data: OptolithData, la
     sk: Number(race?.spi ?? 0) + runde((eig.MU + eig.KL + eig.IN) / 6) + st('ADV_26') - st('DISADV_29'),
     zk: Number(race?.tou ?? 0) + runde((eig.KO + eig.KO + eig.KK) / 6) + st('ADV_27') - st('DISADV_30'),
     aw: runde(eig.GE / 2),
-    ini: runde((eig.MU + eig.GE) / 2),
+    ini: runde((eig.MU + eig.GE) / 2) + st('SA_51'),
     gs: Number(race?.mov ?? 8) + st('ADV_9') - st('DISADV_4'),
     schip: 3 + st('ADV_14') - st('DISADV_31'),
   };

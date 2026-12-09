@@ -166,6 +166,8 @@ export const Kaempfer = z.object({
 export type Kaempfer = z.infer<typeof Kaempfer>;
 
 export const Kampf = z.object({
+  /** Alte gespeicherte Kämpfe gelten weiterhin als laufend; neue starten ausdrücklich mit Initiative. */
+  phase: z.enum(['initiative', 'laufend']).default('laufend'),
   runde: z.number().int().min(1).default(1),
   /** Index in der nach Initiative sortierten Liste. */
   amZug: z.number().int().min(0).default(0),
@@ -214,6 +216,10 @@ export const Sitzung = z.object({
   aktuelleSzeneId: z.string().nullable().default(null),
   besuchteSzenen: z.array(z.string()).default([]),
   kampf: Kampf.nullable().default(null),
+  /** Aktuelle Ressourcen bleiben auch zwischen Begegnungen und Spielabenden erhalten. ref = Held-Dokument. */
+  heldenZustaende: z.array(Kaempfer).default([]),
+  /** Vollständiger Endstand beendeter Kämpfe, nicht nur deren Logtext. */
+  kampfChronik: z.array(z.object({ ende: z.string(), kampf: Kampf })).default([]),
   ereignisse: z.array(Ereignis).default([]),
   logbuch: Logbuch.default({ zusammenfassung: '', belohnungen: '', offeneFaeden: [], transkript: null, abgeschlossen: false }),
 });
@@ -230,8 +236,79 @@ export function nachInitiative(k: readonly Kaempfer[]): Kaempfer[] {
   });
 }
 
+/** Die erste Runde beginnt erst, nachdem der SL die Initiative übernommen hat. */
+export function initiativeAbschliessen(kampf: Kampf): Kampf {
+  const first = nachInitiative(kampf.kaempfer).findIndex((k) => !k.besiegt);
+  return { ...kampf, phase: 'laufend', amZug: Math.max(0, first) };
+}
+
+/** In der Vorbereitung wird nur sortiert; im laufenden Kampf bleibt derselbe Kämpfer am Zug. */
+export function initiativeSetzen(kampf: Kampf, id: string, ini: number | null): Kampf {
+  const vorher = nachInitiative(kampf.kaempfer)[kampf.amZug]?.id;
+  const kaempfer = kampf.kaempfer.map((k) => k.id === id ? { ...k, ini } : k);
+  const idx = kampf.phase === 'initiative' ? 0 : nachInitiative(kaempfer).findIndex((k) => k.id === vorher);
+  return { ...kampf, kaempfer, amZug: Math.max(0, idx) };
+}
+
+/** Den aktiven Kämpfer entfernen heißt zum nächsten lebenden Kämpfer weitergehen, ggf. in die nächste Runde. */
+export function kaempferEntfernen(kampf: Kampf, id: string): Kampf {
+  const vorher = nachInitiative(kampf.kaempfer)[kampf.amZug]?.id;
+  const verbleibend = kampf.kaempfer.filter((k) => k.id !== id);
+  if (kampf.phase === 'initiative' || !verbleibend.some((k) => !k.besiegt)) {
+    return { ...kampf, kaempfer: verbleibend, amZug: 0 };
+  }
+  const next = vorher === id ? naechsterZug(kampf) : kampf;
+  const aktiv = nachInitiative(next.kaempfer)[next.amZug]?.id;
+  const kaempfer = next.kaempfer.filter((k) => k.id !== id);
+  return { ...next, kaempfer, amZug: Math.max(0, nachInitiative(kaempfer).findIndex((k) => k.id === aktiv)) };
+}
+
+/** Eine Heldenkopie am Tisch ist eine eigene Figur und darf nicht den Stammsatz des Originals überschreiben. */
+export function kaempferKopieren(k: Kaempfer, id: string, name: string): Kaempfer {
+  return { ...k, id, name, ref: k.seite === 'held' ? null : k.ref, ini: null, lp: k.lpMax, ap: k.apMax, zustaende: [], besiegt: false };
+}
+
+/** Auch entfernte Helden behalten den letzten bekannten Ressourcenstand. */
+export function heldenZustaendeSichern(sitzung: Sitzung): Kaempfer[] {
+  const gespeicherte = new Map((sitzung.heldenZustaende ?? []).filter((k) => k.ref).map((k) => [k.ref!, k]));
+  for (const k of sitzung.kampf?.kaempfer ?? []) {
+    if (k.seite === 'held' && k.ref) gespeicherte.set(k.ref, k);
+  }
+  return [...gespeicherte.values()];
+}
+
+/** Ressourcen werden vor und nach Änderungen gesichert, damit auch Entfernen keinen Stand verwirft. */
+export function kampfAendern(sitzung: Sitzung, change: (kampf: Kampf) => Kampf): Sitzung {
+  if (!sitzung.kampf) return sitzung;
+  const next = { ...sitzung, heldenZustaende: heldenZustaendeSichern(sitzung), kampf: change(sitzung.kampf) };
+  return { ...next, heldenZustaende: heldenZustaendeSichern(next) };
+}
+
+export function kampfAbschliessen(sitzung: Sitzung, ende: string): Sitzung {
+  if (!sitzung.kampf) return sitzung;
+  return {
+    ...sitzung,
+    heldenZustaende: heldenZustaendeSichern(sitzung),
+    kampfChronik: [...(sitzung.kampfChronik ?? []), { ende, kampf: sitzung.kampf }],
+    kampf: null,
+  };
+}
+
+/** Stammdaten dürfen sich ändern; aktuelle Ressourcen und Zustände werden dabei nicht aufgefüllt. */
+export function kaempferMitZustand(basis: Kaempfer, stand: Kaempfer | undefined): Kaempfer {
+  if (!stand) return basis;
+  return {
+    ...basis,
+    lp: Math.max(-basis.lpMax, Math.min(basis.lpMax, stand.lp)),
+    ap: basis.apMax === null ? null : Math.max(0, Math.min(basis.apMax, stand.ap ?? basis.apMax)),
+    zustaende: stand.zustaende.map((z) => ({ ...z })),
+    besiegt: stand.besiegt || stand.lp <= 0,
+  };
+}
+
 /** Nächster Zug. Überspringt Besiegte; am Ende der Liste beginnt eine neue Runde und Zustandsdauern laufen ab. */
 export function naechsterZug(kampf: Kampf): Kampf {
+  if (kampf.phase === 'initiative') return initiativeAbschliessen(kampf);
   const order = nachInitiative(kampf.kaempfer);
   const aktive = order.filter((k) => !k.besiegt);
   if (aktive.length === 0) return kampf;

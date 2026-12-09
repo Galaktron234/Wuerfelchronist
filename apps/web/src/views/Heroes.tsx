@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useLive } from '../lib/docs';
-import { store, type LocalDoc } from '../lib/store';
+import { store, type LocalDoc, type LocalStore } from '../lib/store';
 
 type Held = dsa5.Dsa5Held;
 interface HeldDoc {
@@ -56,6 +56,7 @@ const TABS = {
 
 /** Helden und Würfelkamera. Die Kamera läuft nur, solange ihr Reiter offen ist. */
 export function HeroesView() {
+  const [db] = useState(() => store);
   const { locale } = useApp();
   const t = TABS[locale];
   const [tab, setTab] = useState<'helden' | 'kamera'>(() => (sessionStorage.getItem('slz.heldenTab') === 'kamera' ? 'kamera' : 'helden'));
@@ -70,12 +71,12 @@ export function HeroesView() {
           <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} onClick={() => waehle(x)}>{t[x]}</button>
         ))}
       </div>
-      {tab === 'helden' ? <HeldenListe /> : <WuerfelKameraView />}
+      {tab === 'helden' ? <HeldenListe db={db} /> : <WuerfelKameraView />}
     </>
   );
 }
 
-function HeldenListe() {
+function HeldenListe({ db }: { db: LocalStore }) {
   const { locale, online } = useApp();
   const l = L[locale];
   const [selected, setSelected] = useState<string | null>(null);
@@ -85,11 +86,11 @@ function HeldenListe() {
 
   // Live aus dem lokalen Speicher: Änderungen (auch aus dem Abgleich) erscheinen sofort.
   const load = async () => {
-    const list = (await store.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted);
+    const list = (await db.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted);
     list.sort((a, b) => String((a.data as unknown as HeldDoc).held.name).localeCompare(String((b.data as unknown as HeldDoc).held.name)));
     return list;
   };
-  const docs = useLive(load, [], [] as LocalDoc[]);
+  const docs = useLive(load, [db.name], [] as LocalDoc[]);
   // Ersten Helden vorauswählen. Eine gerade angelegte Auswahl nicht zurücksetzen, auch wenn sie
   // einen Moment später in der Liste erscheint.
   useEffect(() => {
@@ -110,11 +111,11 @@ function HeldenListe() {
       } catch {
         return setMeldung({ ok: false, text: l.keinHeld });
       }
-      const r = await api<{ held: Held }>('/api/heroes/optolith', { method: 'POST', body: raw });
+      const r = await api<{ held: Held }>('/api/heroes/optolith', { method: 'POST', body: raw, accountId: db.accountId });
       const existing = docs.find((d) => (d.data as unknown as HeldDoc).held.optolithId === r.held.optolithId);
       const id = existing?.id ?? `held:${crypto.randomUUID()}`;
       const data: HeldDoc = { held: r.held, importiertAm: new Date().toISOString() };
-      await store.saveDoc({ id, type: 'held', system: 'dsa5', parentId: null, data: data as unknown as Record<string, unknown>, deleted: false });
+      await db.saveDoc({ id, type: 'held', system: 'dsa5', parentId: null, data: data as unknown as Record<string, unknown>, deleted: false });
       await load();
       setSelected(id);
       setMeldung({ ok: true, text: fmt(existing ? l.aktualisiert : l.importiert, { name: r.held.name }) });
@@ -126,7 +127,7 @@ function HeldenListe() {
   };
 
   const remove = async (doc: LocalDoc) => {
-    await store.saveDoc({ ...doc, deleted: true });
+    await db.saveDoc({ ...doc, deleted: true });
     const list = await load();
     setSelected(list[0]?.id ?? null);
   };
@@ -136,7 +137,7 @@ function HeldenListe() {
     const alle = await load();
     const existing = alle.find((d) => d.system === 'dnd2024' && r.held.dndbeyondId && (d.data as unknown as { held: dnd2024.DndHeld }).held.dndbeyondId === r.held.dndbeyondId);
     const id = existing?.id ?? `held:${crypto.randomUUID()}`;
-    await store.saveDoc({ id, type: 'held', system: 'dnd2024', parentId: null, data: { held: r.held, importiertAm: new Date().toISOString() } as unknown as Record<string, unknown>, deleted: false });
+    await db.saveDoc({ id, type: 'held', system: 'dnd2024', parentId: null, data: { held: r.held, importiertAm: new Date().toISOString() } as unknown as Record<string, unknown>, deleted: false });
     setSelected(id);
     const pruefen = r.pruefen.length ? ` ${fmt(l.ddbPruefen, { werte: r.pruefen.map((p) => l[p]).join(locale === 'de' ? ' und ' : ' and ') })}` : '';
     setMeldung({ ok: true, text: fmt(existing ? l.aktualisiert : l.importiert, { name: r.held.name }) + pruefen });
@@ -146,7 +147,7 @@ function HeldenListe() {
     if (!online) return setMeldung({ ok: false, text: l.offline });
     setBusy(true);
     try {
-      await ddbSpeichern(await api<{ held: dnd2024.DndHeld; pruefen: ('rk' | 'tp')[] }>('/api/heroes/dndbeyond', { method: 'POST', body: { link: ddbLink } }));
+      await ddbSpeichern(await api<{ held: dnd2024.DndHeld; pruefen: ('rk' | 'tp')[] }>('/api/heroes/dndbeyond', { method: 'POST', body: { link: ddbLink }, accountId: db.accountId }));
       setDdbLink('');
     } catch (err) {
       const key = `ddb.${err instanceof ApiError ? err.message : 'nicht-erreichbar'}` as keyof Lx;
@@ -169,7 +170,7 @@ function HeldenListe() {
 
   const dndAnlegen = async () => {
     const id = `held:${crypto.randomUUID()}`;
-    await store.saveDoc({ id, type: 'held', system: 'dnd2024', parentId: null, data: { held: dnd2024.neuerDndHeld(l.dndName) } as unknown as Record<string, unknown>, deleted: false });
+    await db.saveDoc({ id, type: 'held', system: 'dnd2024', parentId: null, data: { held: dnd2024.neuerDndHeld(l.dndName) } as unknown as Record<string, unknown>, deleted: false });
     await load();
     setSelected(id);
   };

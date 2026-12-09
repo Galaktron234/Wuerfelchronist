@@ -7,6 +7,19 @@ const dir = fileURLToPath(new URL('../../../data/dnd2024/srd-5.2.1/', import.met
 const monsters = JSON.parse(readFileSync(dir + '5e-SRD-Monsters.json', 'utf8')) as dnd2024.SrdMonster[];
 
 describe('SRD-5.2.1-Monster', () => {
+  it('erhält Immunitäten, Rettungswürfe, Fertigkeiten und Sinne sowie die vollständigen Quelldaten', () => {
+    const source = monsters.find((m) => m.index === 'adult-red-dragon')!;
+    const m = dnd2024.srdMonsterToDnd(source);
+    expect(m.damageImmunities).toEqual(['fire']);
+    expect(m.savingThrows.dex).toBe(6);
+    expect(m.skills.Perception).toBe(13);
+    expect(m.senses.passive_perception).toBe(23);
+    expect(m.languages).toBe('Common, Draconic');
+    expect(m.sourceData).toEqual(source);
+    const skeleton = dnd2024.srdMonsterToDnd(monsters.find((x) => x.index === 'skeleton')!);
+    expect(skeleton.damageVulnerabilities).toEqual(['bludgeoning']);
+    expect(skeleton.conditionImmunities).toContain('Poisoned');
+  });
   it('enthält über 300 Monster', () => {
     expect(monsters.length).toBeGreaterThan(300);
   });

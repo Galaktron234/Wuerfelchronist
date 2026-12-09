@@ -1,11 +1,55 @@
 import { describe, expect, it } from 'vitest';
-import { abenteuerRules, Abenteuer, checkAll, heilen, Kampf, naechsterZug, nachInitiative, schadenAnwenden, Szene, t, type AbenteuerPaket, type Kaempfer } from '../src';
+import { abenteuerRules, Abenteuer, checkAll, heilen, initiativeSetzen, kaempferEntfernen, kaempferKopieren, kaempferMitZustand, kampfAbschliessen, kampfAendern, Kampf, naechsterZug, nachInitiative, schadenAnwenden, Sitzung, Szene, t, type AbenteuerPaket, type Kaempfer } from '../src';
 
 const k = (name: string, ini: number | null, extra: Partial<Kaempfer> = {}): Kaempfer => ({
   id: name, name, seite: 'held', ref: null, ini, iniBasis: 0, lp: 30, lpMax: 30, ap: null, apMax: null, rs: 0, zustaende: [], besiegt: false, ...extra,
 });
 
 describe('Kampf', () => {
+  it('beginnt erst nach der Initiativeeingabe beim höchsten Wurf, ohne eine Runde zu überspringen', () => {
+    let kampf = Kampf.parse({ phase: 'initiative', kaempfer: [k('A', null, { iniBasis: 4 }), k('B', null, { iniBasis: 2 })] });
+    kampf = initiativeSetzen(kampf, 'A', 5);
+    kampf = initiativeSetzen(kampf, 'B', 20);
+    kampf = naechsterZug(kampf);
+    expect(kampf.phase).toBe('laufend');
+    expect(kampf.runde).toBe(1);
+    expect(nachInitiative(kampf.kaempfer)[kampf.amZug]!.name).toBe('B');
+    kampf = initiativeSetzen(kampf, 'A', 30);
+    expect(nachInitiative(kampf.kaempfer)[kampf.amZug]!.name).toBe('B');
+  });
+
+  it('entfernt den aktiven Kämpfer zum nächsten, zählt beim letzten eine Runde und lässt Zustände ablaufen', () => {
+    const kampf = Kampf.parse({ amZug: 1, kaempfer: [k('A', 20), k('B', 15), k('C', 10)] });
+    const weiter = kaempferEntfernen(kampf, 'B');
+    expect(nachInitiative(weiter.kaempfer)[weiter.amZug]!.name).toBe('C');
+    expect(weiter.runde).toBe(1);
+    const ende = kaempferEntfernen(weiter, 'C');
+    expect(ende.runde).toBe(2);
+    expect(nachInitiative(ende.kaempfer)[ende.amZug]!.name).toBe('A');
+    expect(kaempferEntfernen(ende, 'A').kaempfer).toEqual([]);
+  });
+
+  it('behält Ressourcen und vollständigen Endstand, auch wenn ein Held vorher entfernt wird', () => {
+    const held = k('A', 10, { ref: 'held:a', ap: 7, apMax: 30, lp: 17, zustaende: [{ name: 'vergiftet' }] });
+    let s = Sitzung.parse({ start: '2026-12-09', kampf: { kaempfer: [held, k('B', 8, { seite: 'gegner' })] } });
+    s = kampfAendern(s, (kampf) => kaempferEntfernen(kampf, held.id));
+    s = kampfAbschliessen(s, '2026-12-09T20:00:00Z');
+    expect(s.kampf).toBeNull();
+    expect(s.kampfChronik).toHaveLength(1);
+    expect(s.kampfChronik[0]!.kampf.kaempfer.map((x) => x.name)).toEqual(['B']);
+    const neu = kaempferMitZustand(k('A', null, { ref: 'held:a', ap: 30, apMax: 30 }), s.heldenZustaende[0]);
+    expect(neu).toMatchObject({ lp: 17, ap: 7, ini: null, zustaende: [{ name: 'vergiftet' }] });
+  });
+
+  it('lässt eine aufgefüllte Heldenkopie den verletzten Originalhelden nicht heilen', () => {
+    const held = k('A', 10, { ref: 'held:a', ap: 7, apMax: 30, lp: 17, zustaende: [{ name: 'vergiftet' }] });
+    const kopie = kaempferKopieren(held, 'a-kopie', 'A 2');
+    expect(kopie).toMatchObject({ ref: null, lp: 30, ap: 30, zustaende: [] });
+    const s = kampfAbschliessen(Sitzung.parse({ start: '2026-12-09', kampf: { kaempfer: [held, kopie] } }), '2026-12-09T20:00:00Z');
+    expect(s.heldenZustaende).toHaveLength(1);
+    expect(kaempferMitZustand(k('A', null, { ref: 'held:a', ap: 30, apMax: 30 }), s.heldenZustaende[0]))
+      .toMatchObject({ lp: 17, ap: 7, zustaende: [{ name: 'vergiftet' }] });
+  });
   it('sortiert nach INI, ohne INI ans Ende, Gleichstand nach Basis', () => {
     const order = nachInitiative([k('A', 10), k('B', null), k('C', 14), k('D', 10, { iniBasis: 12 })]);
     expect(order.map((x) => x.name)).toEqual(['C', 'D', 'A', 'B']);

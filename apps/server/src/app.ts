@@ -6,9 +6,9 @@ import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { checkPassword, countUsers, createUser, listUsers, login, logout, setPassword, userForSession, type User } from './auth';
+import { checkPassword, countUsers, createFirstUser, createUser, listUsers, login, logout, setPassword, userForSession, type User } from './auth';
 import { sicherungAnlegen, sicherungenAuflisten } from './backup';
-import type { DB } from './db/database';
+import { datenstand, type DB } from './db/database';
 import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
 import { dsa5Regeldaten, readOptolith } from './rules-import';
 import { sync, SyncRequest } from './sync';
@@ -101,8 +101,12 @@ export function buildApp(opts: AppOptions) {
     reply.header('Permissions-Policy', 'microphone=(self), camera=(self), geolocation=(), payment=()');
   });
 
-  app.addHook('preHandler', async (req) => {
+  app.addHook('preHandler', async (req, reply) => {
     req.user = userForSession(db, req.cookies[COOKIE]);
+    // A cookie can change in another tab while a previous account still has work queued.
+    const expectedAccount = req.headers['x-slz-account'];
+    if (expectedAccount && req.user && expectedAccount !== req.user.id)
+      return reply.code(409).send({ error: 'konto-gewechselt' });
   });
 
   const requireUser = async (req: FastifyRequest, reply: FastifyReply) => {
@@ -121,7 +125,8 @@ export function buildApp(opts: AppOptions) {
     const body = z
       .object({ username: z.string().min(2).max(40), displayName: z.string().min(1).max(80), password: z.string().min(10).max(200) })
       .parse(req.body);
-    const user = await createUser(db, { ...body, isAdmin: true });
+    const user = await createFirstUser(db, body);
+    if (!user) return reply.code(409).send({ error: 'bereits-eingerichtet' });
     return { user };
   });
 
@@ -290,7 +295,7 @@ export function buildApp(opts: AppOptions) {
   app.get('/api/library-changes', { preHandler: requireUser }, async (req) => {
     const q = z.object({ since: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(2000).default(1000) }).parse(req.query);
     const rows = db.prepare('SELECT entry, seq FROM library WHERE seq > ? ORDER BY seq LIMIT ?').all(q.since, q.limit) as { entry: string; seq: number }[];
-    return { entries: rows.map((r) => JSON.parse(r.entry) as LibraryEntry), cursor: rows.at(-1)?.seq ?? q.since, more: rows.length === q.limit };
+    return { entries: rows.map((r) => JSON.parse(r.entry) as LibraryEntry), cursor: rows.at(-1)?.seq ?? q.since, more: rows.length === q.limit, stand: datenstand(db) };
   });
 
   app.get('/api/rulesets', { preHandler: requireUser }, async () => ({ rulesets: listRulesets(db) }));
@@ -315,7 +320,10 @@ export function buildApp(opts: AppOptions) {
   if (opts.webRoot && existsSync(opts.webRoot)) {
     app.register(fastifyStatic, { root: opts.webRoot, wildcard: false });
     app.setNotFoundHandler((req, reply) => {
-      if (req.url.startsWith('/api/') || req.url.startsWith('/modelle/')) return reply.code(404).send({ error: 'nicht-gefunden' });
+      const path = req.url.split('?', 1)[0]!;
+      const navigation = (req.method === 'GET' || req.method === 'HEAD') && req.headers.accept?.includes('text/html');
+      if (!navigation || /^\/(?:api|modelle|assets|ort)(?:\/|$)/.test(path) || /\.[^/]+$/.test(path))
+        return reply.code(404).send({ error: 'nicht-gefunden' });
       return reply.sendFile('index.html');
     });
   }

@@ -44,6 +44,11 @@ describe('DSA5 Kampf', () => {
   it('Schmerzstufen nach LeP', () => {
     expect([33, 24, 16, 8, 5].map((l) => dsa5.schmerzstufe(l, 33))).toEqual([0, 1, 2, 3, 4]);
   });
+  it('erhält bei höchstens fünf LeP genau eine zusätzliche Schmerzstufe', () => {
+    expect(dsa5.schmerzstufe(5, 16)).toBe(3);
+    expect(dsa5.schmerzstufe(4, 16)).toBe(4);
+    expect(dsa5.schmerzstufe(5, 8)).toBe(2);
+  });
   it('SP nie negativ', () => {
     expect(dsa5.schadenspunkte(3, 5)).toBe(0);
     expect(dsa5.schadenspunkte(9, 2)).toBe(7);

@@ -1,6 +1,34 @@
-# Übergabe: Würfelchronist (Stand 09.12.2026, 15:00 UTC)
+# Übergabe: Würfelchronist (Stand 09.12.2026)
 
 Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst ganz lesen.
+
+## Aktueller Korrekturstand
+
+Der aktuelle Auftrag lautet, die gefundenen Fehler direkt in den Dateien zu beheben und zu pushen.
+Die Änderungen bauen auf `4c290d4112af0cacf56cec54b428d4847c516e72` auf.
+
+- Kontogetrennter Gerätespeicher mit sicherer Übernahme alter Dokumente, abgebrochenen Syncs beim
+  Kontowechsel und an das ursprüngliche Konto gebundenen laufenden Schreibvorgängen.
+- Serialisierter Abgleich, aktuelle lokale Fassung bei Konfliktauflösung, dauerhafte Uploadwarteschlange
+  für eigene Bibliothekseinträge und erneuter Bibliotheksabgleich nach Server-Wiederherstellung.
+- Atomare Ersteinrichtung des Administrators; korrigierte Befehle für Modelle, SRD-Import und erstes CLI-Konto.
+- Heldenressourcen bleiben zwischen Kämpfen erhalten. Pausierte Kämpfe behalten ihren Szenenkontext.
+  Initiative wird vor der ersten Runde eingegeben; bestehende Kämpfe können nicht versehentlich ersetzt werden.
+- D&D-Monster behalten Rettungswürfe, Fertigkeiten, Immunitäten, Resistenzen und Originaldaten.
+  DSA5 berücksichtigt Kampfreflexe, den AsP-Faktor der Tradition und die zusätzliche Schmerzstufe bei 5 LeP.
+- Aufnahme überlebt Navigation. Transkript und Löschung seiner Audioquellen werden atomar gespeichert.
+  Dokumentlöschung umfasst Unterdokumente; automatische Speicherung bleibt beim ursprünglichen Konto.
+- Vollständiger Build-Cache für Offline-Start, geschützte Modellcaches und echte 404-Antworten für fehlende Assets.
+  Erneute Würfe am selben Ort werden erkannt; ein Kameratausch verwirft die alte Kalibrierung.
+
+Upgrade: Vorhandene SRD-Regeldaten werden anhand der Importrevision einmalig neu normalisiert. Alte eigene
+Werteblöcke und Helden müssen erneut aus ihrer Quelle importiert werden, um zuvor verlorene Angaben zu ergänzen.
+Der frühere gemeinsame Browserbestand bleibt erhalten. Dokumente werden nur nach serverseitiger Prüfung
+ihrem Konto zugeordnet; nicht zuordenbare Offline-Entwürfe werden angezeigt und lassen sich ausdrücklich
+als Geräte-Rettungsexport sichern. Dieser Export kann Daten mehrerer früher verwendeter Konten enthalten.
+Audio bleibt lokal. Für die erstmalige Zuordnung des Altbestands ist eine Online-Anmeldung nötig.
+
+Die ausstehenden Würfelkamera-Schritte 2 bis 4 sind weiterhin unten beschrieben.
 
 ## Nutzer und Regeln
 
@@ -9,14 +37,15 @@ Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst gan
 - Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
 - Jede Commit-Nachricht endet mit einer Co-Authored-By-Zeile für das Modell, das committet.
-- **Push:** Nach jedem Commit nach https://github.com/Galaktron234/Wuerfelchronist.git (Branch `main`) pushen. GitHub ist seit 09.12. 15:09 verbunden, das Repo ist im Projekt gespeichert; der erste Push war 26b516d.
+- **Push:** Nach jedem Commit nach https://github.com/Galaktron234/Wuerfelchronist.git (Branch `main`) pushen. Den Zugriff in der jeweiligen Umgebung prüfen und einen fehlgeschlagenen Push ausdrücklich melden. Der frühere Übergabestand nennt `26b516d` als ersten Push.
 
 ## Wo der Code liegt
 
-- Arbeitskopie im alten Container: `/home/user/sl-zentrale`. Ein neuer Container hat sie nicht.
-- Gespiegelt im Projektordner: `/mnt/project-files/sl-zentrale/` (ohne node_modules) und `/mnt/project-files/sl-zentrale.bundle`, ein Git-Bundle mit der ganzen Historie.
-- Wiederherstellen: `git clone /mnt/project-files/sl-zentrale.bundle sl-zentrale && cd sl-zentrale && pnpm install`
-- Letzte Commits:
+- Repository: https://github.com/Galaktron234/Wuerfelchronist.git, Branch `main`.
+- Die vorliegende Korrekturrunde wurde aus dem bereitgestellten ZIP einschließlich der Git-Historie
+  wiederhergestellt. Die zuvor genannten Container- und Spiegelpfade gelten nicht für jede Umgebung.
+- Ausgangscommits:
+  - `4c290d4`, `26b516d`: Übergabe und Push-Ziel
   - `5d98043`, `2c95eb7`: Würfelkamera Schritt 2, Zwischenstand
   - `37c1db3`: Würfelkamera Schritt 1
   - `c83b78e`: Name Würfelchronist
@@ -32,13 +61,17 @@ Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst gan
 
 Befehle:
 
-- Unit-Tests: `pnpm -r test`. Zuletzt waren alle grün: shared 66, web 28, server 27.
-- Typen prüfen: `pnpm -r typecheck`.
+- Unit-Tests: `pnpm -r test`. Am 09.12. nach den Korrekturen alle 170 grün: shared 76, web 59, server 35.
+- Typen prüfen: `pnpm -r typecheck`. Nach den Korrekturen erfolgreich.
+- Produktionsbuild: `pnpm -r build`. Nach den Korrekturen erfolgreich, einschließlich generiertem Offline-Cache.
 - e2e:
   1. Web bauen.
   2. Server mit frischer Datenbank starten: `cd apps/server && SLZ_WEB_ROOT=../web/dist SLZ_DATA_DIR=/tmp/frisch PORT=3000 node --import tsx src/main.ts`.
   3. Warten, bis der Server antwortet. Der Start dauert etwa 7 Sekunden.
-  4. `npx playwright test -c e2e/playwright.config.ts` ausführen. Zuletzt waren alle 13 grün.
+  4. `npx playwright test -c e2e/playwright.config.ts` ausführen. Der ältere Übergabestand meldete 13 grüne Tests.
+  - In der aktuellen Korrekturumgebung nicht erneut ausführbar: Chromium fehlt; der Browserdownload
+    wurde mit HTTP 403 abgewiesen. Die Browserläufe scheiterten vor dem eigentlichen Testinhalt.
+    `m2.spec.ts` ist auf den ausdrücklichen Beginn der ersten Runde angepasst.
   - Die volle Reihe braucht eine frische Datenbank, weil m1 die Einrichtung testet.
   - Nach jedem Web-Build den Server neu starten. Sonst liefert er alte Dateien aus.
 
@@ -86,7 +119,7 @@ Die vier Schritte:
      - `messungUebernehmen` übernimmt eine bestätigte Messung in den Satz.
      - `zuordnen` vergleicht Farbe und Größe. Ab einem Abstand über 32 gehört der Würfel niemandem. Sicher ist die Zuordnung bei einem Abstand bis 18 und mindestens 8 Vorsprung vor dem nächsten Satz.
      - `aehnlichePaare` warnt bei einem Farbabstand unter 15.
-   - Dexie-Tabelle `wuerfelsaetze` (Store-Version 3). Sie bleibt nur auf dem Gerät.
+   - Dexie-Tabelle `wuerfelsaetze` (eingeführt in Store-Version 3, aktuell Version 4). Sie bleibt nur auf dem Gerät.
    - Tests: `apps/web/test/wuerfellesen.test.ts`. Der Generator in `test/wuerfelbild.ts` zeichnet 5×7-Ziffern; 6 und 9 sind unterstrichen.
    - **Nächste Arbeit an Schritt 2:**
      - a) In `WuerfelKamera.tsx` einen Bereich „Würfel der Spieler“ anlegen:

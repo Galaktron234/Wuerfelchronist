@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mitteln, verkleinern } from '../src/lib/wuerfel/bild';
 import { auswerten, lichtPruefen, STANDARD, WurfErkenner, type Einstellungen } from '../src/lib/wuerfel/erkennung';
 import { szene, type Szene, type TestWuerfel } from './wuerfelbild';
+import { kameraWechsel } from '../src/lib/wuerfel/kamera';
 
 const ROT: [number, number, number] = [190, 35, 40];
 const BLAU: [number, number, number] = [40, 70, 190];
@@ -105,6 +106,24 @@ describe('Würfel zählen', () => {
 });
 
 describe('Wurf erkennen', () => {
+  it('erkennt einen erneut geworfenen Würfel am gleichen Endpunkt als neuen Wurf', () => {
+    const er = new WurfErkenner(leer(), eingemessen(), { ruheMs: 400 });
+    const wuerfe: boolean[][] = [];
+    let zeit = 0;
+    const zeige = (s: Szene, n: number) => {
+      for (let i = 0; i < n; i++) {
+        const e = er.bild(szene({ seed: 100 + zeit, ...s }), zeit);
+        if (e?.typ === 'wurf') wuerfe.push(e.auswertung.wuerfel.map((x) => x.liegtNoch));
+        zeit += 100;
+      }
+    };
+    zeige({}, 8);
+    zeige({ wuerfel: [w(180, 130, ROT, { wert: 6 })] }, 10);
+    for (let i = 0; i < 4; i++) zeige({ wuerfel: [w(60 + i * 20, 80 + i * 10, ROT, { wert: 20 })] }, 1);
+    zeige({ wuerfel: [w(180, 130, ROT, { wert: 20 })] }, 10);
+    expect(wuerfe).toEqual([[false], [false]]);
+  });
+
   it('meldet einen Wurf erst, wenn die Würfel still liegen, und nur einmal', () => {
     const e = eingemessen();
     const hg = leer();
@@ -133,4 +152,10 @@ describe('Wurf erkennen', () => {
     zeige({}, 10);
     expect(ereignisse.slice(4)).toEqual(['bewegung', 'hand', 'leer']);
   });
+});
+
+it('verwirft Bildausschnitt und Würfelgröße beim Kameratausch auch bei gleicher Auflösung', () => {
+  const settings = { ...STANDARD, geraetId: 'old', bereich: { x: 0.1, y: 0.1, b: 0.7, h: 0.7 }, wuerfelFlaeche: 0.02 };
+  expect(kameraWechsel(settings, 'old')).toBe(settings);
+  expect(kameraWechsel(settings, 'new')).toMatchObject({ geraetId: 'new', bereich: STANDARD.bereich, wuerfelFlaeche: null });
 });

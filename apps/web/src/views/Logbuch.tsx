@@ -100,7 +100,8 @@ const ICON: Record<Ereignis['art'], string> = {
 
 function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
   const { locale } = useApp();
-  const [roh, change, dirty] = useAutosave(sitzung);
+  const [roh, change, dirty, flush] = useAutosave(sitzung);
+  const [transcribing, setTranscribing] = useState(false);
   const [neuText, setNeuText] = useState('');
   const [druck, setDruck] = useState(false);
   if (!roh) return null;
@@ -178,9 +179,9 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
               ))}
             </ul>
           </Section>
-          <Aufnahmen sitzung={sitzung} onTranskript={(t) => setLb((x) => ({ ...x, transkript: t }))} />
+          <Aufnahmen sitzung={sitzung} beforeConvert={flush} onBusyChange={setTranscribing} />
           {lb.transkript && (
-            <TranskriptEditor transkript={lb.transkript} gesperrt={gesperrt} abenteuerId={sitzung.doc.parentId} l={l}
+            <TranskriptEditor transkript={lb.transkript} gesperrt={gesperrt || transcribing} abenteuerId={sitzung.doc.parentId} l={l}
               onChange={(t) => setLb((x) => ({ ...x, transkript: t }))} />
           )}
           {druck && (

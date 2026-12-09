@@ -46,6 +46,27 @@ export function idsErsetzen<T>(v: T, map: Map<string, string>): T {
   return v;
 }
 
+/** Regelpfade enthalten Dokument-IDs als Segmente (z. B. szene.szene:uuid.probe.p1). */
+function entscheidPfadeErsetzen(data: Record<string, unknown>, map: Map<string, string>): Record<string, unknown> {
+  if (!Array.isArray(data.entscheide)) return data;
+  const refs = [...map].sort(([a], [b]) => b.length - a.length);
+  return { ...data, entscheide: data.entscheide.map((value: unknown) => {
+    if (!value || typeof value !== 'object' || !('path' in value) || typeof value.path !== 'string') return value;
+    const path = value.path;
+    // Nur Pfade ändern, keine Begründungen oder freien Texte. Ein Durchlauf verhindert doppelte Ersetzungen.
+    const replaced = path.split('.').map((part) => map.get(part) ?? part).join('.');
+    if (replaced !== path) return { ...value, path: replaced };
+    // Historische/importierte IDs dürfen selbst Punkte enthalten; nur vollständige Pfadsegmente ersetzen.
+    for (const [oldId, newId] of refs) {
+      const start = path.indexOf(`.${oldId}`);
+      if (start >= 0 && (start + oldId.length + 1 === path.length || path[start + oldId.length + 1] === '.')) {
+        return { ...value, path: path.slice(0, start + 1) + newId + path.slice(start + oldId.length + 1) };
+      }
+    }
+    return value;
+  }) };
+}
+
 /**
  * Ein Abenteuer mit allem, was darunter hängt, plus seine Kampagne und die zugeordneten Helden.
  * `alle` sind die nicht gelöschten Dokumente des Kontos.
@@ -108,7 +129,7 @@ export function abenteuerImportPlanen(a: Austausch, vorhanden: Set<string>, neue
       continue;
     }
     if (d.type === 'kampagne' && zielKampagneId) continue;
-    docs.push({ ...d, id: map.get(d.id)!, parentId: d.parentId ? (map.get(d.parentId) ?? d.parentId) : null, data: idsErsetzen(d.data, map) });
+    docs.push({ ...d, id: map.get(d.id)!, parentId: d.parentId ? (map.get(d.parentId) ?? d.parentId) : null, data: entscheidPfadeErsetzen(idsErsetzen(d.data, map), map) });
   }
   return { docs, uebersprungen, abenteuerId: map.get(abenteuer.id)! };
 }

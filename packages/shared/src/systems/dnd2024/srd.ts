@@ -30,6 +30,14 @@ export interface SrdMonster {
   hit_dice?: string;
   hit_points_roll?: string;
   speed?: Record<string, string | boolean>;
+  proficiencies?: { value: number; proficiency: { index: string; name: string } }[];
+  damage_vulnerabilities?: string[];
+  damage_resistances?: string[];
+  damage_immunities?: string[];
+  condition_immunities?: { name: string }[];
+  senses?: Record<string, string | number>;
+  languages?: string;
+  gear?: string;
   strength?: number;
   dexterity?: number;
   constitution?: number;
@@ -38,6 +46,8 @@ export interface SrdMonster {
   charisma?: number;
   challenge_rating?: number;
   xp?: number;
+  xp_in_lair?: number;
+  forms?: { name: string }[];
   proficiency_bonus?: number;
   special_abilities?: SrdNamedDesc[];
   actions?: SrdNamedDesc[];
@@ -59,6 +69,18 @@ export function srdMonsterToDnd(m: SrdMonster): DndMonster {
     hpFormula: m.hit_points_roll ?? m.hit_dice,
     initiative: null,
     speed: m.speed ?? {},
+    savingThrows: Object.fromEntries((m.proficiencies ?? []).filter((p) => p.proficiency.index.startsWith('saving-throw-')).map((p) => [p.proficiency.index.slice('saving-throw-'.length), p.value])),
+    skills: Object.fromEntries((m.proficiencies ?? []).filter((p) => p.proficiency.index.startsWith('skill-')).map((p) => [p.proficiency.name.replace(/^Skill:\s*/i, ''), p.value])),
+    damageVulnerabilities: [...(m.damage_vulnerabilities ?? [])],
+    damageResistances: [...(m.damage_resistances ?? [])],
+    damageImmunities: [...(m.damage_immunities ?? [])],
+    conditionImmunities: (m.condition_immunities ?? []).map((c) => c.name),
+    senses: { ...(m.senses ?? {}) },
+    languages: m.languages ?? '',
+    gear: m.gear ?? '',
+    details: {},
+    unparsed: [],
+    sourceData: { ...m },
     abilities: {
       str: m.strength ?? null,
       dex: m.dexterity ?? null,
@@ -69,6 +91,8 @@ export function srdMonsterToDnd(m: SrdMonster): DndMonster {
     },
     cr: m.challenge_rating ?? null,
     xp: m.xp ?? null,
+    xpInLair: m.xp_in_lair ?? null,
+    forms: (m.forms ?? []).map((f) => f.name),
     proficiencyBonus: m.proficiency_bonus ?? null,
     traits: nd(m.special_abilities),
     actions: nd(m.actions),

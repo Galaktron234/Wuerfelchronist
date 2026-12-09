@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abenteuerImportPlanen, abenteuerSammeln, austauschDateiname, Austausch, backupImportPlanen, bibliothekSammeln, type ExportDoc, type LibraryEntry } from '../src';
+import { abenteuerImportPlanen, abenteuerRules, abenteuerSammeln, Abenteuer, austauschDateiname, Austausch, backupImportPlanen, bibliothekSammeln, checkAll, Szene, type ExportDoc, type LibraryEntry } from '../src';
 
 const docs: ExportDoc[] = [
   { id: 'kampagne:1', type: 'kampagne', system: 'dsa5', parentId: null, data: { name: 'Hexerpfade', system: 'dsa5' } },
@@ -16,6 +16,17 @@ const docs: ExportDoc[] = [
 const datei = (d: ExportDoc[]): Austausch => Austausch.parse({ format: 'sl-zentrale', version: 1, art: 'abenteuer', titel: 'Die Prüfung', exportiertAm: '2026-12-09T12:00:00Z', docs: d });
 
 describe('Abenteuer exportieren und importieren', () => {
+  it('behält feldbezogene SL-Entscheide nach Import als Kopie wirksam', () => {
+    const original = Abenteuer.parse({ name: 'Test', system: 'dsa5', entscheide: [{ ruleId: 'abenteuer.szeneOhneAusgang', targetId: 'abenteuer:1', path: 'szene.szene:1', reason: 'Absicht: szene:1', author: 'SL', decidedAt: '2026-12-09' }] });
+    const a = datei([{ id: 'abenteuer:1', type: 'abenteuer', system: 'dsa5', parentId: null, data: original }, { id: 'szene:1', type: 'szene', system: 'dsa5', parentId: 'abenteuer:1', data: Szene.parse({ titel: 'Ende' }) }]);
+    const plan = abenteuerImportPlanen(a, new Set(), (type) => `${type}:neu`);
+    const ad = plan.docs.find((d) => d.type === 'abenteuer')!;
+    const sd = plan.docs.find((d) => d.type === 'szene')!;
+    const abenteuer = Abenteuer.parse(ad.data);
+    const check = checkAll({ abenteuer, szenen: [{ id: sd.id, data: Szene.parse(sd.data) }], nscs: [], quests: [], begegnungen: [] }, ad.id, abenteuerRules, { data: { bibliothek: new Map() } }, abenteuer.entscheide);
+    expect(check.open).toEqual([]);
+    expect(abenteuer.entscheide[0]!.reason).toBe('Absicht: szene:1');
+  });
   it('sammelt Abenteuer, Kinder, Kampagne und Helden, aber keine fremden Abenteuer', () => {
     const ids = abenteuerSammeln(docs, 'abenteuer:1').map((d) => d.id).sort();
     expect(ids).toEqual(['abenteuer:1', 'begegnung:1', 'held:1', 'kampagne:1', 'nsc:1', 'szene:1', 'szene:2']);

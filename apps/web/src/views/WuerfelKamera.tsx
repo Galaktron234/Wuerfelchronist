@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { mitteln, type Bereich, type Bild } from '../lib/wuerfel/bild';
 import { auswerten, lichtPruefen, WurfErkenner, type Ereignis, type GefundenerWuerfel, type Lichthinweis } from '../lib/wuerfel/erkennung';
 import {
-  bildAusVideo, einstellungenLaden, einstellungenSpeichern, hintergrundLaden, hintergrundSpeichern, type KameraEinstellungen,
+  bildAusVideo, einstellungenLaden, einstellungenSpeichern, hintergrundLaden, hintergrundSpeichern, kameraWechsel, type KameraEinstellungen,
 } from '../lib/wuerfel/kamera';
 import { useApp } from '../lib/app-context';
 import { fmt, useT } from './ui';
@@ -30,7 +30,7 @@ const L = {
     statusLeer: 'Schale ist leer.', statusWurf: '{n} Würfel erkannt', davonNeu: ', davon {n} neu', unsicher: 'Anzahl unsicher, bitte prüfen', groesse: 'Die Kamera liefert ein anderes Bildformat als bei der Aufnahme. Bitte die leere Schale neu aufnehmen.',
     dunkel: 'Das Bild ist sehr dunkel. Mehr Licht über der Schale hilft.', hell: 'Das Bild ist überbelichtet. Weniger direktes Licht hilft.',
     wuerfe: 'Zuletzt erkannt', keineWuerfe: 'Noch nichts erkannt.', wurfLabel: 'Wurf um {zeit}: {n} Würfel', liegtNoch: 'lag schon', vorschau: 'Kamerabild mit erkannten Würfeln', vorschauStatus: 'Kamerabild: {status}',
-    aus: 'Die Kamera ist aus.',
+    aus: 'Die Kamera ist aus.', kameraGewechselt: 'Kamera gewechselt. Bitte Schalenbereich, leere Schale und Würfelgröße neu einrichten.',
   },
   en: {
     titel: 'Dice camera', einleitung: 'A camera looks down into the dice tray. The app recognises when a roll is finished and finds and counts the dice. Reading the numbers and assigning dice to players follow in the next step.',
@@ -48,7 +48,7 @@ const L = {
     statusLeer: 'Tray is empty.', statusWurf: '{n} dice found', davonNeu: ', {n} of them new', unsicher: 'count uncertain, please check', groesse: 'The camera delivers a different picture format than when capturing. Please capture the empty tray again.',
     dunkel: 'The picture is very dark. More light above the tray helps.', hell: 'The picture is overexposed. Less direct light helps.',
     wuerfe: 'Recently found', keineWuerfe: 'Nothing found yet.', wurfLabel: 'Roll at {zeit}: {n} dice', liegtNoch: 'already there', vorschau: 'Camera picture with found dice', vorschauStatus: 'Camera picture: {status}',
-    aus: 'The camera is off.',
+    aus: 'The camera is off.', kameraGewechselt: 'Camera changed. Please set up the tray area, empty tray and die size again.',
   },
 };
 type Lx = (typeof L)['de'];
@@ -129,6 +129,8 @@ export function WuerfelKameraView() {
   const sammlung = useRef<Bild[] | null>(null);
   const ziehen = useRef<{ x: number; y: number; bis: { x: number; y: number } } | null>(null);
   const eRef = useRef(e);
+  const kameraAnfrage = useRef(0);
+  const kalibrierungVersion = useRef(0);
   eRef.current = e;
   const lRef = useRef(l);
   lRef.current = l;
@@ -139,7 +141,9 @@ export function WuerfelKameraView() {
   }, []);
 
   useEffect(() => {
+    const version = kalibrierungVersion.current;
     void hintergrundLaden().then((h) => {
+      if (version !== kalibrierungVersion.current) return;
       setHintergrund(h);
       if (h) setStatus({ typ: 'bereit' });
     });
@@ -155,14 +159,20 @@ export function WuerfelKameraView() {
   }, [e]);
 
   const stoppen = useCallback(() => {
+    kameraAnfrage.current++;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setLaeuft(false);
   }, []);
-  useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), []);
+  useEffect(() => () => {
+    kameraAnfrage.current++;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+  }, []);
 
   const starten = async (geraetId: string | null) => {
+    const anfrage = ++kameraAnfrage.current;
     streamRef.current?.getTracks().forEach((t) => t.stop());
+    setLaeuft(false);
     setFehler(false);
     const groesse = { width: { ideal: 1280 }, height: { ideal: 720 } };
     let stream: MediaStream;
@@ -174,10 +184,15 @@ export function WuerfelKameraView() {
         if (!geraetId) throw new Error('keine');
         stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: groesse });
       } catch {
+        if (anfrage !== kameraAnfrage.current) return;
         setFehler(true);
         setLaeuft(false);
         return;
       }
+    }
+    if (anfrage !== kameraAnfrage.current) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
     }
     streamRef.current = stream;
     const video = videoRef.current;
@@ -186,9 +201,29 @@ export function WuerfelKameraView() {
       await video.play().catch(() => undefined);
     }
     const liste = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+    if (anfrage !== kameraAnfrage.current) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
     setGeraete(liste);
     const aktiv = stream.getVideoTracks()[0]?.getSettings().deviceId ?? null;
-    if (aktiv !== eRef.current.geraetId) speichern({ ...eRef.current, geraetId: aktiv });
+    if (aktiv !== eRef.current.geraetId) {
+      kalibrierungVersion.current++;
+      const next = kameraWechsel(eRef.current, aktiv);
+      eRef.current = next;
+      speichern(next);
+      erkennerRef.current = null;
+      rahmenRef.current = [];
+      letztesBild.current = null;
+      sammlung.current = null;
+      setSammelt(false);
+      setHintergrund(null);
+      setWuerfe([]);
+      setStatus({ typ: 'ohne' });
+      setMeldung({ ok: false, text: lRef.current.kameraGewechselt });
+      await hintergrundSpeichern(null);
+    }
+    if (anfrage !== kameraAnfrage.current) return;
     setLaeuft(true);
   };
 

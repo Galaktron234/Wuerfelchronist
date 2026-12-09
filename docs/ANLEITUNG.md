@@ -51,10 +51,16 @@ Beteiligten und Vorschlägen, wie es weitergehen kann. Jede Szene ist jederzeit 
   Qualitätsstufe (DSA5) bzw. Gesamtwert gegen SG (D&D). *Ins Protokoll* hält es fest.
 - **Spontan**: *+ Spontane Szene*, *+ Freie Probe* (auf Wunsch in die Szene übernehmen),
   improvisierter NSC, freier Kämpfer. *Bearbeiten* ändert die Szene direkt am Tisch.
-- **Kampf**: *Kampf beginnen* oder aus einer Begegnung starten. Initiative eintragen, Treffer mit
-  TP eingeben (RS wird abgezogen), *Nächster Zug*. Kämpfer lassen sich kopieren und ändern.
+- **Kampf**: *Kampf beginnen* oder aus einer Begegnung starten. Initiative eintragen und
+  *Erste Runde beginnen* wählen. Danach mit *Nächster Zug* weiterschalten. Treffer mit TP eingeben
+  (bei DSA5 wird RS abgezogen). Kämpfer und ihre aktuellen Ressourcen lassen sich ändern.
+  Lebenspunkte, AsP/KaP und Zustände der Helden bleiben zwischen Kämpfen erhalten. Endet der
+  Spielabend mitten im Kampf, wird dieser beim nächsten Spielabend fortgesetzt.
 - **Quests** abhaken, **Schnellnotiz** mit der Taste `N`.
-- **Aufnahme** (optional): nimmt den Abend auf. Das Audio bleibt auf deinem Gerät.
+- **Aufnahme** (optional): nimmt den Abend auf und läuft beim Wechsel zwischen den Bereichen
+  weiter. Der Aufnahmestatus und der Stoppknopf bleiben in der Navigation sichtbar. Beim Beenden
+  des Spielabends oder Abmelden wird die Aufnahme gestoppt und gespeichert. Das Audio bleibt
+  auf deinem Gerät.
 
 ## Würfelkamera (im Aufbau)
 
@@ -67,20 +73,30 @@ Unter **Helden → Würfelkamera** richtest du eine Kamera über der Würfelscha
 
 Ein Wurf wird ausgewertet, sobald die Würfel still liegen. Würfel, die vom letzten Wurf liegen geblieben sind, werden gestrichelt markiert. Ragt eine Hand in die Schale, wartet die App. Das Kamerabild verlässt das Gerät nicht; gespeichert wird nur ein kleines Bild der leeren Schale im Browser.
 
+Nach einem Wechsel der Kamera müssen Schalenbereich, Hintergrund und Würfelgröße neu
+eingemessen werden.
+
 ## Nach dem Spielabend
 
 *Logbuch*: Zeitleiste des Abends aus Protokoll und Notizen, dazu deine Zusammenfassung. Wenn du
-aufgenommen hast, erzeugt *In Text umwandeln* den Text direkt auf deinem Gerät; danach wird das
-Audio gelöscht. Mit *Sprecher erkennen (anonym)* bekommt jede Stimme eine Nummer (S1, S2 …); du gibst
+aufgenommen hast, erzeugt *In Text umwandeln* den Text direkt auf deinem Gerät. Erst wenn das
+Transkript gespeichert ist, werden die dafür verarbeiteten Audiostücke gelöscht. Mit
+*Sprecher erkennen (anonym)* bekommt jede Stimme eine Nummer (S1, S2 …); du gibst
 jedem Sprecher einmal einen Namen, einzelne Zeilen kannst du von Hand umhängen. Nur der Text geht
 auf den Server. Die *Kampagnen-Chronik* fasst
 alle Abende zusammen und lässt sich drucken.
+
+Eine noch laufende Aufnahme wird vor der Umwandlung gestoppt. Wenn bereits ein Transkript vorhanden
+ist, muss dessen Ersetzung ausdrücklich bestätigt werden. Änderungen am bestehenden Transkript
+während der Berechnung verhindern ein stilles Überschreiben; die Audioquelle bleibt dann erhalten.
 
 ## Ohne Internet
 
 Die App speichert alles auf deinem Gerät und gleicht sich ab, sobald wieder Verbindung besteht
 (Anzeige unten links: „Alles abgeglichen“). Haben zwei Geräte dasselbe offline geändert, zeigt die
 App einen **Konflikt**: eigene Fassung behalten, Serverfassung übernehmen oder beide behalten.
+Eigene importierte Bibliothekseinträge werden ebenfalls vorgemerkt und später hochgeladen.
+Der lokale Dokumentenspeicher und die Abenteuerauswahl sind nach Konten getrennt.
 
 ## Daten sichern und weitergeben
 

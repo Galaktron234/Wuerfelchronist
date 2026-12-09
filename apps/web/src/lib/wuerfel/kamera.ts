@@ -31,6 +31,11 @@ export function einstellungenSpeichern(e: KameraEinstellungen): void {
   localStorage.setItem(SCHLUESSEL, JSON.stringify(e));
 }
 
+/** Bildausschnitt und Würfelgröße gelten nur für die eingemessene Kamera. */
+export function kameraWechsel(e: KameraEinstellungen, geraetId: string | null): KameraEinstellungen {
+  return geraetId === e.geraetId ? e : { ...e, geraetId, bereich: { ...STANDARD.bereich }, wuerfelFlaeche: null };
+}
+
 function zuBase64(daten: Uint8ClampedArray): string {
   let s = '';
   for (let i = 0; i < daten.length; i += 0x8000) s += String.fromCharCode(...daten.subarray(i, i + 0x8000));

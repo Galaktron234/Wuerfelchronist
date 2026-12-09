@@ -12,6 +12,21 @@ export const DndMonster = z.object({
   hpFormula: z.string().optional(),
   initiative: z.number().int().nullable().optional(),
   speed: z.record(z.string(), z.union([z.string(), z.boolean()])).default({}),
+  savingThrows: z.record(z.string(), z.number()).default({}),
+  skills: z.record(z.string(), z.number()).default({}),
+  damageVulnerabilities: z.array(z.string()).default([]),
+  damageResistances: z.array(z.string()).default([]),
+  damageImmunities: z.array(z.string()).default([]),
+  conditionImmunities: z.array(z.string()).default([]),
+  senses: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
+  languages: z.string().default(''),
+  gear: z.string().default(''),
+  /** Unveränderte Details aus eingefügten Werteblöcken, auch bei unbekannten Schreibweisen. */
+  details: z.record(z.string(), z.string()).default({}),
+  unparsed: z.array(z.string()).default([]),
+  rawText: z.string().optional(),
+  /** Originale SRD-Daten erhalten zusätzliche Felder wie Gestalten und EP im Hort. */
+  sourceData: z.record(z.string(), z.unknown()).optional(),
   abilities: z.object({
     str: z.number().int().nullable(),
     dex: z.number().int().nullable(),
@@ -23,6 +38,8 @@ export const DndMonster = z.object({
   /** Herausforderungsgrad als Zahl (0.125 = 1/8). */
   cr: z.number().nullable(),
   xp: z.number().int().nullable(),
+  xpInLair: z.number().int().nullable().default(null),
+  forms: z.array(z.string()).default([]),
   proficiencyBonus: z.number().int().nullable(),
   traits: z.array(z.object({ name: z.string(), desc: z.string() })).default([]),
   actions: z.array(z.object({ name: z.string(), desc: z.string() })).default([]),
@@ -145,6 +162,8 @@ export const dndMonsterRules: Rule<DndMonster>[] = [
 /** Modifikator für die Anzeige, z. B. "+3" oder "−1". */
 export function formatModifier(score: number | null): string {
   if (score === null) return '–';
+  // Regelabweichungen werden als Warnung angezeigt, dürfen die Detailansicht aber nicht abstürzen lassen.
+  if (!Number.isInteger(score) || score < 1 || score > 30) return '–';
   const m = abilityModifier(score);
   return m >= 0 ? `+${m}` : `−${Math.abs(m)}`;
 }

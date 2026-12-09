@@ -44,6 +44,23 @@ export async function createUser(
   return getUser(db, id)!;
 }
 
+/** Hashing happens before the transaction: exactly one caller can claim first setup. */
+export async function createFirstUser(
+  db: DB,
+  input: { username: string; displayName: string; password: string },
+): Promise<User | null> {
+  if (input.password.length < 10) throw new Error('Passwort muss mindestens 10 Zeichen haben');
+  const passwordHash = await hash(input.password);
+  return db.transaction(() => {
+    if (countUsers(db) !== 0) return null;
+    const id = randomUUID();
+    db.prepare(
+      'INSERT INTO users (id, username, display_name, password_hash, is_admin, created_at) VALUES (?, ?, ?, ?, 1, ?)',
+    ).run(id, input.username, input.displayName, passwordHash, new Date().toISOString());
+    return getUser(db, id)!;
+  })();
+}
+
 export function getUser(db: DB, id: string): User | null {
   const r = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
   return r ? toUser(r) : null;

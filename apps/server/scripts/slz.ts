@@ -13,7 +13,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
-import { createUser, findUserByName, listUsers, setPassword } from '../src/auth';
+import { createFirstUser, createUser, findUserByName, listUsers, setPassword } from '../src/auth';
 import { sicherungAnlegen, sicherungEinspielen, sicherungenAuflisten } from '../src/backup';
 import { openDatabase } from '../src/db/database';
 
@@ -56,8 +56,8 @@ switch (befehl) {
     if (!name || !anzeige) abbruch('Aufruf: slz konto <benutzername> "<Anzeigename>" [--admin]');
     const db = openDatabase(dbDatei);
     if (findUserByName(db, name)) abbruch(`Das Konto "${name}" gibt es schon.`);
-    const admin = args.includes('--admin') || listUsers(db).length === 0;
-    const u = await createUser(db, { username: name, displayName: anzeige, password: await passwortAbfragen(), isAdmin: admin });
+    const input = { username: name, displayName: anzeige, password: await passwortAbfragen() };
+    const u = (await createFirstUser(db, input)) ?? (await createUser(db, { ...input, isAdmin: args.includes('--admin') }));
     console.log(`Konto angelegt: ${u.username}${u.isAdmin ? ' (Administrator)' : ''}`);
     break;
   }
@@ -97,9 +97,11 @@ switch (befehl) {
     console.log('Jetzt den Server wieder starten (docker compose up -d).');
     break;
   }
-  case 'modelle':
-    await import('./fetch-whisper');
+  case 'modelle': {
+    const { modelleLaden } = await import('./fetch-whisper');
+    await modelleLaden(args[0]);
     break;
+  }
   default:
     console.log(`Würfelchronist: Verwaltung
 

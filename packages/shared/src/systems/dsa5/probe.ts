@@ -130,7 +130,7 @@ export function schmerzstufe(lep: number, lepMax: number): number {
   if (lep <= lepMax * 0.75) stufe = 1;
   if (lep <= lepMax * 0.5) stufe = 2;
   if (lep <= lepMax * 0.25) stufe = 3;
-  if (lep <= 5) stufe = 4;
+  if (lep <= 5) stufe++;
   return stufe;
 }
 

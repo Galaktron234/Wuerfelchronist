@@ -125,6 +125,8 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await kampf.getByLabel('INI Räuber 1').fill('16');
   await kampf.getByLabel('INI Räuber 2').fill('9');
   await expect(kampf.locator('li.kaempfer').first()).toContainText('Räuber 1');
+  await kampf.getByRole('button', { name: 'Erste Runde beginnen' }).click();
+  await expect(kampf.locator('li.kaempfer.dran')).toContainText('Räuber 1');
   await kampf.getByRole('button', { name: 'Räuber 1', exact: true }).click();
   await kampf.getByLabel('TP Räuber 1').fill('8');
   await kampf.getByRole('button', { name: 'Treffer' }).click();

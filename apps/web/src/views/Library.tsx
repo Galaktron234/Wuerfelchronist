@@ -1,5 +1,5 @@
 import { dnd2024, type CheckedIssue, type LibraryEntry, type SystemId } from '@slz/shared';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { store } from '../lib/store';
@@ -246,6 +246,21 @@ const ABIL: [keyof dnd2024.DndMonster['abilities'], string][] = [
 export function DndMonsterView({ m }: { m: dnd2024.DndMonster }) {
   const cr = m.cr === null ? '–' : m.cr === 0.125 ? '1/8' : m.cr === 0.25 ? '1/4' : m.cr === 0.5 ? '1/2' : String(m.cr);
   const speed = Object.entries(m.speed).filter(([, v]) => typeof v === 'string').map(([k, v]) => (k === 'walk' ? v : `${k} ${v}`)).join(', ');
+  const bonuses = (values: Record<string, number> | undefined) => Object.entries(values ?? {}).map(([k, v]) => `${k.length === 3 ? k.toUpperCase() : k} ${v >= 0 ? '+' : ''}${v}`).join(', ');
+  const details = Object.entries(m.details ?? {});
+  const rows: [string, string, RegExp][] = [
+    ['Saving Throws', bonuses(m.savingThrows), /^saving throws$/i],
+    ['Skills', bonuses(m.skills), /^skills$/i],
+    ['Vulnerabilities', (m.damageVulnerabilities ?? []).join(', '), /vulnerabilities$/i],
+    ['Resistances', (m.damageResistances ?? []).join(', '), /resistances$/i],
+    ['Damage Immunities', (m.damageImmunities ?? []).join(', '), /^(damage )?immunities$/i],
+    ['Condition Immunities', (m.conditionImmunities ?? []).join(', '), /^(condition )?immunities$/i],
+    ['Senses', Object.entries(m.senses ?? {}).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v}`).join(', '), /^senses$/i],
+    ['Languages', m.languages ?? '', /^languages$/i],
+    ['Gear', m.gear ?? '', /^gear$/i],
+    ['Forms', (m.forms ?? []).join(', '), /^forms$/i],
+  ];
+  const visibleDetails = [...rows.filter(([, value, re]) => value && !details.some(([label]) => re.test(label))).map(([label, value]): [string, string] => [label, value]), ...details];
   const block = (title: string, list: { name: string; desc: string }[]) =>
     list.length > 0 && (
       <div>
@@ -261,19 +276,24 @@ export function DndMonsterView({ m }: { m: dnd2024.DndMonster }) {
       <div className="row">
         <span><strong>AC</strong> {m.ac ?? '–'}</span>
         <span><strong>HP</strong> {m.hp ?? '–'}{m.hpFormula ? ` (${m.hpFormula})` : ''}</span>
+        {m.initiative != null && <span><strong>Initiative</strong> {m.initiative >= 0 ? '+' : ''}{m.initiative}</span>}
         <span><strong>Speed</strong> {speed || '–'}</span>
-        <span><strong>CR</strong> {cr} ({m.xp ?? '–'} XP; PB +{m.proficiencyBonus ?? '–'})</span>
+        <span><strong>CR</strong> {cr} ({m.xp ?? '–'} XP{m.xpInLair != null ? ` / ${m.xpInLair} XP in lair` : ''}; PB +{m.proficiencyBonus ?? '–'})</span>
       </div>
       <div className="stat-grid">
         {ABIL.map(([k, label]) => (
           <div key={k}><div className="label">{label}</div><strong>{m.abilities[k] ?? '–'}</strong> <span className="muted">{dnd2024.formatModifier(m.abilities[k])}</span></div>
         ))}
       </div>
+      {visibleDetails.length > 0 && <dl className="facts">{visibleDetails.map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>)}</dl>}
       {block('Traits', m.traits)}
       {block('Actions', m.actions)}
       {block('Bonus Actions', m.bonusActions)}
       {block('Reactions', m.reactions)}
       {block('Legendary Actions', m.legendaryActions)}
+      {(m.unparsed ?? []).length > 0 && <div className="warn-text"><strong>Ungeprüfte Angaben</strong><ul>{m.unparsed.map((line, i) => <li key={i}>{line}</li>)}</ul></div>}
+      {m.rawText && <details className="no-print"><summary>Originaltext</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{m.rawText}</pre></details>}
+      {m.sourceData && <details className="no-print"><summary>Originaldaten (SRD)</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(m.sourceData, null, 2)}</pre></details>}
     </>
   );
 }

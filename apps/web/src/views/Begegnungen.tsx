@@ -13,7 +13,7 @@ const L = {
     titel: 'Begegnungen', karten: 'Gegnerkarten drucken …', keinAbenteuer: 'Wähle zuerst ein Abenteuer (Bereich Abenteuer).', anlegen: '+ Begegnung anlegen', neue: 'Neue Begegnung',
     leer: 'Noch keine Begegnung. Lege eine an und stelle Gegner aus der Bibliothek zusammen.', name: 'Name', szene: 'Szene', keineSzene: 'ohne Szene',
     gegner: 'Gegner', gegnerHinzu: 'Gegner aus der Bibliothek', anzahl: 'Anzahl', taktik: 'Taktik und Notizen', loeschen: 'Löschen', wirklich: 'Wirklich?',
-    bewertung: 'Einschätzung', starten: 'Kampf am Spieltisch starten', gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …',
+    bewertung: 'Einschätzung', starten: 'Kampf am Spieltisch starten', fortsetzen: 'Laufenden Kampf öffnen', gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …',
     keineStufen: 'Trage die Stufen der Gruppe im Abenteuer unter Einstellungen ein, dann berechnet die App die Schwierigkeit.',
     gegnerEp: 'EP der Gegner', budget: 'EP-Budget der Gruppe', low: 'niedrig', moderate: 'mittel', high: 'hoch', einstufung: 'Schwierigkeit',
     'keine-gegner': 'keine Gegner', 'ueber-hoch': 'über hoch (tödlich möglich)', ohneEp: '{n} Gegner ohne EP-Wert werden nicht mitgezählt.',
@@ -25,7 +25,7 @@ const L = {
     titel: 'Encounters', karten: 'Print enemy cards …', keinAbenteuer: 'Choose an adventure first (Adventure area).', anlegen: '+ Add encounter', neue: 'New encounter',
     leer: 'No encounter yet. Create one and add enemies from the library.', name: 'Name', szene: 'Scene', keineSzene: 'no scene',
     gegner: 'Enemies', gegnerHinzu: 'Enemy from the library', anzahl: 'Count', taktik: 'Tactics and notes', loeschen: 'Delete', wirklich: 'Really?',
-    bewertung: 'Assessment', starten: 'Start combat at the table', gespeichert: 'Saved automatically', speichert: 'Saving …',
+    bewertung: 'Assessment', starten: 'Start combat at the table', fortsetzen: 'Open current combat', gespeichert: 'Saved automatically', speichert: 'Saving …',
     keineStufen: 'Enter the party levels in the adventure settings and the app calculates the difficulty.',
     gegnerEp: 'Enemy XP', budget: 'Party XP budget', low: 'low', moderate: 'moderate', high: 'high', einstufung: 'Difficulty',
     'keine-gegner': 'no enemies', 'ueber-hoch': 'above high (may be deadly)', ohneEp: '{n} enemies without XP are not counted.',
@@ -97,9 +97,11 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
     set('gegner', vorhanden ? d.gegner.map((g) => (g.libraryId === e.id ? { ...g, anzahl: g.anzahl + 1 } : g)) : [...d.gegner, { libraryId: e.id, name: e.name, anzahl: 1 }]);
   };
   const starten = async () => {
-    const sitzungId = sitzung?.id ?? (await sitzungStarten(abenteuer, d.szeneId ?? szenen[0]?.id ?? null));
-    const kaempfer = [...(await heldenKaempfer(abenteuer.data)), ...(await gegnerAusBegegnung(d))];
-    await kampfStarten(sitzungId, kaempfer, begegnung.id, d.name);
+    const db = store;
+    if (sitzung?.data.kampf) { go('spieltisch'); return; }
+    const sitzungId = sitzung?.id ?? (await sitzungStarten(abenteuer, d.szeneId ?? szenen[0]?.id ?? null, db));
+    const kaempfer = [...(await heldenKaempfer(abenteuer.data, db)), ...(await gegnerAusBegegnung(d, db))];
+    await kampfStarten(sitzungId, kaempfer, begegnung.id, d.name, db);
     go('spieltisch');
   };
 
@@ -138,7 +140,7 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
         </Section>
         <TextBlock label={l.taktik} value={d.taktik} onChange={(v) => set('taktik', v)} />
         <div className="row">
-          <button type="button" className="primary" disabled={d.gegner.length === 0} onClick={() => void starten()}>{l.starten}</button>
+          <button type="button" className="primary" disabled={d.gegner.length === 0 && !sitzung?.data.kampf} onClick={() => void starten()}>{sitzung?.data.kampf ? l.fortsetzen : l.starten}</button>
           <span className="grow" />
           <ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(begegnung.id)} />
         </div>

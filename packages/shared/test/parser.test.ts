@@ -20,6 +20,25 @@ Actions
 Scimitar. Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage.`;
 
 describe('D&D-Werteblock-Parser', () => {
+  it('verliert keine Immunitäten, Rettungswürfe, Sinne oder unerkannte Zeilen', () => {
+    const text = DND_TEXT.replace('Skills Stealth +6', 'Skills Stealth +6\nSaving Throws Dex +6\nImmunities Fire; Poisoned\nResistances Cold\nUnknown rule: preserve this');
+    const r = dnd2024.parseDndStatblock(text);
+    expect(r.value.savingThrows.dex).toBe(6);
+    expect(r.value.skills.Stealth).toBe(6);
+    expect(r.value.damageImmunities).toEqual(['Fire']);
+    expect(r.value.conditionImmunities).toEqual(['Poisoned']);
+    expect(r.value.damageResistances).toEqual(['Cold']);
+    expect(r.value.senses.Darkvision).toBe('60 ft.');
+    expect(r.value.languages).toBe('Common, Goblin');
+    expect(r.value.rawText).toBe(text);
+    expect(r.value.unparsed).toContain('Unknown rule: preserve this');
+    expect(r.unsure).toContain('Unknown rule: preserve this');
+  });
+
+  it('zeigt auch regelabweichende Attribute ohne Absturz an', () => {
+    expect(dnd2024.formatModifier(35)).toBe('–');
+    expect(dnd2024.formatModifier(0)).toBe('–');
+  });
   it('erkennt alle Kernwerte', () => {
     const r = dnd2024.parseDndStatblock(DND_TEXT);
     expect(r.name).toBe('Testgoblin');

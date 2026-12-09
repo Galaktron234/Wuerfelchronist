@@ -14,17 +14,18 @@ import {
 } from '@slz/shared';
 import { api } from './api';
 import { newId } from './docs';
-import { store } from './store';
+import { legacyRecoveryData, store, type LocalStore } from './store';
+import { syncLibrary } from './sync';
 
 /** Export und Import als Datei. Läuft vollständig im Browser und damit auch offline. */
 
-async function alleDocs(): Promise<ExportDoc[]> {
-  const docs = await store.docs.filter((d) => !d.deleted).toArray();
+async function alleDocs(target: LocalStore): Promise<ExportDoc[]> {
+  const docs = await target.docs.filter((d) => !d.deleted).toArray();
   return docs.map((d) => ({ id: d.id, type: d.type, system: d.system, parentId: d.parentId, data: d.data }));
 }
 
-async function eigeneBibliothek(): Promise<LibraryEntry[]> {
-  return (await store.library.filter((x) => x.entry.origin !== 'regeldaten').toArray()).map((x) => x.entry);
+async function eigeneBibliothek(target: LocalStore): Promise<LibraryEntry[]> {
+  return (await target.library.filter((x) => x.entry.origin !== 'regeldaten').toArray()).map((x) => x.entry);
 }
 
 function herunterladen(inhalt: Austausch) {
@@ -40,9 +41,9 @@ function herunterladen(inhalt: Austausch) {
 }
 
 /** Verwendete Bibliothekseinträge, die lokal (noch) fehlen, vom Server holen. */
-async function fehlendeEintraege(docs: ExportDoc[]): Promise<LibraryEntry[]> {
+async function fehlendeEintraege(docs: ExportDoc[], target: LocalStore): Promise<LibraryEntry[]> {
   const kandidaten = [...zeichenketten(docs.map((d) => d.data))].filter((x) => /^(dsa5|dnd2024):/.test(x));
-  const lokal = await store.library.bulkGet(kandidaten);
+  const lokal = await target.library.bulkGet(kandidaten);
   const fehlen = kandidaten.filter((_, i) => !lokal[i]);
   const geholt = await Promise.all(
     fehlen.map((id) => api<{ entry: LibraryEntry }>(`/api/library/${encodeURIComponent(id)}`).then((r) => r.entry).catch(() => null)),
@@ -51,9 +52,10 @@ async function fehlendeEintraege(docs: ExportDoc[]): Promise<LibraryEntry[]> {
 }
 
 export async function abenteuerExportieren(abenteuerId: string): Promise<void> {
-  const docs = abenteuerSammeln(await alleDocs(), abenteuerId);
+  const target = store;
+  const docs = abenteuerSammeln(await alleDocs(target), abenteuerId);
   const titel = String(docs.find((d) => d.id === abenteuerId)?.data.name ?? 'abenteuer');
-  const eigene = [...(await eigeneBibliothek()), ...(await fehlendeEintraege(docs))];
+  const eigene = [...(await eigeneBibliothek(target)), ...(await fehlendeEintraege(docs, target))];
   herunterladen({
     format: AUSTAUSCH_FORMAT, version: AUSTAUSCH_VERSION, art: 'abenteuer', titel, exportiertAm: new Date().toISOString(),
     docs, bibliothek: bibliothekSammeln(docs, eigene),
@@ -61,11 +63,19 @@ export async function abenteuerExportieren(abenteuerId: string): Promise<void> {
 }
 
 export async function backupExportieren(titel: string): Promise<void> {
-  const docs = await alleDocs();
+  const target = store;
+  const docs = await alleDocs(target);
   herunterladen({
     format: AUSTAUSCH_FORMAT, version: AUSTAUSCH_VERSION, art: 'backup', titel, exportiertAm: new Date().toISOString(),
-    docs, bibliothek: await eigeneBibliothek(),
+    docs, bibliothek: await eigeneBibliothek(target),
   });
+}
+
+/** Administrator-triggered rescue of unassigned data from an older shared device store. */
+export async function legacyExportieren(): Promise<void> {
+  const data = await legacyRecoveryData();
+  herunterladen({ format: AUSTAUSCH_FORMAT, version: AUSTAUSCH_VERSION, art: 'backup',
+    titel: 'Würfelchronist Geräte-Rettung', exportiertAm: new Date().toISOString(), ...data });
 }
 
 export class DateiFehler extends Error {}
@@ -90,32 +100,31 @@ export interface ImportErgebnis {
   abenteuerId: string | null;
 }
 
-async function ausfuehren(plan: ImportPlan, bibliothek: LibraryEntry[]): Promise<ImportErgebnis> {
-  await store.transaction('rw', store.docs, async () => {
-    for (const d of plan.docs) await store.saveDoc({ ...d, deleted: false });
-  });
-  // Eigene Werteblöcke: auf den Server, damit sie auf allen Geräten da sind; offline zunächst nur lokal.
+async function ausfuehren(target: LocalStore, plan: ImportPlan, bibliothek: LibraryEntry[], ueberschreiben = false): Promise<ImportErgebnis> {
   let neu = 0;
-  let nurLokal = 0;
-  for (const e of bibliothek) {
-    if (await store.library.get(e.id)) continue;
-    neu++;
-    try {
-      await api(`/api/library/${encodeURIComponent(e.id)}`, { method: 'PUT', body: e });
-    } catch {
-      nurLokal++;
+  // Persist documents and the upload queue together, before any network request.
+  await target.transaction('rw', target.docs, target.library, async () => {
+    for (const d of plan.docs) await target.saveDoc({ ...d, deleted: false });
+    for (const e of bibliothek) {
+      const existing = await target.library.get(e.id);
+      if (e.origin === 'regeldaten' || existing?.entry.origin === 'regeldaten' || (existing && !ueberschreiben)) continue;
+      await target.saveLibrary(e);
+      neu++;
     }
-    await store.library.put({ id: e.id, system: e.system, kind: e.kind, name: e.name, entry: e });
-  }
+  });
+  try { await syncLibrary(target); } catch { /* persistent queue is retried by normal synchronization */ }
+  const nurLokal = (await target.library.bulkGet(bibliothek.map((e) => e.id))).filter((e) => e?.dirty === 1).length;
   return { angelegt: plan.docs.length, uebersprungen: plan.uebersprungen, bibliothek: neu, bibliothekNurLokal: nurLokal, abenteuerId: plan.abenteuerId };
 }
 
 export async function abenteuerImportieren(a: Austausch, zielKampagneId: string | null): Promise<ImportErgebnis> {
-  const vorhanden = new Set((await store.docs.filter((d) => !d.deleted).primaryKeys()) as string[]);
-  return ausfuehren(abenteuerImportPlanen(a, vorhanden, newId, zielKampagneId), a.bibliothek);
+  const target = store;
+  const vorhanden = new Set((await target.docs.filter((d) => !d.deleted).primaryKeys()) as string[]);
+  return ausfuehren(target, abenteuerImportPlanen(a, vorhanden, newId, zielKampagneId), a.bibliothek);
 }
 
 export async function backupEinspielen(a: Austausch, ueberschreiben: boolean): Promise<ImportErgebnis> {
-  const vorhanden = new Set((await store.docs.filter((d) => !d.deleted).primaryKeys()) as string[]);
-  return ausfuehren(backupImportPlanen(a, vorhanden, ueberschreiben), a.bibliothek);
+  const target = store;
+  const vorhanden = new Set((await target.docs.filter((d) => !d.deleted).primaryKeys()) as string[]);
+  return ausfuehren(target, backupImportPlanen(a, vorhanden, ueberschreiben), a.bibliothek, ueberschreiben);
 }

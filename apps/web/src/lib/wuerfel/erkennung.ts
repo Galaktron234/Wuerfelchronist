@@ -125,6 +125,8 @@ export class WurfErkenner {
   private bewegt = true;
   private ruhigSeit = 0;
   private letzte: Auswertung | null = null;
+  /** Alte Würfel, deren Bildbereich seit dem letzten Wurf tatsächlich verändert wurde. */
+  private bewegteWuerfel = new Set<number>();
   private letzteAngleichung = 0;
   private handGemeldet = false;
   private opt: ErkennerOptionen;
@@ -156,7 +158,16 @@ export class WurfErkenner {
       this.ruhigSeit = zeit;
       return null;
     }
-    if (bewegung(vorher, bild, px) > this.opt.bewegungsSchwelle) {
+    let wuerfelBewegt = false;
+    this.letzte?.wuerfel.forEach((w, index) => {
+      // Auch ein Würfel, der wieder am alten Platz landet, ist ein neuer Wurf.
+      // Bildrauschen wird durch die Pixel- und Anteilsschwelle ausgeschlossen.
+      if (bewegung(vorher, bild, inPixel(w.rahmen, bild.breite, bild.hoehe)) > 0.08) {
+        this.bewegteWuerfel.add(index);
+        wuerfelBewegt = true;
+      }
+    });
+    if (wuerfelBewegt || bewegung(vorher, bild, px) > this.opt.bewegungsSchwelle) {
       this.ruhigSeit = zeit;
       this.handGemeldet = false;
       if (!this.bewegt) {
@@ -186,12 +197,19 @@ export class WurfErkenner {
     }
     const vorige = this.letzte;
     this.letzte = a;
-    if (a.wuerfel.length === 0) return vorige && vorige.wuerfel.length > 0 ? { typ: 'leer' } : null;
+    if (a.wuerfel.length === 0) {
+      this.bewegteWuerfel.clear();
+      return vorige && vorige.wuerfel.length > 0 ? { typ: 'leer' } : null;
+    }
     if (vorige) {
       const toleranz = Math.sqrt(this.einstellungen.wuerfelFlaeche ?? 0.002) * 0.35;
+      const zugeordnet = new Set<number>();
       for (const w of a.wuerfel) {
-        w.liegtNoch = vorige.wuerfel.some((v) => Math.hypot(v.mitte.x - w.mitte.x, v.mitte.y - w.mitte.y) < toleranz);
+        const index = vorige.wuerfel.findIndex((v, i) => !this.bewegteWuerfel.has(i) && !zugeordnet.has(i) && Math.hypot(v.mitte.x - w.mitte.x, v.mitte.y - w.mitte.y) < toleranz);
+        w.liegtNoch = index >= 0;
+        if (index >= 0) zugeordnet.add(index);
       }
+      this.bewegteWuerfel.clear();
       if (a.wuerfel.every((w) => w.liegtNoch) && a.wuerfel.length === vorige.wuerfel.length) return null;
     }
     return { typ: 'wurf', auswertung: a };

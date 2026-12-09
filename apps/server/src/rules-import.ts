@@ -6,6 +6,9 @@ import type { DB } from './db/database';
 import { recordRuleset, upsertEntry } from './library';
 
 export const SRD_VERSION = 'srd-5.2.1';
+/** Die Quelldaten bleiben gleich, ihre normalisierte Darstellung kann sich ändern. */
+export const SRD_IMPORT_REVISION = '2';
+const SRD_IMPORT_KEY = `import:dnd2024:${SRD_VERSION}`;
 const SRD_DIR = resolve(import.meta.dirname, '../../../data/dnd2024/srd-5.2.1');
 
 /** Liest die SRD-5.2.1-Dateien und schreibt sie in die Bibliothek. */
@@ -25,6 +28,8 @@ export function importSrd(db: DB, dir = SRD_DIR): number {
       }
     }
     recordRuleset(db, 'dnd2024', SRD_VERSION, count);
+    db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+      .run(SRD_IMPORT_KEY, SRD_IMPORT_REVISION);
   })();
   return count;
 }
@@ -64,10 +69,11 @@ export function dsa5Regeldaten(db: DB): dsa5.Dsa5Regeldaten | null {
   return { sonderfertigkeiten: sf, zauber };
 }
 
-/** Beim Start: fehlende Regeldaten einspielen. */
+/** Beim Start: fehlende Regeldaten und veraltete Importdarstellungen einspielen. */
 export function ensureRulesets(db: DB): void {
   const has = db.prepare('SELECT 1 FROM rulesets WHERE system = ? AND version = ?').get('dnd2024', SRD_VERSION);
-  if (!has) {
+  const revision = db.prepare('SELECT value FROM meta WHERE key = ?').get(SRD_IMPORT_KEY) as { value: string } | undefined;
+  if (!has || revision?.value !== SRD_IMPORT_REVISION) {
     const n = importSrd(db);
     console.log(`SRD 5.2.1 eingespielt: ${n} Einträge`);
   }

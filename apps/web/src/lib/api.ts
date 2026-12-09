@@ -1,14 +1,18 @@
+import { store } from './store';
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string) {
     super(code);
   }
 }
 
-export async function api<T>(url: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(url: string, init: { method?: string; body?: unknown; accountId?: string } = {}): Promise<T> {
+  // Login/me resolve the current session; other requests must belong to this UI's account.
+  const expectedAccount = !['/api/auth/me', '/api/auth/login', '/api/setup'].includes(url) ? (init.accountId ?? store.accountId) : undefined;
   const res = await fetch(url, {
     method: init.method ?? 'GET',
     credentials: 'same-origin',
-    headers: init.body !== undefined ? { 'content-type': 'application/json' } : undefined,
+    headers: { ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(expectedAccount ? { 'x-slz-account': expectedAccount } : {}) },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string };

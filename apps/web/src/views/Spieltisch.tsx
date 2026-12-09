@@ -2,6 +2,11 @@ import {
   dnd2024,
   dsa5,
   heilen,
+  initiativeSetzen,
+  kaempferEntfernen,
+  kaempferKopieren,
+  kampfAbschliessen,
+  kampfAendern,
   naechsterZug,
   nachInitiative,
   schadenAnwenden,
@@ -22,7 +27,8 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../lib/app-context';
 import { newId, saveData, updateData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
-import { ereignis, gegnerAusBegegnung, heldenKaempfer, kaempferAusEintrag, kampfStarten, sitzungStarten, useAktiveSitzung } from '../lib/kampf';
+import { ereignis, gegnerAusBegegnung, heldenKaempfer, kaempferAusEintrag, kampfStarten, sitzungBeenden, sitzungStarten, useAktiveSitzung } from '../lib/kampf';
+import { stopRecording } from '../lib/aufnahme';
 import { store } from '../lib/store';
 import { ProbeWaehlen, SzeneBearbeiten, useSzenen } from './Abenteuer';
 import { ConfirmButton, fmt, LibraryPicker, LiveInput, Section, useT } from './ui';
@@ -41,7 +47,7 @@ const L = {
     gelungen: 'Gelungen', misslungen: 'Misslungen', 'kritischer-erfolg': 'Kritischer Erfolg', 'spektakulaerer-erfolg': 'Spektakulärer Erfolg', patzer: 'Patzer',
     'spektakulaerer-patzer': 'Spektakulärer Patzer', qs: 'QS {qs}', fpUebrig: '{fp} FP übrig',
     kampf: 'Kampf · Runde {runde}', keinKampf: 'Kein Kampf.', kampfBeginnen: 'Kampf beginnen', begegnung: 'Begegnung', nurHelden: 'nur Helden, Gegner danach hinzufügen',
-    naechster: 'Nächster Zug', kampfEnde: 'Kampf beenden', amZug: 'ist dran', iniFehlt: 'INI fehlt: würfeln und eintragen', ini: 'INI',
+    naechster: 'Nächster Zug', ersteRunde: 'Erste Runde beginnen', initiativeVorbereiten: 'Initiative eintragen; danach die erste Runde beginnen.', kampfEnde: 'Kampf beenden', amZug: 'ist dran', iniFehlt: 'INI fehlt: würfeln und eintragen', ini: 'INI',
     lp: 'LeP', ap: 'AsP/KaP', rs: 'RS', schaden: 'TP', lpDnd: 'TP', rsDnd: 'RK', schadenDnd: 'Schaden', lpMaxDnd: 'TP max', treffer: 'Treffer', heilung: 'Heilen', rsIgnorieren: 'RS ignorieren', schmerz: 'Schmerz {n}', besiegt: 'kampfunfähig',
     zustand: 'Zustand', runden: 'KR', hinzu: 'Hinzufügen', kaempferHinzu: 'Gegner hinzufügen', entfernen: 'Entfernen', sp: '{sp} SP',
     'kampf-start': 'Kampf', geheimZeigen: 'Geheimes zeigen', geheimVerbergen: 'Geheimes verbergen',
@@ -49,7 +55,7 @@ const L = {
     spontan: 'spontan', vorschlag: 'Vorschläge, wie es weitergehen kann', jederzeit: 'Die Spieler entscheiden: Jede Szene ist jederzeit über „Szene wechseln“ erreichbar.',
     freieProbe: '+ Freie Probe', freieProbeTitel: 'Freie Probe (nicht geplant)', inSzene: 'In diese Szene übernehmen', uebernommen: 'In die Szene übernommen.',
     nscSpontan: 'Spontaner NSC', nscName: 'Name', nscRolle: 'Rolle', nscNeu: 'Neuer NSC', freierGegner: 'Freier Kämpfer', gegnerName: 'Name',
-    seite: 'Seite', gegner: 'Gegner', neutral: 'neutral', heldSeite: 'Held', kopie: 'Kopie', werte: 'Werte', lpMax: 'LeP max',
+    seite: 'Seite', gegner: 'Gegner', neutral: 'neutral', heldSeite: 'Held', kopie: 'Kopie', werte: 'Werte', lpMax: 'LeP max', aktuell: 'aktuell',
     quests: 'Quests', keineQuest: 'Noch keine Quest.', questNeu: 'Neue Quest', ziel: 'Neues Ziel', offen: 'offen', aktiv: 'aktiv', erledigt: 'erledigt', gescheitert: 'gescheitert',
   },
   en: {
@@ -64,7 +70,7 @@ const L = {
     gelungen: 'Success', misslungen: 'Failure', 'kritischer-erfolg': 'Critical success', 'spektakulaerer-erfolg': 'Spectacular success', patzer: 'Botch',
     'spektakulaerer-patzer': 'Spectacular botch', qs: 'QL {qs}', fpUebrig: '{fp} SP left',
     kampf: 'Combat · round {runde}', keinKampf: 'No combat.', kampfBeginnen: 'Start combat', begegnung: 'Encounter', nurHelden: 'heroes only, add enemies afterwards',
-    naechster: 'Next turn', kampfEnde: 'End combat', amZug: 'acts now', iniFehlt: 'INI missing: roll and enter', ini: 'INI',
+    naechster: 'Next turn', ersteRunde: 'Begin first round', initiativeVorbereiten: 'Enter initiative, then begin the first round.', kampfEnde: 'End combat', amZug: 'acts now', iniFehlt: 'INI missing: roll and enter', ini: 'INI',
     lp: 'LP', ap: 'AE/KP', rs: 'PRO', schaden: 'DP', lpDnd: 'HP', rsDnd: 'AC', schadenDnd: 'DMG', lpMaxDnd: 'max HP', treffer: 'Hit', heilung: 'Heal', rsIgnorieren: 'ignore PRO', schmerz: 'Pain {n}', besiegt: 'down',
     zustand: 'Condition', runden: 'rds', hinzu: 'Add', kaempferHinzu: 'Add enemy', entfernen: 'Remove', sp: '{sp} DP',
     'kampf-start': 'Combat', geheimZeigen: 'Show secrets', geheimVerbergen: 'Hide secrets',
@@ -72,7 +78,7 @@ const L = {
     spontan: 'improvised', vorschlag: 'Suggestions for what could come next', jederzeit: 'The players decide: every scene can be reached at any time via “Change scene”.',
     freieProbe: '+ Free check', freieProbeTitel: 'Free check (not planned)', inSzene: 'Add to this scene', uebernommen: 'Added to the scene.',
     nscSpontan: 'Improvised NPC', nscName: 'Name', nscRolle: 'Role', nscNeu: 'New NPC', freierGegner: 'Free combatant', gegnerName: 'Name',
-    seite: 'Side', gegner: 'enemy', neutral: 'neutral', heldSeite: 'hero', kopie: 'Copy', werte: 'Stats', lpMax: 'max LP',
+    seite: 'Side', gegner: 'enemy', neutral: 'neutral', heldSeite: 'hero', kopie: 'Copy', werte: 'Stats', lpMax: 'max LP', aktuell: 'current',
     quests: 'Quests', keineQuest: 'No quest yet.', questNeu: 'New quest', ziel: 'New objective', offen: 'open', aktiv: 'active', erledigt: 'done', gescheitert: 'failed',
   },
 };
@@ -172,8 +178,12 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
     setSpontanTitel('');
     setBearbeiten(true);
   };
-  const beenden = () =>
-    void updateData<Sitzung>(sitzung.id, (x) => ({ ...x, ende: new Date().toISOString(), kampf: null, ereignisse: [...x.ereignisse, ereignis('notiz', 'Spielabend beendet')] })).then(() => go('logbuch'));
+  const beenden = async () => {
+    const db = store;
+    await stopRecording(sitzung.id);
+    await sitzungBeenden(sitzung.id, db);
+    go('logbuch');
+  };
 
   return (
     <>
@@ -568,14 +578,15 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
   const [wahl, setWahl] = useState('');
   const [frei, setFrei] = useState({ name: '', lp: '', rs: '' });
 
-  const setKampf = (fn: (k: Kampf) => Kampf | null, log?: ReturnType<typeof ereignis>) =>
-    void updateData<Sitzung>(sitzung.id, (x) => ({ ...x, kampf: x.kampf ? fn(x.kampf) : null, ereignisse: log ? [...x.ereignisse, log] : x.ereignisse }));
+  const setKampf = (fn: (k: Kampf) => Kampf, log?: ReturnType<typeof ereignis>) =>
+    void updateData<Sitzung>(sitzung.id, (x) => ({ ...kampfAendern(x, fn), ereignisse: log ? [...x.ereignisse, log] : x.ereignisse }));
 
   if (!kampf) {
     const beginnen = async () => {
+      const db = store;
       const b = begegnungen.find((x) => x.id === wahl);
-      const kaempfer = [...(await heldenKaempfer(abenteuer.data)), ...(b ? await gegnerAusBegegnung(b.data) : [])];
-      await kampfStarten(sitzung.id, kaempfer, b?.id ?? null, b?.data.name ?? l['kampf-start']);
+      const kaempfer = [...(await heldenKaempfer(abenteuer.data, db)), ...(b ? await gegnerAusBegegnung(b.data, db) : [])];
+      await kampfStarten(sitzung.id, kaempfer, b?.id ?? null, b?.data.name ?? l['kampf-start'], db);
     };
     return (
       <aside className="panel kampf">
@@ -593,23 +604,19 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
   }
 
   const order = nachInitiative(kampf.kaempfer);
-  const amZug = order[kampf.amZug];
+  const amZug = kampf.phase === 'initiative' ? undefined : order[kampf.amZug];
   const aendern = (id: string, fn: (k: Kaempfer) => Kaempfer) => setKampf((k) => ({ ...k, kaempfer: k.kaempfer.map((x) => (x.id === id ? fn(x) : x)) }));
-  // Wer gerade dran ist, bleibt dran, auch wenn sich durch eine INI-Eingabe die Reihenfolge ändert.
+  // Erst vorbereiten, danach den aktiven Kämpfer bei späteren Änderungen beibehalten.
   const iniSetzen = (id: string, ini: number | null) =>
-    setKampf((k) => {
-      const vorher = nachInitiative(k.kaempfer)[k.amZug]?.id;
-      const kaempfer = k.kaempfer.map((x) => (x.id === id ? { ...x, ini } : x));
-      const idx = nachInitiative(kaempfer).findIndex((x) => x.id === vorher);
-      return { ...k, kaempfer, amZug: Math.max(0, idx) };
-    });
+    setKampf((k) => initiativeSetzen(k, id, ini));
 
   return (
     <aside className="panel kampf" aria-label={fmt(l.kampf, { runde: kampf.runde })}>
       <div className="row">
         <h3 className="grow" style={{ margin: 0 }}>{fmt(l.kampf, { runde: kampf.runde })}</h3>
-        <button type="button" className="primary" onClick={() => setKampf((k) => naechsterZug(k))}>{l.naechster}</button>
+        <button type="button" className="primary" disabled={!kampf.kaempfer.some((k) => !k.besiegt)} onClick={() => setKampf((k) => naechsterZug(k))}>{kampf.phase === 'initiative' ? l.ersteRunde : l.naechster}</button>
       </div>
+      {kampf.phase === 'initiative' && <p className="muted">{l.initiativeVorbereiten}</p>}
       <ol className="kaempfer-liste">
         {order.map((k) => (
           <KaempferZeile key={k.id} k={k} system={system} dran={amZug?.id === k.id} l={l}
@@ -618,14 +625,9 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
             onLog={(text) => setKampf((x) => x, ereignis('schaden', text))}
             onCopy={() => setKampf((x) => {
               const gleich = x.kaempfer.filter((y) => y.name.replace(/ \d+$/, '') === k.name.replace(/ \d+$/, '')).length;
-              return { ...x, kaempfer: [...x.kaempfer, { ...k, id: crypto.randomUUID(), name: `${k.name.replace(/ \d+$/, '')} ${gleich + 1}`, ini: null, lp: k.lpMax, ap: k.apMax, zustaende: [], besiegt: false }] };
+              return { ...x, kaempfer: [...x.kaempfer, kaempferKopieren(k, crypto.randomUUID(), `${k.name.replace(/ \d+$/, '')} ${gleich + 1}`)] };
             })}
-            onRemove={() => setKampf((x) => {
-              const vorher = nachInitiative(x.kaempfer)[x.amZug]?.id;
-              const kaempfer = x.kaempfer.filter((y) => y.id !== k.id);
-              const idx = nachInitiative(kaempfer).findIndex((y) => y.id === vorher);
-              return { ...x, kaempfer, amZug: Math.max(0, idx) };
-            })} />
+            onRemove={() => setKampf((x) => kaempferEntfernen(x, k.id))} />
         ))}
       </ol>
       <LibraryPicker system={system} kinds={['kreatur', 'nsc']} label={l.kaempferHinzu} onPick={(e) => setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, kaempferAusEintrag(e, e.name)] }))} />
@@ -644,8 +646,7 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
         <button type="submit" disabled={!frei.name.trim() || !(zahl(frei.lp) ?? 0)}>{l.hinzu}</button>
       </form>
       <ConfirmButton label={l.kampfEnde} confirm={l.wirklich} onConfirm={() => void updateData<Sitzung>(sitzung.id, (x) => ({
-        ...x,
-        kampf: null,
+        ...kampfAbschliessen(x, new Date().toISOString()),
         ereignisse: [...x.ereignisse, ereignis('kampf-ende', `${l['kampf-start']}: ${x.kampf?.runde ?? 0} KR; ${(x.kampf?.kaempfer ?? []).filter((y) => y.besiegt).map((y) => y.name).join(', ')}`)],
       }))} />
     </aside>
@@ -750,6 +751,15 @@ function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, o
           <fieldset className="row kaempfer-werte" style={{ gap: 6 }}>
             <legend className="sr-only">{l.werte} {k.name}</legend>
             <LiveInput aria-label={`${l.gegnerName} ${k.name}`} value={k.name} onCommit={(v) => v.trim() && onChange((x) => ({ ...x, name: v }))} style={{ flex: '1 1 120px' }} />
+            <label className="inline-field">{l.lp} {l.aktuell}
+              <LiveInput type="number" value={k.lp} onCommit={(t) => {
+                const v = zahl(t);
+                if (v !== null) onChange((x) => { const lp = Math.max(system === 'dnd2024' ? 0 : -x.lpMax, Math.min(x.lpMax, v)); return { ...x, lp, besiegt: lp <= 0 }; });
+              }} aria-label={`${l.lp} ${l.aktuell} ${k.name}`} />
+            </label>
+            {k.ap !== null && <label className="inline-field">{l.ap} {l.aktuell}
+              <LiveInput type="number" value={k.ap} onCommit={(t) => { const v = zahl(t); if (v !== null) onChange((x) => ({ ...x, ap: Math.max(0, Math.min(x.apMax ?? v, v)) })); }} aria-label={`${l.ap} ${l.aktuell} ${k.name}`} />
+            </label>}
             <label className="inline-field">{l.lpMax}
               <LiveInput type="number" value={k.lpMax} onCommit={(t) => { const v = zahl(t); if (v !== null && v > 0) onChange((x) => ({ ...x, lpMax: v, lp: Math.min(x.lp, v) })); }} aria-label={`${l.lpMax} ${k.name}`} />
             </label>
