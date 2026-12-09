@@ -35,9 +35,17 @@ export async function gegnerAusBegegnung(b: Begegnung): Promise<Kaempfer[]> {
   return out;
 }
 
+export function kaempferAusDndHeld(id: string, h: dnd2024.DndHeld): Kaempfer {
+  return { id: crypto.randomUUID(), name: h.name, seite: 'held', ref: id, ini: null, iniBasis: dnd2024.initiative(h), lp: h.tpMax, lpMax: h.tpMax, ap: null, apMax: null, rs: h.rk, zustaende: [], besiegt: false };
+}
+
 export async function heldenKaempfer(abenteuer: Abenteuer): Promise<Kaempfer[]> {
   const docs = await store.docs.bulkGet(abenteuer.heldIds);
-  return docs.filter((d) => d && !d.deleted).map((d) => kaempferAusHeld(d!.id, (d!.data as unknown as { held: dsa5.Dsa5Held }).held));
+  return docs
+    .filter((d) => d && !d.deleted)
+    .map((d) => (d!.system === 'dnd2024'
+      ? kaempferAusDndHeld(d!.id, (d!.data as unknown as { held: dnd2024.DndHeld }).held)
+      : kaempferAusHeld(d!.id, (d!.data as unknown as { held: dsa5.Dsa5Held }).held)));
 }
 
 export function useAktiveSitzung(abenteuerId: string | null): Doc<Sitzung> | null {

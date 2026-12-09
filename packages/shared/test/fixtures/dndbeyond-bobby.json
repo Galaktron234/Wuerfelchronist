@@ -1,0 +1,39 @@
+{
+  "id": 174490214,
+  "success": true,
+  "message": "Character successfully received.",
+  "data": {
+    "id": 174490214,
+    "username": "spieler",
+    "name": "Bobby",
+    "baseHitPoints": 12,
+    "bonusHitPoints": null,
+    "overrideHitPoints": null,
+    "stats": [{ "id": 1, "value": 14 }, { "id": 2, "value": 14 }, { "id": 3, "value": 14 }, { "id": 4, "value": 10 }, { "id": 5, "value": 9 }, { "id": 6, "value": 11 }],
+    "bonusStats": [{ "id": 1, "value": null }, { "id": 2, "value": null }, { "id": 3, "value": null }, { "id": 4, "value": null }, { "id": 5, "value": null }, { "id": 6, "value": null }],
+    "overrideStats": [{ "id": 1, "value": null }, { "id": 2, "value": null }, { "id": 3, "value": null }, { "id": 4, "value": null }, { "id": 5, "value": null }, { "id": 6, "value": null }],
+    "race": { "fullName": "Human", "baseName": "Human", "weightSpeeds": { "normal": { "walk": 30 } } },
+    "background": { "definition": { "name": "Farmer" } },
+    "classes": [{ "level": 1, "definition": { "name": "Barbarian" }, "subclassDefinition": null }],
+    "inventory": [{ "equipped": true, "definition": { "id": 9001, "name": "Greataxe", "armorClass": null, "armorTypeId": null } }],
+    "modifiers": {
+      "race": [],
+      "background": [
+        { "type": "bonus", "subType": "strength-score", "value": 2 },
+        { "type": "bonus", "subType": "constitution-score", "value": 1 },
+        { "type": "proficiency", "subType": "animal-handling" },
+        { "type": "proficiency", "subType": "nature" }
+      ],
+      "class": [
+        { "type": "proficiency", "subType": "strength-saving-throws" },
+        { "type": "proficiency", "subType": "constitution-saving-throws" },
+        { "type": "proficiency", "subType": "athletics" },
+        { "type": "proficiency", "subType": "intimidation" },
+        { "type": "set", "subType": "unarmored-armor-class", "statId": 3, "value": null }
+      ],
+      "item": [{ "type": "bonus", "subType": "armor-class", "value": 1, "componentId": 1234 }],
+      "feat": [],
+      "condition": []
+    }
+  }
+}

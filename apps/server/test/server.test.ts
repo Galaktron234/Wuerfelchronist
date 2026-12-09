@@ -151,3 +151,31 @@ describe('Modelle für die Transkription', () => {
     await m.close();
   });
 });
+
+describe('D&D-Beyond-Import', () => {
+  const bobby = readFileSync(resolve(import.meta.dirname, '../../../packages/shared/test/fixtures/dndbeyond-bobby.json'), 'utf8');
+  const mitFetch = (f: typeof fetch) => buildApp({ db: openDatabase(':memory:'), fetcher: f });
+  const anmeldenBei = async (a: ReturnType<typeof buildApp>) => {
+    await a.inject({ method: 'POST', url: '/api/setup', payload: { username: 'sl', displayName: 'SL', password: 'geheim-1234' } });
+    const r = await a.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'sl', password: 'geheim-1234' } });
+    return String(r.headers['set-cookie']).split(';')[0]!;
+  };
+  it('holt den Charakter über den Link und wandelt ihn um', async () => {
+    let url = '';
+    const a = mitFetch((async (u: string) => { url = u; return new Response(bobby, { status: 200 }); }) as typeof fetch);
+    const c = await anmeldenBei(a);
+    const r = await a.inject({ method: 'POST', url: '/api/heroes/dndbeyond', payload: { link: 'https://www.dndbeyond.com/characters/174490214' }, headers: { cookie: c } });
+    expect(r.statusCode).toBe(200);
+    expect(url).toBe('https://character-service.dndbeyond.com/character/v5/character/174490214');
+    expect(r.json().held.name).toBe('Bobby');
+  });
+  it('meldet private Charaktere, ungültige Links und Ausfälle verständlich', async () => {
+    const privat = mitFetch((async () => new Response('{"success":false}', { status: 403 })) as typeof fetch);
+    const c1 = await anmeldenBei(privat);
+    expect((await privat.inject({ method: 'POST', url: '/api/heroes/dndbeyond', payload: { link: '174490214' }, headers: { cookie: c1 } })).json().error).toBe('nicht-oeffentlich');
+    expect((await privat.inject({ method: 'POST', url: '/api/heroes/dndbeyond', payload: { link: 'Bobby' }, headers: { cookie: c1 } })).json().error).toBe('ungueltiger-link');
+    const weg = mitFetch((async () => { throw new Error('offline'); }) as typeof fetch);
+    const c2 = await anmeldenBei(weg);
+    expect((await weg.inject({ method: 'POST', url: '/api/heroes/dndbeyond', payload: { link: '174490214' }, headers: { cookie: c2 } })).json().error).toBe('nicht-erreichbar');
+  });
+});

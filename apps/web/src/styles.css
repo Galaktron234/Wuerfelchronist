@@ -254,3 +254,7 @@ output.wert { display: grid; place-items: center; min-height: 44px; border: 1px 
 .konflikt-tabelle { border-collapse: collapse; width: 100%; font-size: 14px; }
 .konflikt-tabelle th, .konflikt-tabelle td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .konflikt-tabelle thead th { background: var(--panel); }
+
+/* D&D-Held */
+.dnd-attribut { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dnd-fertigkeiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 24px; }

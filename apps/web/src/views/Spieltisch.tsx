@@ -42,7 +42,7 @@ const L = {
     'spektakulaerer-patzer': 'Spektakulärer Patzer', qs: 'QS {qs}', fpUebrig: '{fp} FP übrig',
     kampf: 'Kampf · Runde {runde}', keinKampf: 'Kein Kampf.', kampfBeginnen: 'Kampf beginnen', begegnung: 'Begegnung', nurHelden: 'nur Helden, Gegner danach hinzufügen',
     naechster: 'Nächster Zug', kampfEnde: 'Kampf beenden', amZug: 'ist dran', iniFehlt: 'INI fehlt: würfeln und eintragen', ini: 'INI',
-    lp: 'LeP', ap: 'AsP/KaP', rs: 'RS', schaden: 'TP', treffer: 'Treffer', heilung: 'Heilen', rsIgnorieren: 'RS ignorieren', schmerz: 'Schmerz {n}', besiegt: 'kampfunfähig',
+    lp: 'LeP', ap: 'AsP/KaP', rs: 'RS', schaden: 'TP', lpDnd: 'TP', rsDnd: 'RK', schadenDnd: 'Schaden', lpMaxDnd: 'TP max', treffer: 'Treffer', heilung: 'Heilen', rsIgnorieren: 'RS ignorieren', schmerz: 'Schmerz {n}', besiegt: 'kampfunfähig',
     zustand: 'Zustand', runden: 'KR', hinzu: 'Hinzufügen', kaempferHinzu: 'Gegner hinzufügen', entfernen: 'Entfernen', sp: '{sp} SP',
     'kampf-start': 'Kampf', geheimZeigen: 'Geheimes zeigen', geheimVerbergen: 'Geheimes verbergen',
     bearbeiten: '✎ Szene bearbeiten', fertig: '✓ Fertig bearbeitet', spontaneSzene: 'Spontane Szene', spontanTitel: 'Titel der neuen Szene', anlegen: 'Anlegen',
@@ -65,14 +65,14 @@ const L = {
     'spektakulaerer-patzer': 'Spectacular botch', qs: 'QL {qs}', fpUebrig: '{fp} SP left',
     kampf: 'Combat · round {runde}', keinKampf: 'No combat.', kampfBeginnen: 'Start combat', begegnung: 'Encounter', nurHelden: 'heroes only, add enemies afterwards',
     naechster: 'Next turn', kampfEnde: 'End combat', amZug: 'acts now', iniFehlt: 'INI missing: roll and enter', ini: 'INI',
-    lp: 'HP', ap: 'AE/KP', rs: 'AC', schaden: 'DMG', treffer: 'Hit', heilung: 'Heal', rsIgnorieren: 'ignore PRO', schmerz: 'Pain {n}', besiegt: 'down',
+    lp: 'LP', ap: 'AE/KP', rs: 'PRO', schaden: 'DP', lpDnd: 'HP', rsDnd: 'AC', schadenDnd: 'DMG', lpMaxDnd: 'max HP', treffer: 'Hit', heilung: 'Heal', rsIgnorieren: 'ignore PRO', schmerz: 'Pain {n}', besiegt: 'down',
     zustand: 'Condition', runden: 'rds', hinzu: 'Add', kaempferHinzu: 'Add enemy', entfernen: 'Remove', sp: '{sp} DP',
     'kampf-start': 'Combat', geheimZeigen: 'Show secrets', geheimVerbergen: 'Hide secrets',
     bearbeiten: '✎ Edit scene', fertig: '✓ Done editing', spontaneSzene: 'Improvised scene', spontanTitel: 'Title of the new scene', anlegen: 'Create',
     spontan: 'improvised', vorschlag: 'Suggestions for what could come next', jederzeit: 'The players decide: every scene can be reached at any time via “Change scene”.',
     freieProbe: '+ Free check', freieProbeTitel: 'Free check (not planned)', inSzene: 'Add to this scene', uebernommen: 'Added to the scene.',
     nscSpontan: 'Improvised NPC', nscName: 'Name', nscRolle: 'Role', nscNeu: 'New NPC', freierGegner: 'Free combatant', gegnerName: 'Name',
-    seite: 'Side', gegner: 'enemy', neutral: 'neutral', heldSeite: 'hero', kopie: 'Copy', werte: 'Stats', lpMax: 'max HP',
+    seite: 'Side', gegner: 'enemy', neutral: 'neutral', heldSeite: 'hero', kopie: 'Copy', werte: 'Stats', lpMax: 'max LP',
     quests: 'Quests', keineQuest: 'No quest yet.', questNeu: 'New quest', ziel: 'New objective', offen: 'open', aktiv: 'active', erledigt: 'done', gescheitert: 'failed',
   },
 };
@@ -378,7 +378,7 @@ function ProbeAuswerten({ probe, abenteuer, sitzung, szeneId, l, onUebernehmen }
       <strong>{fmt(l.probeFuer, { name: probe.name })}{probe.system === 'dsa5' && probe.anwendung ? ` (${probe.anwendung})` : ''}</strong>
       {probe.url && <a href={probe.url} target="_blank" rel="noreferrer" style={{ marginLeft: 8 }}>Regel</a>}
       {onUebernehmen && <button type="button" className="mini-text" style={{ marginLeft: 8 }} onClick={onUebernehmen}>{l.inSzene}</button>}
-      {probe.system === 'dsa5' ? <Dsa5Probe probe={probe} abenteuer={abenteuer} l={l} onLog={log} /> : <DndProbe probe={probe} l={l} onLog={log} />}
+      {probe.system === 'dsa5' ? <Dsa5Probe probe={probe} abenteuer={abenteuer} l={l} onLog={log} /> : <DndProbe probe={probe} abenteuer={abenteuer} l={l} onLog={log} />}
       {eingetragen && <span className="ok" role="status">{l.eingetragen}</span>}
     </div>
   );
@@ -399,9 +399,14 @@ function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { sys
   const [fwManuell, setFwManuell] = useState('');
   const [mod, setMod] = useState(String(probe.mod ?? 0));
   const [w, setW] = useState(['', '', '']);
+  // Ersten Helden vorschlagen, aber nur einmal: „ohne Held“ muss wählbar bleiben.
+  const vorgeschlagen = useRef(false);
   useEffect(() => {
-    if (!heldId && helden[0]) setHeldId(helden[0].id);
-  }, [helden, heldId]);
+    if (!vorgeschlagen.current && helden[0]) {
+      vorgeschlagen.current = true;
+      setHeldId(helden[0].id);
+    }
+  }, [helden]);
 
   const talentKey = probe.talentId.split(':').pop();
   const werte = Object.fromEntries(dsa5.DSA5_EIGENSCHAFTEN.map((e) => [e, held ? held.eigenschaften[e] : (zahl(manuell[e] ?? '') ?? 0)])) as dsa5.Eigenschaftswerte;
@@ -462,8 +467,41 @@ function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { sys
   );
 }
 
-function DndProbe({ probe, l, onLog }: { probe: Extract<Probe, { system: 'dnd2024' }>; l: Lx; onLog(text: string): void }) {
+/** Bonus eines D&D-Helden für eine Probe (Fertigkeit, Rettungswurf oder Attribut). */
+function dndBonus(h: dnd2024.DndHeld, probe: Extract<Probe, { system: 'dnd2024' }>): number | null {
+  try {
+    if (probe.art === 'fertigkeit') return dnd2024.fertigkeitsBonus(h, probe.key);
+    const a = probe.key as dnd2024.DndAttribut;
+    if (!(a in h.attribute)) return null;
+    return probe.art === 'rettungswurf' ? dnd2024.rettungswurfBonus(h, a) : dnd2024.abilityModifier(h.attribute[a]);
+  } catch {
+    return null;
+  }
+}
+
+function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { system: 'dnd2024' }>; abenteuer: Doc<Abenteuer>; l: Lx; onLog(text: string): void }) {
+  const helden = useLive(
+    async () => (await store.docs.bulkGet(abenteuer.data.heldIds)).filter((d) => d && !d.deleted && d.system === 'dnd2024').map((d) => ({ id: d!.id, held: (d!.data as unknown as { held: dnd2024.DndHeld }).held })),
+    [abenteuer.data.heldIds.join(',')],
+    [] as { id: string; held: dnd2024.DndHeld }[],
+  );
+  const [heldId, setHeldId] = useState('');
   const [bonus, setBonus] = useState('0');
+  const waehleHeld = (id: string) => {
+    setHeldId(id);
+    const h = helden.find((x) => x.id === id)?.held;
+    const b = h ? dndBonus(h, probe) : null;
+    if (b !== null) setBonus(String(b));
+  };
+  const vorgeschlagen = useRef(false);
+  useEffect(() => {
+    if (!vorgeschlagen.current && helden[0]) {
+      vorgeschlagen.current = true;
+      waehleHeld(helden[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [helden]);
+  const heldName = helden.find((x) => x.id === heldId)?.held.name;
   const [modus, setModus] = useState<dnd2024.RollMode>('normal');
   const [sg, setSg] = useState(String(probe.sg ?? ''));
   const [w, setW] = useState(['', '']);
@@ -482,6 +520,15 @@ function DndProbe({ probe, l, onLog }: { probe: Extract<Probe, { system: 'dnd202
     <div className="probe-form">
       {probe.sg === null && <p className="warn-text" style={{ margin: 0 }}>{l.sgFehlt}</p>}
       <div className="row">
+        {helden.length > 0 && (
+          <label className="field">
+            {l.held}
+            <select value={heldId} onChange={(e) => waehleHeld(e.target.value)}>
+              {helden.map((h) => <option key={h.id} value={h.id}>{h.held.name}</option>)}
+              <option value="">{l.ohneHeld}</option>
+            </select>
+          </label>
+        )}
         <label className="field" style={{ width: 90 }}>{l.bonus}<input type="number" value={bonus} onChange={(e) => setBonus(e.target.value)} /></label>
         <label className="field" style={{ width: 90 }}>{l.sg}<input type="number" value={sg} onChange={(e) => setSg(e.target.value)} /></label>
         <label className="field">
@@ -503,7 +550,7 @@ function DndProbe({ probe, l, onLog }: { probe: Extract<Probe, { system: 'dnd202
             {l.gesamt} {ergebnis.gesamt} · {ergebnis.erfolg ? l.erfolg : l.misserfolg}
           </span>
         )}
-        {ergebnis && <button type="button" onClick={() => onLog(`${probe.name}: ${ergebnis!.gesamt} vs. ${l.sg} ${ziel} · ${ergebnis!.erfolg ? l.erfolg : l.misserfolg}`)}>{l.eintragen}</button>}
+        {ergebnis && <button type="button" onClick={() => onLog(`${probe.name}${heldName ? ` (${heldName})` : ''}: ${ergebnis!.gesamt} vs. ${l.sg} ${ziel} · ${ergebnis!.erfolg ? l.erfolg : l.misserfolg}`)}>{l.eintragen}</button>}
       </div>
     </div>
   );
@@ -511,9 +558,11 @@ function DndProbe({ probe, l, onLog }: { probe: Extract<Probe, { system: 'dnd202
 
 // ------------------------------------------------------------------ Kampf-Tracker
 
-function KampfTracker({ abenteuer, sitzung, szeneId, l }: { abenteuer: Doc<Abenteuer>; sitzung: Doc<Sitzung>; szeneId: string | null; l: Lx }) {
+function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Doc<Abenteuer>; sitzung: Doc<Sitzung>; szeneId: string | null; l: Lx }) {
   const kampf = sitzung.data.kampf;
   const system = abenteuer.data.system;
+  // Begriffe des jeweiligen Systems: DSA5 LeP/RS/TP, D&D TP/RK/Schaden.
+  const l: Lx = system === 'dnd2024' ? { ...lAlle, lp: lAlle.lpDnd, rs: lAlle.rsDnd, schaden: lAlle.schadenDnd, lpMax: lAlle.lpMaxDnd } : lAlle;
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuer.id);
   const passend = useMemo(() => [...begegnungen].sort((a, b) => Number(b.data.szeneId === szeneId) - Number(a.data.szeneId === szeneId)), [begegnungen, szeneId]);
   const [wahl, setWahl] = useState('');

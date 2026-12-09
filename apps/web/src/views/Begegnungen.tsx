@@ -84,6 +84,12 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
     [ids.join(',')],
     new Map<string, LibraryEntry>(),
   );
+  // Stufen der zugeordneten D&D-Helden haben Vorrang vor den von Hand eingetragenen Gruppenstufen.
+  const heldenStufen = useLive(
+    async () => (await store.docs.bulkGet(abenteuer.data.heldIds)).filter((x) => x && !x.deleted && x.system === 'dnd2024').map((x) => dnd2024.gesamtStufe((x!.data as unknown as { held: dnd2024.DndHeld }).held)),
+    [abenteuer.data.heldIds.join(',')],
+    [] as number[],
+  );
   if (!d) return null;
   const set = <K extends keyof Begegnung>(k: K, v: Begegnung[K]) => change((x) => ({ ...x, [k]: v }));
   const gegnerHinzu = (e: LibraryEntry) => {
@@ -141,7 +147,7 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
         <section className="panel">
           <Section title={l.bewertung}>
             {abenteuer.data.system === 'dnd2024' ? (
-              <DndBewertung begegnung={d} eintraege={eintraege} stufen={abenteuer.data.gruppenstufen} l={l} />
+              <DndBewertung begegnung={d} eintraege={eintraege} stufen={heldenStufen.length > 0 ? heldenStufen : abenteuer.data.gruppenstufen} l={l} />
             ) : (
               <DsaVergleich begegnung={d} eintraege={eintraege} abenteuer={abenteuer.data} l={l} />
             )}

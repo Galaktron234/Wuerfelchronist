@@ -1,7 +1,9 @@
-import type { dsa5 } from '@slz/shared';
+import { dnd2024, type dsa5 } from '@slz/shared';
+import { DndHeldEditor } from './DndHeld';
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useApp } from '../lib/app-context';
+import { useLive } from '../lib/docs';
 import { store, type LocalDoc } from '../lib/store';
 
 type Held = dsa5.Dsa5Held;
@@ -18,7 +20,11 @@ const L = {
     talente: 'Talente', kampf: 'Kampftechniken', vorteile: 'Vorteile', nachteile: 'Nachteile', sf: 'Sonderfertigkeiten', zauber: 'Zauber',
     liturgien: 'Liturgien', tricks: 'Zaubertricks', segnungen: 'Segnungen', ausruestung: 'Ausrüstung', geld: 'Geld', persoenlich: 'Persönliches',
     probe: 'Probe', fw: 'FW', ktw: 'KtW', ap: 'AP', erfahrung: 'Erfahrungsgrad', entfernen: 'Entfernen', wirklich: 'Wirklich entfernen?',
-    speziesMod: 'inkl. Speziesmodifikator', nurGesteigert: 'Nur gesteigerte', alle: 'Alle', erschaffung: 'in Erschaffung', importiertAm: 'Importiert am {d}',
+    speziesMod: 'inkl. Speziesmodifikator', dndNeu: '+ D&D-Held anlegen', dndName: 'Neuer Held',
+    ddbLink: 'D&D-Beyond-Link (Charakter auf „Public“)', ddbImport: 'Aus D&D Beyond holen', ddbDatei: 'oder JSON-Datei von D&D Beyond',
+    ddbPruefen: 'Bitte {werte} mit D&D Beyond vergleichen (wird aus Ausrüstung und Merkmalen berechnet).', rk: 'RK', tp: 'TP',
+    'ddb.ungueltiger-link': 'Das ist kein D&D-Beyond-Charakterlink.', 'ddb.nicht-oeffentlich': 'Der Charakter ist nicht öffentlich. In D&D Beyond unter Home → Character Settings → Privacy auf „Public“ stellen.',
+    'ddb.nicht-erreichbar': 'D&D Beyond ist vom Server aus gerade nicht erreichbar. Alternativ die JSON-Datei hochladen.', 'ddb.kein-charakter': 'Die Daten sehen nicht wie ein D&D-Beyond-Charakter aus.', nurGesteigert: 'Nur gesteigerte', alle: 'Alle', erschaffung: 'in Erschaffung', importiertAm: 'Importiert am {d}',
   },
   en: {
     titel: 'Heroes', importieren: 'Import from Optolith', leer: 'No heroes yet. Export a hero in Optolith (Save as … .json) and import it here.',
@@ -27,7 +33,11 @@ const L = {
     talente: 'Skills', kampf: 'Combat techniques', vorteile: 'Advantages', nachteile: 'Disadvantages', sf: 'Special abilities', zauber: 'Spells',
     liturgien: 'Liturgical chants', tricks: 'Cantrips', segnungen: 'Blessings', ausruestung: 'Equipment', geld: 'Money', persoenlich: 'Personal data',
     probe: 'Check', fw: 'SR', ktw: 'CTR', ap: 'AP', erfahrung: 'Experience level', entfernen: 'Remove', wirklich: 'Really remove?',
-    speziesMod: 'incl. species modifier', nurGesteigert: 'Improved only', alle: 'All', erschaffung: 'in creation', importiertAm: 'Imported on {d}',
+    speziesMod: 'incl. species modifier', dndNeu: '+ Add D&D hero', dndName: 'New hero',
+    ddbLink: 'D&D Beyond link (character set to “Public”)', ddbImport: 'Fetch from D&D Beyond', ddbDatei: 'or JSON file from D&D Beyond',
+    ddbPruefen: 'Please compare {werte} with D&D Beyond (calculated from equipment and features).', rk: 'AC', tp: 'HP',
+    'ddb.ungueltiger-link': 'This is not a D&D Beyond character link.', 'ddb.nicht-oeffentlich': 'The character is not public. Set it to “Public” in D&D Beyond under Character Settings → Privacy.',
+    'ddb.nicht-erreichbar': 'D&D Beyond cannot be reached from the server right now. Alternatively upload the JSON file.', 'ddb.kein-charakter': 'The data does not look like a D&D Beyond character.', nurGesteigert: 'Improved only', alle: 'All', erschaffung: 'in creation', importiertAm: 'Imported on {d}',
   },
 };
 type Lx = (typeof L)['de'];
@@ -41,23 +51,23 @@ const ABGELEITET: [keyof Held['abgeleitet'], string, string][] = [
 export function HeroesView() {
   const { locale, online } = useApp();
   const l = L[locale];
-  const [docs, setDocs] = useState<LocalDoc[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Live aus dem lokalen Speicher: Änderungen (auch aus dem Abgleich) erscheinen sofort.
   const load = async () => {
     const list = (await store.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted);
     list.sort((a, b) => String((a.data as unknown as HeldDoc).held.name).localeCompare(String((b.data as unknown as HeldDoc).held.name)));
-    setDocs(list);
     return list;
   };
+  const docs = useLive(load, [], [] as LocalDoc[]);
+  // Ersten Helden vorauswählen. Eine gerade angelegte Auswahl nicht zurücksetzen, auch wenn sie
+  // einen Moment später in der Liste erscheint.
   useEffect(() => {
-    void load().then((list) => setSelected((s) => s ?? list[0]?.id ?? null));
-    const timer = setInterval(() => void load(), 5000);
-    return () => clearInterval(timer);
-  }, []);
+    if (!selected && docs[0]) setSelected(docs[0].id);
+  }, [docs, selected]);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -94,6 +104,49 @@ export function HeroesView() {
     setSelected(list[0]?.id ?? null);
   };
 
+  const [ddbLink, setDdbLink] = useState('');
+  const ddbSpeichern = async (r: { held: dnd2024.DndHeld; pruefen: ('rk' | 'tp')[] }) => {
+    const alle = await load();
+    const existing = alle.find((d) => d.system === 'dnd2024' && r.held.dndbeyondId && (d.data as unknown as { held: dnd2024.DndHeld }).held.dndbeyondId === r.held.dndbeyondId);
+    const id = existing?.id ?? `held:${crypto.randomUUID()}`;
+    await store.saveDoc({ id, type: 'held', system: 'dnd2024', parentId: null, data: { held: r.held, importiertAm: new Date().toISOString() } as unknown as Record<string, unknown>, deleted: false });
+    setSelected(id);
+    const pruefen = r.pruefen.length ? ` ${fmt(l.ddbPruefen, { werte: r.pruefen.map((p) => l[p]).join(locale === 'de' ? ' und ' : ' and ') })}` : '';
+    setMeldung({ ok: true, text: fmt(existing ? l.aktualisiert : l.importiert, { name: r.held.name }) + pruefen });
+  };
+  const ddbHolen = async () => {
+    setMeldung(null);
+    if (!online) return setMeldung({ ok: false, text: l.offline });
+    setBusy(true);
+    try {
+      await ddbSpeichern(await api<{ held: dnd2024.DndHeld; pruefen: ('rk' | 'tp')[] }>('/api/heroes/dndbeyond', { method: 'POST', body: { link: ddbLink } }));
+      setDdbLink('');
+    } catch (err) {
+      const key = `ddb.${err instanceof ApiError ? err.message : 'nicht-erreichbar'}` as keyof Lx;
+      setMeldung({ ok: false, text: l[key] ?? l.fehler });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const ddbDatei = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMeldung(null);
+    try {
+      await ddbSpeichern(dnd2024.dndBeyondZuHeld(JSON.parse(await file.text())));
+    } catch {
+      setMeldung({ ok: false, text: l['ddb.kein-charakter'] });
+    }
+  };
+
+  const dndAnlegen = async () => {
+    const id = `held:${crypto.randomUUID()}`;
+    await store.saveDoc({ id, type: 'held', system: 'dnd2024', parentId: null, data: { held: dnd2024.neuerDndHeld(l.dndName) } as unknown as Record<string, unknown>, deleted: false });
+    await load();
+    setSelected(id);
+  };
+
   const current = docs.find((d) => d.id === selected);
   return (
     <>
@@ -101,7 +154,19 @@ export function HeroesView() {
         <h1 className="grow">{l.titel}</h1>
         <input ref={fileRef} type="file" accept=".json,application/json" className="sr-only" aria-label={l.importieren} onChange={(e) => void onFile(e)} />
         <button type="button" className="primary" disabled={busy} onClick={() => fileRef.current?.click()}>{l.importieren}</button>
+        <button type="button" onClick={() => void dndAnlegen()}>{l.dndNeu}</button>
       </div>
+      <form className="panel row" onSubmit={(e) => { e.preventDefault(); void ddbHolen(); }}>
+        <label className="field" style={{ flex: '1 1 320px' }}>
+          {l.ddbLink}
+          <input value={ddbLink} onChange={(e) => setDdbLink(e.target.value)} placeholder="https://www.dndbeyond.com/characters/…" />
+        </label>
+        <button type="submit" style={{ alignSelf: 'flex-end' }} disabled={busy || !ddbLink.trim()}>{l.ddbImport}</button>
+        <label className="field">
+          {l.ddbDatei}
+          <input type="file" accept=".json,application/json" onChange={(e) => void ddbDatei(e)} />
+        </label>
+      </form>
       {meldung && <p className={meldung.ok ? 'ok' : 'warn'} role="status" style={{ margin: 0 }}>{meldung.text}</p>}
       {docs.length === 0 ? (
         <section className="panel muted">{l.leer}</section>
@@ -116,14 +181,18 @@ export function HeroesView() {
                     {h.avatar ? <img src={h.avatar} alt="" /> : <span className="avatar-leer" aria-hidden="true">{h.name.slice(0, 1)}</span>}
                     <span>
                       <strong>{h.name}</strong>
-                      <span className="muted">{[h.spezies, h.profession].filter(Boolean).join(' · ')}</span>
+                      <span className="muted">{d.system === 'dnd2024'
+                        ? [(h as unknown as dnd2024.DndHeld).spezies, ...(h as unknown as dnd2024.DndHeld).klassen.filter((k) => k.name).map((k) => `${k.name} ${k.stufe}`)].filter(Boolean).join(' · ')
+                        : [h.spezies, h.profession].filter(Boolean).join(' · ')}</span>
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          {current && <HeldBogen key={current.id} doc={current.data as unknown as HeldDoc} l={l} onRemove={() => void remove(current)} />}
+          {current && (current.system === 'dnd2024'
+            ? <DndHeldEditor key={current.id} id={current.id} onRemove={() => void remove(current)} />
+            : <HeldBogen key={current.id} doc={current.data as unknown as HeldDoc} l={l} onRemove={() => void remove(current)} />)}
         </div>
       )}
     </>

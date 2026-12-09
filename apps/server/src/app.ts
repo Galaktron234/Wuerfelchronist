@@ -19,6 +19,8 @@ export interface AppOptions {
   webRoot?: string;
   /** Cookies nur über HTTPS (Produktion). */
   secureCookies?: boolean;
+  /** Für Tests: Ersatz für fetch beim D&D-Beyond-Abruf. */
+  fetcher?: typeof fetch;
   /** Ordner mit lokalen Sprachmodellen für die Transkription (SLZ_DATA_DIR/modelle). */
   modelleDir?: string;
 }
@@ -153,6 +155,36 @@ export function buildApp(opts: AppOptions) {
     const locale = req.user!.locale;
     const held = dsa5.optolithHeldZuDsa5(body.data as unknown as dsa5.OptolithHeldExport, od(), locale);
     return { held };
+  });
+
+  /**
+   * D&D-Beyond-Charakter abrufen (muss in D&D Beyond auf „öffentlich“ stehen) und umwandeln.
+   * Der Abruf läuft über den Server, weil D&D Beyond Browser-Anfragen fremder Seiten nicht zulässt.
+   */
+  app.post('/api/heroes/dndbeyond', { preHandler: requireUser }, async (req, reply) => {
+    const { link } = z.object({ link: z.string().min(1).max(500) }).parse(req.body);
+    const id = dnd2024.dndBeyondId(link);
+    if (!id) return reply.code(400).send({ error: 'ungueltiger-link' });
+    let res: Response;
+    try {
+      res = await (opts.fetcher ?? fetch)(dnd2024.dndBeyondApiUrl(id), { signal: AbortSignal.timeout(15_000), headers: { accept: 'application/json' } });
+    } catch {
+      return reply.code(502).send({ error: 'nicht-erreichbar' });
+    }
+    if (res.status === 401 || res.status === 403 || res.status === 404) return reply.code(404).send({ error: 'nicht-oeffentlich' });
+    if (!res.ok) return reply.code(502).send({ error: 'nicht-erreichbar' });
+    let roh: unknown;
+    try {
+      roh = await res.json();
+    } catch {
+      return reply.code(502).send({ error: 'nicht-erreichbar' });
+    }
+    if ((roh as { success?: boolean }).success === false) return reply.code(404).send({ error: 'nicht-oeffentlich' });
+    try {
+      return dnd2024.dndBeyondZuHeld(roh);
+    } catch {
+      return reply.code(422).send({ error: 'kein-charakter' });
+    }
   });
 
   /** Werteblock einfügen: erkennt Werte und prüft sie, speichert aber noch nichts. */
