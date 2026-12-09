@@ -2,12 +2,20 @@
 
 Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst ganz lesen.
 
-## Aktueller Korrekturstand
+## Aktueller Arbeitsstand
+
+Der aktuelle Auftrag ist, die Verwendung von Caddy einzuordnen und alle Projektdokumente,
+besonders die Installation, an den Betrieb auf einem **Oracle-Linux-VPS** anzugleichen.
+Der Produktname lautet **Würfelchronist**, auf Englisch **Dice Chronicler**.
+Caddy bleibt der mitgelieferte HTTPS-Reverse-Proxy. Ein vorhandener Host-nginx kann alternativ
+über die in der Installationsanleitung beschriebene Compose-Ergänzung verwendet werden.
 
 Die Fehlerkorrekturen sind in `3cbf50c` abgeschlossen und bauen auf
-`4c290d4112af0cacf56cec54b428d4847c516e72` auf. Der anschließende Auftrag „feature beenden“
-umfasst die bisher offenen Würfelkamera-Schritte 2 bis 4. Diese sind jetzt implementiert.
-Der Nutzer übernimmt den Push selbst; aus dieser Arbeitsumgebung besteht kein Zugriff auf seinen Mac.
+`4c290d4112af0cacf56cec54b428d4847c516e72` auf. Die Würfelkamera-Schritte 2 bis 4 sind mit
+**`01cdc07`** implementiert. Die aktuelle Dokumentationsrunde baut auf diesem Stand auf.
+Der Nutzer übernimmt den Push selbst. Aus dieser Arbeitsumgebung besteht kein Zugriff auf seinen
+Mac oder VPS; es wurden hier keine Installation auf Oracle Linux und keine Docker-Laufzeitprüfung
+auf seiner Hardware durchgeführt.
 
 - Kontogetrennter Gerätespeicher mit sicherer Übernahme alter Dokumente, abgebrochenen Syncs beim
   Kontowechsel und an das ursprüngliche Konto gebundenen laufenden Schreibvorgängen.
@@ -35,9 +43,9 @@ Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardware
 ## Nutzer und Regeln
 
 - Der Nutzer schreibt Deutsch. Antworte auf Deutsch, kurz und in ganzen Sätzen.
-- Aktueller Auftrag: „feature beenden“ autorisiert die vollständige Implementierung. Die frühere
-  schrittweise Freigabe mit „los“ war der damalige Arbeitsablauf; für diesen Auftrag wurde keine
-  erneute Freigabe verlangt.
+- Aktueller Auftrag: Dokumentation und Installationsanleitung für Oracle Linux direkt aktualisieren.
+  Die Kameraimplementierung ist abgeschlossen. Die frühere schrittweise Freigabe mit „los“ war
+  der damalige Arbeitsablauf und ist keine zusätzliche Freigabeanforderung für diesen Auftrag.
 - Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
 - Jede Commit-Nachricht endet mit einer Co-Authored-By-Zeile für das Modell, das committet.
@@ -52,6 +60,8 @@ Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardware
 - Die vorliegende Korrekturrunde wurde aus dem bereitgestellten ZIP einschließlich der Git-Historie
   wiederhergestellt. Die zuvor genannten Container- und Spiegelpfade gelten nicht für jede Umgebung.
 - Ausgangscommits:
+  - `01cdc07`: Würfelkamera mit Anlernen, Bestätigung und Übernahme am Spieltisch fertiggestellt
+  - `3cbf50c`: Fehlerkorrekturen zu Datenhaltung, Kontowechsel, Abgleich und Spielzuständen
   - `4c290d4`, `26b516d`: Übergabe und Push-Ziel
   - `5d98043`, `2c95eb7`: Würfelkamera Schritt 2, Zwischenstand
   - `37c1db3`: Würfelkamera Schritt 1
@@ -64,26 +74,63 @@ Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardware
 - `apps/server`: Fastify 5, better-sqlite3, läuft mit tsx. Liefert `apps/web/dist` aus.
 - `apps/web`: React 19, Vite 7, Dexie (offline). Der Abgleich mit dem Server läuft über `lib/sync.ts`.
 - `e2e`: Playwright. Der Kanal ist chrome; die Ergebnisse landen in `e2e/out`.
-- Betrieb: Dockerfile, compose.yaml und Caddy. Anleitungen in `docs/INSTALLATION.md` und `docs/ANLEITUNG.md`.
+- Betrieb: Dockerfile, compose.yaml und Caddy. Anleitungen in
+  [INSTALLATION.md](INSTALLATION.md) und [ANLEITUNG.md](ANLEITUNG.md).
+- Entwicklungsumgebung: Node.js ab 22, pnpm 10.28.0 laut `package.json`.
 
 Befehle:
 
-- Unit-Tests: `pnpm -r test`. Am 09.12. mit der fertigen Würfelkamera alle 231 grün:
+- Unit-Tests: `pnpm -r test`. Am 09.12.2026 mit der fertigen Würfelkamera (`01cdc07`) alle 231 grün:
   shared 76, web 120, server 35. Nach der letzten Korrektur der Kamerawechsel-Reihenfolge
   wurden die 17 betroffenen Laufzeit-/UI-Tests erneut erfolgreich ausgeführt.
 - Typen prüfen: `pnpm -r typecheck`. Erfolgreich.
 - Produktionsbuild: `pnpm -r build`. Erfolgreich, einschließlich generiertem Offline-Cache.
 - e2e:
   1. Web bauen.
-  2. Server mit frischer Datenbank starten: `cd apps/server && SLZ_WEB_ROOT=../web/dist SLZ_DATA_DIR=/tmp/frisch PORT=3000 node --import tsx src/main.ts`.
-  3. Warten, bis der Server antwortet. Der Start dauert etwa 7 Sekunden.
-  4. `npx playwright test -c e2e/playwright.config.ts` ausführen. Die Testentdeckung mit `--list`
+  2. Aus dem Repository mit frischer Datenbank starten:
+     `SLZ_WEB_ROOT="$PWD/apps/web/dist" SLZ_DATA_DIR="$(mktemp -d)" PORT=3000 pnpm --filter @slz/server start`.
+  3. Warten, bis der Server antwortet.
+  4. In einem zweiten Terminal `pnpm exec playwright test -c e2e/playwright.config.ts` ausführen.
+     Die Testentdeckung mit `--list`
      findet jetzt 14 Tests; der ältere Übergabestand meldete 13 ausgeführte grüne Tests.
-  - In der aktuellen Korrekturumgebung nicht erneut ausführbar: Chromium fehlt; der Browserdownload
-    wurde mit HTTP 403 abgewiesen. Die Browserläufe scheiterten vor dem eigentlichen Testinhalt.
+  - In der bisherigen Korrekturumgebung nicht erneut ausführbar: Ein funktionsfähiger Browser fehlt;
+    der versuchte Browserdownload wurde mit HTTP 403 abgewiesen. Die Browserläufe scheiterten
+    vor dem eigentlichen Testinhalt.
     `m2.spec.ts` ist auf den ausdrücklichen Beginn der ersten Runde angepasst.
   - Die volle Reihe braucht eine frische Datenbank, weil m1 die Einrichtung testet.
   - Nach jedem Web-Build den Server neu starten. Sonst liefert er alte Dateien aus.
+
+Die anschließende Dokumentationsrunde prüft alle sechs Markdown-Dateien, 21 lokale Verweise und
+25 Shell-Beispiele auf gültige Ziele bzw. Syntax. Compose und Caddy wurden mit dem bisherigen
+Stand verglichen: Ihre ausführbare Konfiguration ist unverändert. Die Nginx-Override-Vorlage ist
+als YAML geprüft; eine Docker-/Nginx-Laufzeitprüfung war hier mangels installierter Programme
+nicht möglich. Die oben genannten 231 Anwendungstests stammen aus dem Feature-Abschluss.
+
+## Betrieb auf Oracle Linux
+
+- Ziel ist ein Oracle-Linux-VPS. Eine Bereitstellung in Oracle Cloud Infrastructure ist damit
+  nicht automatisch vorgegeben; Cloud-Netzwerkregeln sind nur bei tatsächlichem OCI-Betrieb relevant.
+- Die [Installationsanleitung](INSTALLATION.md) beschreibt Docker Engine für Oracle Linux 8, 9
+  und 10 mit dem eigenen Docker-Repository für Oracle Linux, Domain/DNS, Firewalld und SELinux.
+  Unterstützung laut Herstellerdokumentation ersetzt keinen tatsächlich durchgeführten VPS-Test.
+- Caddy nimmt öffentliche HTTP-/HTTPS-Anfragen an und leitet sie an den App-Container auf Port 3000
+  weiter. Die automatische Zertifikatsverwaltung hält den Betriebsaufwand klein. nginx ist eine
+  mögliche Alternative, insbesondere wenn auf dem VPS bereits eine entsprechende Installation läuft.
+- Zur Ersteinrichtung wird zunächst nur die App gestartet und per CLI das erste Administratorkonto
+  angelegt (`admin`, Anzeigename `Spielleitung` als Beispiel). Anschließend startet der öffentliche
+  Reverse-Proxy. Das erste Konto wird automatisch Administrator.
+- `.env.example` verwendet die reservierte Beispieldomain `wuerfelchronist.example.org`.
+  Eine tatsächliche Domain ist durch den Nutzer bislang nicht bestätigt. Bestehende `.env`-Dateien
+  werden beim Dokumentationsabgleich nicht überschrieben.
+- Neuinstallationen verwenden `~/Wuerfelchronist`. Bestehende Installationen behalten ihren
+  bisherigen Pfad und Compose-Projektnamen. Der relative Datenordner und benannte Caddy-Volumes
+  müssen bei einem tatsächlichen Umzug ausdrücklich mit übernommen werden.
+- Technische Kennungen wie `slz`, `SLZ_*`, `@slz/*`, Image `sl-zentrale`, SQLite-Datei
+  `sl-zentrale.db` und Austauschformat `sl-zentrale` bleiben kompatibel erhalten.
+- Die Datenbanksicherung enthält serverseitige Konten, Dokumente und Bibliothek. Der Browserexport
+  enthält lokale Dokumente und eigene Bibliothekseinträge. Audio, Kamerakalibrierung, Trainingsmuster
+  und lokale Wurfwarteschlange gehören zu keinem dieser Backups; gespeicherte Wurftexte und
+  Transkripte gehören dagegen zu den Dokumenten. Die Aufbewahrung beträgt 14 Sicherungstage.
 
 ## Fertige Meilensteine
 
@@ -173,7 +220,13 @@ Vorgaben des Nutzers:
 
 ## Projektnotizen
 
-Die Entscheidungen stehen auch im Projektgedächtnis unter `projekt-entscheidungen.md`. Weitere Dokumente:
+Die aktuellen Bedien- und Betriebsabläufe stehen in den Dokumenten dieses Repositorys:
+
+- [Projektübersicht](../README.md)
+- [Installation und Betrieb auf Oracle Linux](INSTALLATION.md)
+- [Anleitung für Spielleiter](ANLEITUNG.md)
+
+Historische Planungslinks aus der früheren Übergabe:
 
 - Plan des Gesamttools: https://claude.ai/artifact/17bd5tZvZ4uBm93FNc5NeG
 - Logo: https://claude.ai/artifact/FfpWTXURpTN2Sy3RRhBfu4

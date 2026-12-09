@@ -1,7 +1,7 @@
-# Würfelchronist auf dem eigenen Server.
-#   cp .env.example .env    # Domain eintragen
-#   docker compose up -d --build
-# Anleitung: docs/INSTALLATION.md
+# Würfelchronist (Dice Chronicler) auf dem eigenen Oracle-Linux-VPS.
+# .env einrichten, App bauen/starten, erstes Konto per CLI anlegen, dann Caddy starten.
+# Bestehende Datenpfade und Compose-Projektnamen beim Aktualisieren beibehalten.
+# Schrittfolge und Alternative mit vorhandenem Nginx: docs/INSTALLATION.md
 
 services:
   app:

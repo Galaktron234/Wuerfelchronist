@@ -1,6 +1,7 @@
-# Caddy holt das HTTPS-Zertifikat automatisch (Let's Encrypt) und leitet an die App weiter.
-# Die Domain kommt aus der Datei .env (SLZ_DOMAIN). Mit SLZ_DOMAIN=localhost gibt es ein
-# lokales Zertifikat zum Ausprobieren.
+# Würfelchronist: automatisches HTTPS über Caddys ACME-Anbieter und Proxy zur App.
+# Die Domain kommt aus .env (SLZ_DOMAIN). Zertifikate/Zustand bleiben im Caddy-Datenvolume.
+# localhost nutzt eine lokale CA; das Browsergerät muss ihr ausdrücklich vertrauen.
+# Oracle-Linux-Installation und Alternative mit vorhandenem Nginx: docs/INSTALLATION.md.
 {$SLZ_DOMAIN} {
 	encode zstd gzip
 	header {

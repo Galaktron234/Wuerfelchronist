@@ -1,5 +1,8 @@
 # Würfelchronist: Anleitung für Spielleiter
 
+Stand: **09.12.2026** · Englischer Produktname: **Dice Chronicler**.
+Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
+
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
 **D&D 2024**. Gewürfelt wird weiter mit echten Würfeln: Die App fragt die Ergebnisse ab und
 rechnet. Die Geschichte gibt sie nicht vor. Szenen, Ausgänge und Begegnungen sind Vorschläge, und
@@ -158,19 +161,39 @@ während der Berechnung verhindern ein stilles Überschreiben; die Audioquelle b
 
 ## Ohne Internet
 
-Die App speichert alles auf deinem Gerät und gleicht sich ab, sobald wieder Verbindung besteht
+Öffne die App zunächst online, melde dich an und lasse die benötigten Abenteuer und Regeldaten
+abgleichen. Danach kannst du mit diesem lokal verfügbaren Bestand offline arbeiten. Für
+Transkription und Sprechererkennung müssen die Modelle einmal vom eigenen Server in den Browser
+geladen worden sein; das stellt die Serververwaltung unter [Installation](INSTALLATION.md) bereit.
+
+Dokumentänderungen werden lokal gespeichert und abgeglichen, sobald wieder Verbindung besteht
 (Anzeige unten links: „Alles abgeglichen“). Haben zwei Geräte dasselbe offline geändert, zeigt die
 App einen **Konflikt**: eigene Fassung behalten, Serverfassung übernehmen oder beide behalten.
 Eigene importierte Bibliothekseinträge werden ebenfalls vorgemerkt und später hochgeladen.
-Der lokale Dokumentenspeicher und die Abenteuerauswahl sind nach Konten getrennt.
+Der lokale Dokumentenspeicher und die Abenteuerauswahl sind nach Konten getrennt. Audio und die
+lokalen Daten der Würfelkamera bleiben auf dem jeweiligen Gerät.
 
 ## Daten sichern und weitergeben
 
 - *Abenteuer → Exportieren* speichert ein Abenteuer als `.slz.json`, inklusive eigener Gegner. Beim
   Import entsteht eine Kopie, wahlweise in einer vorhandenen Kampagne.
-- *Einstellungen → Datensicherung* lädt alle deine Daten als eine Datei herunter.
-- Der Server sichert zusätzlich jede Nacht die komplette Datenbank (14 Tage). Admins sehen diese
-  Sicherungen in den Einstellungen und können sie herunterladen.
+- *Einstellungen → Datensicherung* lädt deine lokal vorhandenen Kampagnen, Abenteuer, Helden,
+  Logbücher und eigenen Bibliothekseinträge als `.slz.json` herunter. Vor einem vollständigen
+  Export den Abgleich abschließen lassen.
+- Der Server sichert zusätzlich seine SQLite-Datenbank. Standardmäßig geschieht das täglich um
+  03:00 Uhr in der konfigurierten Zeitzone, in der mitgelieferten Konfiguration `Europe/Berlin`.
+  Er behält Dateien der letzten **14 Sicherungstage**. Admins sehen diese Sicherungen in den
+  Einstellungen und können sie herunterladen.
+
+**Audioaufnahmen, Kamerakalibrierung, angelernte Würfelsätze und die lokale Liste bestätigter
+Kamerawürfe sind in diesen Exporten und Server-Sicherungen nicht enthalten.** Bereits im Logbuch
+gespeicherte Wurftexte und Transkripte gehören dagegen zu den Dokumenten und werden mitgesichert.
+Der Browserbestand ist an Gerät, Browserprofil und Adresse der App gebunden. Vor einem Wechsel
+der Domain oder des Geräts Dokumente abgleichen und exportieren sowie benötigte Aufnahmen
+transkribieren; die Kamera wird am neuen Gerät erneut eingerichtet.
+
+Die serverseitige Sicherung und Wiederherstellung sowie das Kopieren auf ein anderes Gerät
+beschreibt die [Installationsanleitung](INSTALLATION.md).
 
 ## Drucken
 
