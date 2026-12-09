@@ -5,6 +5,7 @@ import { AppContext, SECTIONS, useApp, type Section } from './lib/app-context';
 import { useDoc, useLive } from './lib/docs';
 import type { Abenteuer, Kampagne } from '@slz/shared';
 import { AbenteuerView } from './views/Abenteuer';
+import { KonflikteKnopf } from './views/Konflikte';
 import { BegegnungenView } from './views/Begegnungen';
 import { SpieltischView } from './views/Spieltisch';
 import { LogbuchView } from './views/Logbuch';
@@ -164,6 +165,7 @@ function Shell() {
         <div className="status" role="status">
           <strong>{online ? t('status.online') : t('status.offline')}</strong>
           <div>{pending > 0 ? t('status.wartend', { n: pending }) : t('status.synchron')}</div>
+          <KonflikteKnopf />
         </div>
       </nav>
       <main className="main">

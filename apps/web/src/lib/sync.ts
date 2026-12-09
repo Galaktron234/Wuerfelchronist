@@ -101,19 +101,43 @@ export async function syncDocuments(store: LocalStore, fetcher: Fetcher = fetch)
   return { sent: dirty.length, accepted: body.accepted.length, pulled: body.pull.length, conflicts: body.conflicts.length };
 }
 
-/** Konflikt lösen: entweder die eigene Fassung behalten oder die vom Server übernehmen. */
-export async function resolveConflict(store: LocalStore, id: string, keep: 'lokal' | 'server'): Promise<void> {
+export type KonfliktWahl = 'lokal' | 'server' | 'kopie' | 'verwerfen';
+
+/** Anzeigename eines Dokuments (Titel oder Name), falls vorhanden. */
+export function docName(d: { data: Record<string, unknown> } | null | undefined): string {
+  const x = d?.data;
+  return typeof x?.titel === 'string' ? x.titel : typeof x?.name === 'string' ? x.name : '';
+}
+
+/**
+ * Konflikt lösen:
+ * - lokal: eigene Fassung behalten (überschreibt den Server beim nächsten Abgleich)
+ * - server: Fassung vom Server übernehmen
+ * - kopie: beide behalten; die eigene Fassung wird als Kopie mit neuer ID gespeichert
+ * - verwerfen: eigene Fassung verwerfen (Server-Fassung, falls vorhanden, bleibt)
+ */
+export async function resolveConflict(store: LocalStore, id: string, keep: KonfliktWahl, kopieZusatz = ' (Kopie)'): Promise<string | null> {
   const c = await store.conflicts.get(id);
-  if (!c) return;
+  if (!c) return null;
+  let neueId: string | null = null;
   await store.transaction('rw', store.docs, store.conflicts, async () => {
-    if (keep === 'server' && c.server) {
-      await store.docs.put(c.server);
-    } else {
+    if (keep === 'lokal' && c.reason !== 'fremd') {
       // Eigene Fassung auf die Serverversion setzen, damit der nächste Abgleich sie annimmt.
       await store.docs.put({ ...c.local, version: c.server?.version ?? c.local.version, dirty: 1 });
+    } else {
+      if (keep === 'kopie' || (keep === 'lokal' && c.reason === 'fremd')) {
+        neueId = `${c.local.type}:${crypto.randomUUID()}`;
+        const data = { ...c.local.data };
+        if (typeof data.titel === 'string') data.titel = `${data.titel}${kopieZusatz}`;
+        else if (typeof data.name === 'string') data.name = `${data.name}${kopieZusatz}`;
+        await store.docs.put({ ...c.local, id: neueId, data, version: 0, dirty: 1, changedAt: new Date().toISOString() });
+      }
+      if (c.server) await store.docs.put(c.server);
+      else await store.docs.delete(id);
     }
     await store.conflicts.delete(id);
   });
+  return neueId;
 }
 
 /** Bibliothek für die Offline-Nutzung holen (nur Änderungen seit dem letzten Mal). */

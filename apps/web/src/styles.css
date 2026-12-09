@@ -246,3 +246,11 @@ output.wert { display: grid; place-items: center; min-height: 44px; border: 1px 
   .nav, .cockpit-leiste, .szene-werkzeug { display: none !important; }
   .shell { display: block !important; }
 }
+
+/* Abgleich-Konflikte */
+.konflikt-knopf { margin-top: 8px; width: 100%; background: var(--warn-bg, #f6e3c5); color: var(--warn-ink); border-color: var(--warn-ink); }
+.konflikte { z-index: 50; padding: 4vh 6vw; }
+.konflikt { display: flex; flex-direction: column; gap: 10px; }
+.konflikt-tabelle { border-collapse: collapse; width: 100%; font-size: 14px; }
+.konflikt-tabelle th, .konflikt-tabelle td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.konflikt-tabelle thead th { background: var(--panel); }

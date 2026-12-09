@@ -90,6 +90,43 @@ describe('Offline-Abgleich', () => {
     expect(await s.pendingCount()).toBe(0);
   });
 
+  it('Konflikt: beide behalten legt die eigene Fassung als Kopie an', async () => {
+    const laptop = newStore();
+    const tablet = newStore();
+    await laptop.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: 'ab1', data: { titel: 'Lager' }, deleted: false });
+    await syncDocuments(laptop, server.fetcher);
+    await syncDocuments(tablet, server.fetcher);
+    await laptop.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: 'ab1', data: { titel: 'Lager Laptop' }, deleted: false });
+    await tablet.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: 'ab1', data: { titel: 'Lager Tablet' }, deleted: false });
+    await syncDocuments(tablet, server.fetcher);
+    await syncDocuments(laptop, server.fetcher);
+    const neu = await resolveConflict(laptop, 'sz1', 'kopie');
+    expect(neu).toMatch(/^szene:/);
+    await syncDocuments(laptop, server.fetcher);
+    expect(server.docs.get('sz1').data.titel).toBe('Lager Tablet');
+    expect(server.docs.get(neu!).data.titel).toBe('Lager Laptop (Kopie)');
+    expect(server.docs.get(neu!).parentId).toBe('ab1');
+    expect(await laptop.pendingCount()).toBe(0);
+    expect(await laptop.conflicts.count()).toBe(0);
+  });
+
+  it('Konflikt: Serverfassung übernehmen und eigene verwerfen', async () => {
+    const a = newStore();
+    const b = newStore();
+    await a.saveDoc({ id: 'q1', type: 'quest', system: 'dsa5', parentId: null, data: { titel: 'Alt' }, deleted: false });
+    await syncDocuments(a, server.fetcher);
+    await syncDocuments(b, server.fetcher);
+    await a.saveDoc({ id: 'q1', type: 'quest', system: 'dsa5', parentId: null, data: { titel: 'A' }, deleted: false });
+    await b.saveDoc({ id: 'q1', type: 'quest', system: 'dsa5', parentId: null, data: { titel: 'B' }, deleted: false });
+    await syncDocuments(b, server.fetcher);
+    await syncDocuments(a, server.fetcher);
+    await resolveConflict(a, 'q1', 'server');
+    expect((await a.docs.get('q1'))?.data.titel).toBe('B');
+    expect(await a.pendingCount()).toBe(0);
+    const r = await syncDocuments(a, server.fetcher);
+    expect(r.conflicts).toBe(0);
+  });
+
   it('Serveränderungen kommen auf andere Geräte', async () => {
     const a = newStore();
     const b = newStore();
