@@ -36,6 +36,17 @@ export interface LocalLibraryEntry {
   entry: LibraryEntry;
 }
 
+/** Teil einer Audioaufnahme. Bleibt nur auf diesem Gerät und wird nie abgeglichen. */
+export interface AudioTeil {
+  id?: number;
+  sitzungId: string;
+  aufnahmeId: string;
+  nr: number;
+  start: string;
+  mime: string;
+  blob: Blob;
+}
+
 interface Meta {
   key: string;
   value: string | number;
@@ -46,6 +57,7 @@ export class LocalStore extends Dexie {
   conflicts!: Table<Conflict, string>;
   library!: Table<LocalLibraryEntry, string>;
   meta!: Table<Meta, string>;
+  audio!: Table<AudioTeil, number>;
 
   constructor(name = 'sl-zentrale') {
     super(name);
@@ -55,6 +67,7 @@ export class LocalStore extends Dexie {
       library: 'id, [system+kind], system, name',
       meta: 'key',
     });
+    this.version(2).stores({ audio: '++id, sitzungId, aufnahmeId' });
   }
 
   async getMeta<T extends string | number>(key: string, fallback: T): Promise<T> {

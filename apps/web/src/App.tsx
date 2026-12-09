@@ -7,6 +7,7 @@ import type { Abenteuer, Kampagne } from '@slz/shared';
 import { AbenteuerView } from './views/Abenteuer';
 import { BegegnungenView } from './views/Begegnungen';
 import { SpieltischView } from './views/Spieltisch';
+import { LogbuchView } from './views/Logbuch';
 import { tr, type UiKey } from './lib/i18n';
 import { store } from './lib/store';
 import { syncDocuments, syncLibrary } from './lib/sync';
@@ -166,7 +167,7 @@ function Shell() {
         </div>
       </nav>
       <main className="main">
-        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'abenteuer' ? <AbenteuerView /> : section === 'begegnungen' ? <BegegnungenView /> : section === 'spieltisch' ? <SpieltischView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
+        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'abenteuer' ? <AbenteuerView /> : section === 'begegnungen' ? <BegegnungenView /> : section === 'spieltisch' ? <SpieltischView /> : section === 'logbuch' ? <LogbuchView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
       </main>
     </div>
   );

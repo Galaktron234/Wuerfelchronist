@@ -1,5 +1,5 @@
 import type { LibraryEntry, SystemId } from '@slz/shared';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { useApp } from '../lib/app-context';
 import { useLive } from '../lib/docs';
 import { store } from '../lib/store';
@@ -129,5 +129,24 @@ export function Section({ title, children, actions }: { title: string; children:
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Eingabefeld für Werte, die asynchron gespeichert werden (z. B. INI oder LeP im Kampf):
+ * zeigt beim Tippen sofort den eigenen Stand und übernimmt fremde Änderungen erst,
+ * wenn das Feld nicht im Fokus ist. So gehen keine Tastenanschläge verloren.
+ */
+export function LiveInput({ value, onCommit, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: string | number; onCommit(v: string): void }) {
+  const [lokal, setLokal] = useState(String(value));
+  const fokus = useRef(false);
+  useEffect(() => {
+    if (!fokus.current) setLokal(String(value));
+  }, [value]);
+  return (
+    <input {...rest} value={lokal}
+      onFocus={(e) => { fokus.current = true; rest.onFocus?.(e); }}
+      onBlur={(e) => { fokus.current = false; setLokal(String(value)); rest.onBlur?.(e); }}
+      onChange={(e) => { setLokal(e.target.value); onCommit(e.target.value); }} />
   );
 }

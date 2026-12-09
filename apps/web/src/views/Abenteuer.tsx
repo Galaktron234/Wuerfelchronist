@@ -212,6 +212,29 @@ function Liste<T>({ items, selected, onSelect, label, render, onAdd, addLabel }:
   );
 }
 
+async function szeneVerschieben(szenen: Doc<Szene>[], id: string, dir: -1 | 1): Promise<void> {
+  const i = szenen.findIndex((s) => s.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= szenen.length) return;
+  const a = szenen[i]!;
+  const b = szenen[j]!;
+  await updateData<Szene>(a.id, (d) => ({ ...d, nr: b.data.nr }));
+  await updateData<Szene>(b.id, (d) => ({ ...d, nr: a.data.nr === b.data.nr ? a.data.nr + dir : a.data.nr }));
+}
+
+/** Vollständiger Szenen-Editor zum Einbetten, z. B. am Spieltisch während des Spiels. */
+export function SzeneBearbeiten({ szene, abenteuer }: { szene: Doc<Szene>; abenteuer: Doc<Abenteuer> }) {
+  const l = useT(L);
+  const szenen = useSzenen(abenteuer.id);
+  return <SzeneEditor key={szene.id} szene={szene} abenteuer={abenteuer} szenen={szenen} l={l} onMove={(d) => void szeneVerschieben(szenen, szene.id, d)} />;
+}
+
+/** Probe auswählen, ohne sie zu speichern (freie Probe am Spieltisch). */
+export function ProbeWaehlen({ system, onProbe }: { system: SystemId; onProbe(p: Probe): void }) {
+  const l = useT(L);
+  return <ProbenEditor system={system} proben={[]} onChange={(p) => p[0] && onProbe(p[0])} l={l} />;
+}
+
 function SzenenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const szenen = useSzenen(abenteuer.id);
   const { aktuell, warten, waehle: setSel, neu } = useAuswahl(szenen);
@@ -226,15 +249,7 @@ function SzenenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
       await updateData<Szene>(vorher.id, (d) => (d.ausgaenge.length === 0 && !d.ende ? { ...d, ausgaenge: [id] } : d));
     }
   };
-  const verschieben = async (id: string, dir: -1 | 1) => {
-    const i = szenen.findIndex((s) => s.id === id);
-    const j = i + dir;
-    if (i < 0 || j < 0 || j >= szenen.length) return;
-    const a = szenen[i]!;
-    const b = szenen[j]!;
-    await updateData<Szene>(a.id, (d) => ({ ...d, nr: b.data.nr }));
-    await updateData<Szene>(b.id, (d) => ({ ...d, nr: a.data.nr === b.data.nr ? a.data.nr + dir : a.data.nr }));
-  };
+  const verschieben = (id: string, dir: -1 | 1) => szeneVerschieben(szenen, id, dir);
   return (
     <div className="arbeit">
       <Liste items={szenen} selected={aktuell?.id ?? null} onSelect={setSel} label={l.szenen} render={(s, i) => `${i + 1} · ${s.data.titel}`} onAdd={() => void anlegen()} addLabel={l.szeneAnlegen} />

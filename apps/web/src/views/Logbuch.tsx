@@ -1,0 +1,238 @@
+import { Sitzung, type Abenteuer, type Ereignis, type Kampagne, type Logbuch as LogbuchT } from '@slz/shared';
+import { useMemo, useState } from 'react';
+import { useApp } from '../lib/app-context';
+import { useAuswahl, useAutosave, useDoc, useDocs, type Doc } from '../lib/docs';
+import { Aufnahmen } from './Aufnahme';
+import { ConfirmButton, Field, fmt, Section, TextBlock, useT } from './ui';
+import { removeDoc } from '../lib/docs';
+
+const L = {
+  de: {
+    titel: 'Logbuch', keinAbenteuer: 'Wähle zuerst ein Abenteuer (Bereich Abenteuer).', leer: 'Noch kein Spielabend. Starte einen am Spieltisch; danach stellst du hier das Logbuch zusammen.',
+    laeuft: 'läuft', abgeschlossen: 'abgeschlossen', offen: 'zu bearbeiten', chronik: 'Kampagnen-Chronik', sitzungen: 'Spielabende', filter: 'Filtern (NSC, Ort, Quest …)',
+    laeuftHinweis: 'Dieser Spielabend läuft noch. Das Logbuch füllst du nach dem Ende; bis dahin merkt sich die App still, was passiert.',
+    sitzungTitel: 'Titel des Spielabends', zeitleiste: 'Zeitleiste', zusammenfassung: 'Zusammenfassung', belohnungen: 'Vergebene Belohnungen', faeden: 'Offene Fäden für nächstes Mal',
+    fadenHinzu: '+ Faden', eintragHinzu: '+ Eintrag', abschliessen: 'Logbuch abschließen', wiederOeffnen: 'Wieder bearbeiten', loeschen: 'Spielabend löschen', wirklich: 'Wirklich?',
+    gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …', entfernen: 'Entfernen', keineEintraege: 'Keine Ereignisse aufgezeichnet.', transkript: 'Transkript',
+    szene: 'Szene', probe: 'Probe', 'kampf-start': 'Kampf', 'kampf-ende': 'Kampfende', schaden: 'Treffer', notiz: 'Notiz', entscheid: 'SL-Entscheid', quest: 'Quest', belohnung: 'Belohnung', aufnahme: 'Aufnahme',
+    dauer: '{von} bis {bis}', keineTreffer: 'Nichts gefunden.', drucken: 'Drucken',
+  },
+  en: {
+    titel: 'Logbook', keinAbenteuer: 'Choose an adventure first (Adventure area).', leer: 'No session yet. Start one at the game table; afterwards you compile the logbook here.',
+    laeuft: 'running', abgeschlossen: 'finished', offen: 'to edit', chronik: 'Campaign chronicle', sitzungen: 'Sessions', filter: 'Filter (NPC, place, quest …)',
+    laeuftHinweis: 'This session is still running. You fill the logbook after it ends; until then the app quietly records what happens.',
+    sitzungTitel: 'Session title', zeitleiste: 'Timeline', zusammenfassung: 'Summary', belohnungen: 'Rewards given', faeden: 'Open threads for next time',
+    fadenHinzu: '+ Thread', eintragHinzu: '+ Entry', abschliessen: 'Finish logbook', wiederOeffnen: 'Edit again', loeschen: 'Delete session', wirklich: 'Really?',
+    gespeichert: 'Saved automatically', speichert: 'Saving …', entfernen: 'Remove', keineEintraege: 'No events recorded.', transkript: 'Transcript',
+    szene: 'Scene', probe: 'Check', 'kampf-start': 'Combat', 'kampf-ende': 'Combat end', schaden: 'Hit', notiz: 'Note', entscheid: 'GM ruling', quest: 'Quest', belohnung: 'Reward', aufnahme: 'Recording',
+    dauer: '{von} to {bis}', keineTreffer: 'Nothing found.', drucken: 'Print',
+  },
+};
+type Lx = (typeof L)['de'];
+
+const LEER: LogbuchT = { zusammenfassung: '', belohnungen: '', offeneFaeden: [], transkript: null, abgeschlossen: false };
+/** Ältere Sitzungen ohne Logbuch-Feld vervollständigen. */
+export const normalisiere = (s: Sitzung): Sitzung => ({ ...s, logbuch: s.logbuch ?? LEER, ereignisse: s.ereignisse ?? [] });
+
+export function LogbuchView() {
+  const l = useT(L);
+  const { abenteuerId } = useApp();
+  const abenteuer = useDoc<Abenteuer>(abenteuerId);
+  const [chronik, setChronik] = useState(false);
+  if (!abenteuer) return <><h1>{l.titel}</h1><p className="panel muted">{l.keinAbenteuer}</p></>;
+  return (
+    <>
+      <div className="row no-print">
+        <h1 className="grow" style={{ margin: 0 }}>{l.titel}</h1>
+        <div role="tablist" className="row" style={{ gap: 6 }}>
+          <button type="button" role="tab" className="chip" aria-selected={!chronik} aria-pressed={!chronik} onClick={() => setChronik(false)}>{l.sitzungen}</button>
+          <button type="button" role="tab" className="chip" aria-selected={chronik} aria-pressed={chronik} onClick={() => setChronik(true)}>{l.chronik}</button>
+        </div>
+        <button type="button" onClick={() => window.print()}>{l.drucken}</button>
+      </div>
+      {chronik ? <Chronik abenteuer={abenteuer} l={l} /> : <Sitzungen abenteuer={abenteuer} l={l} />}
+    </>
+  );
+}
+
+const zeit = (iso: string, locale: string) => new Date(iso).toLocaleTimeString(locale === 'de' ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+const datum = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+
+function useSitzungen(abenteuerId: string): Doc<Sitzung>[] {
+  const list = useDocs<Sitzung>('sitzung', abenteuerId);
+  return useMemo(() => [...list].sort((a, b) => b.data.start.localeCompare(a.data.start)), [list]);
+}
+
+function Sitzungen({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
+  const { locale } = useApp();
+  const sitzungen = useSitzungen(abenteuer.id);
+  const { aktuell, waehle } = useAuswahl(sitzungen);
+  if (sitzungen.length === 0) return <p className="panel muted">{l.leer}</p>;
+  return (
+    <div className="arbeit">
+      <nav className="panel seiten-liste no-print" aria-label={l.sitzungen}>
+        <ul>
+          {sitzungen.map((s) => {
+            const lb = s.data.logbuch ?? LEER;
+            const status = !s.data.ende ? l.laeuft : lb.abgeschlossen ? l.abgeschlossen : l.offen;
+            return (
+              <li key={s.id}>
+                <button type="button" aria-current={s.id === aktuell?.id ? 'true' : undefined} onClick={() => waehle(s.id)}>
+                  {s.data.titel || datum(s.data.start, locale)} <span className="muted">· {status}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      {aktuell && <SitzungEditor key={aktuell.id} sitzung={aktuell} l={l} />}
+    </div>
+  );
+}
+
+const ICON: Record<Ereignis['art'], string> = {
+  szene: '◈', probe: '⚄', 'kampf-start': '⚔', 'kampf-ende': '⚑', schaden: '✦', notiz: '✎', entscheid: '⚖', quest: '❖', belohnung: '✪', aufnahme: '●',
+};
+
+function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
+  const { locale } = useApp();
+  const [roh, change, dirty] = useAutosave(sitzung);
+  const [neuText, setNeuText] = useState('');
+  if (!roh) return null;
+  const d = normalisiere(roh);
+  const lb = d.logbuch;
+  const setLb = (fn: (x: LogbuchT) => LogbuchT) => change((x) => ({ ...x, logbuch: fn(normalisiere(x).logbuch) }));
+  const laeuft = !d.ende;
+  const gesperrt = lb.abgeschlossen;
+
+  return (
+    <article className="panel editor-main logbuch" style={{ flex: '1 1 640px' }}>
+      <div className="row">
+        <span className="label grow">{datum(d.start, locale)} · {fmt(l.dauer, { von: zeit(d.start, locale), bis: d.ende ? zeit(d.ende, locale) : '…' })}</span>
+        <span className="muted no-print" style={{ fontSize: 13 }}>{dirty ? l.speichert : l.gespeichert}</span>
+      </div>
+      {laeuft && <p className="hint-box" style={{ margin: 0 }}>{l.laeuftHinweis}</p>}
+      <Field label={l.sitzungTitel} value={d.titel} onChange={(v) => change((x) => ({ ...x, titel: v }))} width="min(100%, 480px)" />
+
+      <Section title={l.zeitleiste}>
+        {d.ereignisse.length === 0 && <p className="muted" style={{ margin: 0 }}>{l.keineEintraege}</p>}
+        <ol className="zeitleiste">
+          {d.ereignisse.map((e, i) => (
+            <li key={`${e.zeit}-${i}`} className={`ereignis ${e.art}`}>
+              <time dateTime={e.zeit}>{zeit(e.zeit, locale)}</time>
+              <span className="ereignis-art" aria-hidden="true">{ICON[e.art]}</span>
+              <span className="sr-only">{l[e.art]}</span>
+              {gesperrt || laeuft ? (
+                <span className="grow">{e.text}</span>
+              ) : (
+                <input className="grow" value={e.text} aria-label={`${l[e.art]} ${zeit(e.zeit, locale)}`}
+                  onChange={(ev) => change((x) => ({ ...x, ereignisse: x.ereignisse.map((y, j) => (j === i ? { ...y, text: ev.target.value } : y)) }))} />
+              )}
+              {!gesperrt && !laeuft && (
+                <button type="button" className="mini no-print" aria-label={l.entfernen} onClick={() => change((x) => ({ ...x, ereignisse: x.ereignisse.filter((_, j) => j !== i) }))}>✕</button>
+              )}
+            </li>
+          ))}
+        </ol>
+        {!gesperrt && !laeuft && (
+          <form className="row no-print" onSubmit={(e) => {
+            e.preventDefault();
+            if (!neuText.trim()) return;
+            change((x) => ({ ...x, ereignisse: [...x.ereignisse, { zeit: x.ende ?? new Date().toISOString(), art: 'notiz', text: neuText.trim() }] }));
+            setNeuText('');
+          }}>
+            <input className="grow" value={neuText} onChange={(e) => setNeuText(e.target.value)} placeholder={l.eintragHinzu} aria-label={l.eintragHinzu} />
+            <button type="submit" disabled={!neuText.trim()}>{l.eintragHinzu}</button>
+          </form>
+        )}
+      </Section>
+
+      {!laeuft && (
+        <>
+          {gesperrt ? (
+            <>
+              {lb.zusammenfassung && <Section title={l.zusammenfassung}><p className="prose" style={{ margin: 0 }}>{lb.zusammenfassung}</p></Section>}
+              {lb.belohnungen && <Section title={l.belohnungen}><p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{lb.belohnungen}</p></Section>}
+            </>
+          ) : (
+            <>
+              <TextBlock label={l.zusammenfassung} value={lb.zusammenfassung} onChange={(v) => setLb((x) => ({ ...x, zusammenfassung: v }))} rows={5} />
+              <TextBlock label={l.belohnungen} value={lb.belohnungen} onChange={(v) => setLb((x) => ({ ...x, belohnungen: v }))} rows={2} />
+            </>
+          )}
+          <Section title={l.faeden} actions={gesperrt ? undefined : <button type="button" className="no-print" onClick={() => setLb((x) => ({ ...x, offeneFaeden: [...x.offeneFaeden, { id: crypto.randomUUID(), text: '', erledigt: false }] }))}>{l.fadenHinzu}</button>}>
+            <ul className="check-liste">
+              {lb.offeneFaeden.map((f) => (
+                <li key={f.id}>
+                  <input type="checkbox" checked={f.erledigt} aria-label={f.text} onChange={(e) => setLb((x) => ({ ...x, offeneFaeden: x.offeneFaeden.map((y) => (y.id === f.id ? { ...y, erledigt: e.target.checked } : y)) }))} />
+                  {gesperrt ? <span className="grow">{f.text}</span> : (
+                    <input className="grow" value={f.text} aria-label={l.faeden} onChange={(e) => setLb((x) => ({ ...x, offeneFaeden: x.offeneFaeden.map((y) => (y.id === f.id ? { ...y, text: e.target.value } : y)) }))} />
+                  )}
+                  {!gesperrt && <button type="button" className="mini no-print" aria-label={l.entfernen} onClick={() => setLb((x) => ({ ...x, offeneFaeden: x.offeneFaeden.filter((y) => y.id !== f.id) }))}>✕</button>}
+                </li>
+              ))}
+            </ul>
+          </Section>
+          <Aufnahmen sitzung={sitzung} onTranskript={(t) => setLb((x) => ({ ...x, transkript: t }))} />
+          {lb.transkript && (
+            <Section title={`${l.transkript} · ${lb.transkript.modell}`}>
+              <ol className="transkript">
+                {lb.transkript.segmente.map((sg, i) => (
+                  <li key={i}><time>{Math.floor(sg.start / 60)}:{String(Math.floor(sg.start % 60)).padStart(2, '0')}</time> {sg.text}</li>
+                ))}
+              </ol>
+            </Section>
+          )}
+          <div className="row no-print">
+            <button type="button" className={gesperrt ? undefined : 'primary'} onClick={() => setLb((x) => ({ ...x, abgeschlossen: !x.abgeschlossen }))}>
+              {gesperrt ? l.wiederOeffnen : l.abschliessen}
+            </button>
+            <span className="grow" />
+            <ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(sitzung.id)} />
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
+
+function Chronik({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
+  const { locale } = useApp();
+  const kampagne = useDoc<Kampagne>(abenteuer.doc.parentId);
+  const alleAbenteuer = useDocs<Abenteuer>('abenteuer', abenteuer.doc.parentId);
+  const alleSitzungen = useDocs<Sitzung>('sitzung');
+  const [filter, setFilter] = useState('');
+  const ids = new Set(alleAbenteuer.map((a) => a.id));
+  const name = new Map(alleAbenteuer.map((a) => [a.id, a.data.name]));
+  const needle = filter.trim().toLowerCase();
+  const liste = alleSitzungen
+    .filter((s) => s.doc.parentId && ids.has(s.doc.parentId) && s.data.ende)
+    .map((s) => ({ ...s, data: normalisiere(s.data) }))
+    .sort((a, b) => a.data.start.localeCompare(b.data.start));
+  const treffer = (s: Sitzung) =>
+    !needle || [s.titel, s.logbuch.zusammenfassung, s.logbuch.belohnungen, ...s.ereignisse.map((e) => e.text), ...s.logbuch.offeneFaeden.map((f) => f.text), ...(s.logbuch.transkript?.segmente.map((x) => x.text) ?? [])]
+      .some((t) => t.toLowerCase().includes(needle));
+  const sichtbar = liste.filter((s) => treffer(s.data));
+  return (
+    <section className="panel logbuch" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="row">
+        <h2 className="grow" style={{ margin: 0 }}>{kampagne?.data.name ?? ''}</h2>
+        <input type="search" className="no-print" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={l.filter} aria-label={l.filter} style={{ width: 320 }} />
+      </div>
+      {sichtbar.length === 0 && <p className="muted">{liste.length === 0 ? l.leer : l.keineTreffer}</p>}
+      {sichtbar.map((s) => (
+        <article key={s.id} className="chronik-eintrag">
+          <h3 style={{ margin: 0 }}>{s.data.titel || datum(s.data.start, locale)}</h3>
+          <p className="label" style={{ margin: '2px 0 8px' }}>{name.get(s.doc.parentId!)} · {datum(s.data.start, locale)}</p>
+          {s.data.logbuch.zusammenfassung && <p className="prose" style={{ margin: '0 0 8px' }}>{s.data.logbuch.zusammenfassung}</p>}
+          <ul className="chronik-ereignisse">
+            {s.data.ereignisse.filter((e) => e.art !== 'schaden' && e.art !== 'probe').map((e, i) => (
+              <li key={i}><span aria-hidden="true">{ICON[e.art]}</span> {e.text}</li>
+            ))}
+          </ul>
+          {s.data.logbuch.belohnungen && <p style={{ margin: '8px 0 0' }}><strong>{l.belohnungen}:</strong> {s.data.logbuch.belohnungen}</p>}
+        </article>
+      ))}
+    </section>
+  );
+}

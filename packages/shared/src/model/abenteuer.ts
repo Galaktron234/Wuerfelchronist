@@ -176,11 +176,24 @@ export type Kampf = z.infer<typeof Kampf>;
 
 export const Ereignis = z.object({
   zeit: z.string(),
-  art: z.enum(['szene', 'probe', 'kampf-start', 'kampf-ende', 'schaden', 'notiz', 'entscheid', 'quest']),
+  art: z.enum(['szene', 'probe', 'kampf-start', 'kampf-ende', 'schaden', 'notiz', 'entscheid', 'quest', 'belohnung', 'aufnahme']),
   text: z.string(),
   ref: z.string().optional(),
 });
 export type Ereignis = z.infer<typeof Ereignis>;
+
+export const TranskriptSegment = z.object({ start: z.number(), ende: z.number(), text: z.string() });
+
+/** Nach dem Spielabend vom SL zusammengestellt. */
+export const Logbuch = z.object({
+  zusammenfassung: z.string().default(''),
+  belohnungen: z.string().default(''),
+  offeneFaeden: z.array(z.object({ id, text: z.string(), erledigt: z.boolean().default(false) })).default([]),
+  /** Lokal erzeugtes Transkript; die Audiodatei verlässt das Gerät nie. */
+  transkript: z.object({ sprache: z.string(), modell: z.string(), erstellt: z.string(), segmente: z.array(TranskriptSegment) }).nullable().default(null),
+  abgeschlossen: z.boolean().default(false),
+});
+export type Logbuch = z.infer<typeof Logbuch>;
 
 /** Ein Spielabend. Während des Spiels merkt sich die App nur still die Ereignisse. */
 export const Sitzung = z.object({
@@ -191,6 +204,7 @@ export const Sitzung = z.object({
   besuchteSzenen: z.array(z.string()).default([]),
   kampf: Kampf.nullable().default(null),
   ereignisse: z.array(Ereignis).default([]),
+  logbuch: Logbuch.default({ zusammenfassung: '', belohnungen: '', offeneFaeden: [], transkript: null, abgeschlossen: false }),
 });
 export type Sitzung = z.infer<typeof Sitzung>;
 

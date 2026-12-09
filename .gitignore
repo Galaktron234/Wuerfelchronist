@@ -9,3 +9,4 @@ data/optolith/
 coverage/
 playwright-report/
 test-results/
+apps/web/public/ort/

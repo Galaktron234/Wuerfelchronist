@@ -1,6 +1,6 @@
 // Service Worker: hält die App-Dateien für den Offline-Betrieb vor.
 // Daten liegen in IndexedDB; API-Aufrufe gehen immer ans Netz.
-const CACHE = 'slz-app-v1';
+const CACHE = 'slz-app-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/manifest.webmanifest'])));
   self.skipWaiting();
@@ -11,7 +11,8 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  // Modelle für die Transkription cacht die Bibliothek selbst (Cache API); hier nicht doppelt.
+  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/modelle/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

@@ -175,3 +175,35 @@ output.wert { display: grid; place-items: center; min-height: 44px; border: 1px 
 .lp-balken { height: 6px; background: color-mix(in srgb, var(--line) 60%, transparent); border-radius: 3px; overflow: hidden; margin: 4px 0; }
 .lp-balken span { display: block; height: 100%; background: var(--ok-ink); }
 .kaempfer-aktionen { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+
+/* ---------- Logbuch und Aufnahme ---------- */
+.aufnahme-an { color: var(--warn-ink); font-weight: 700; }
+.aufnahme-an::before { content: '● '; animation: blinken 1.4s infinite; }
+@keyframes blinken { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .aufnahme-an::before { animation: none; } }
+.zeitleiste { list-style: none; margin: 0 0 10px; padding: 0 0 0 4px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.ereignis { display: flex; align-items: center; gap: 10px; padding: 4px 0 4px 10px; }
+.ereignis time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; width: 44px; flex: none; }
+.ereignis-art { width: 18px; text-align: center; color: var(--accent); }
+.ereignis input { min-height: 36px; }
+.ereignis.szene { font-weight: 600; }
+.transkript { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow: auto; }
+.transkript time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
+.chronik-eintrag { border-top: 1px solid var(--line); padding-top: 14px; }
+.chronik-ereignisse { margin: 0; padding-left: 18px; }
+
+/* Spieltisch: flexibel während des Spiels */
+.szene-werkzeug { margin-bottom: 10px; gap: 8px; }
+.cockpit-seite { flex: 0 1 420px; min-width: 320px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 12px; }
+.cockpit-seite .kampf { position: static; flex: none; min-width: 0; }
+.probe-chip.frei { border-style: dashed; }
+.kaempfer-werte { border: 0; margin: 0; padding: 0; }
+.kaempfer-werte .inline-field input { width: 64px; }
+.quest-liste { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.quest-zeile { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
+.quest-zeile.aktiv { border-left: 4px solid var(--accent); }
+.quest-zeile.erledigt, .quest-zeile.gescheitert { opacity: .65; }
+.quest-ziele { display: flex; flex-direction: column; gap: 4px; padding-left: 4px; }
+.mini-text { padding: 2px 8px; font-size: 13px; min-height: 0; }
+.kaempfer > .row:first-child { flex-wrap: nowrap; align-items: flex-start; }
+.kaempfer > .row:first-child > .grow { min-width: 0; }
