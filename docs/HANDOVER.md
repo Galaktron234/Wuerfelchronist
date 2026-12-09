@@ -9,7 +9,7 @@ Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst gan
 - Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
 - Jede Commit-Nachricht endet mit einer Co-Authored-By-Zeile für das Modell, das committet.
-- **Push:** Der Nutzer möchte jetzt, dass nach https://github.com/Galaktron234/Wuerfelchronist.git gepusht wird. Am 09.12. war sein GitHub-Konto noch nicht mit Claude verknüpft (`add_repo` meldete „link your GitHub account“). Er wurde gebeten, GitHub zu verbinden. Bis heute wurde noch nie gepusht.
+- **Push:** Nach jedem Commit nach https://github.com/Galaktron234/Wuerfelchronist.git (Branch `main`) pushen. GitHub ist seit 09.12. 15:09 verbunden, das Repo ist im Projekt gespeichert; der erste Push war 26b516d.
 
 ## Wo der Code liegt
 
