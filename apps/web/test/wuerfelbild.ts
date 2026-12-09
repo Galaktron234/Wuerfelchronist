@@ -18,6 +18,18 @@ export interface TestWuerfel {
   wert?: number;
 }
 
+export interface Szene {
+  breite?: number;
+  hoehe?: number;
+  boden?: [number, number, number];
+  rauschen?: number;
+  licht?: number;
+  seed?: number;
+  wuerfel?: TestWuerfel[];
+  /** Rechteck in Pixeln, z. B. eine Hand, die vom Rand hereinragt. */
+  hand?: { x0: number; y0: number; x1: number; y1: number };
+}
+
 // 5×7-Ziffern, wie eine einfache Würfelschrift.
 const ZIFFERN: Record<string, string[]> = {
   '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
