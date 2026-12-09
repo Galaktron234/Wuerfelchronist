@@ -3,10 +3,10 @@
  "version": 1,
  "art": "abenteuer",
  "titel": "Der Spuk von Wolfsfurt",
- "exportiertAm": "2026-12-09T13:37:41.300Z",
+ "exportiertAm": "2026-12-09T13:58:07.699Z",
  "docs": [
   {
-   "id": "kampagne:4a57e2b3-7d40-4b73-8ce5-d5917b26e07a",
+   "id": "kampagne:816eac88-89e4-4407-b989-4b5f321b4fb6",
    "type": "kampagne",
    "system": "dsa5",
    "parentId": null,
@@ -17,10 +17,10 @@
    }
   },
   {
-   "id": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "id": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "type": "abenteuer",
    "system": "dsa5",
-   "parentId": "kampagne:4a57e2b3-7d40-4b73-8ce5-d5917b26e07a",
+   "parentId": "kampagne:816eac88-89e4-4407-b989-4b5f321b4fb6",
    "data": {
     "name": "Der Spuk von Wolfsfurt",
     "system": "dsa5",
@@ -33,10 +33,10 @@
    }
   },
   {
-   "id": "szene:d8467d81-83c9-4239-af6e-36acf0d1082d",
+   "id": "szene:f10db3a2-39a5-41ac-8400-bf03485fc072",
    "type": "szene",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "titel": "Ankunft in Wolfsfurt",
     "kapitelId": null,
@@ -46,7 +46,7 @@
     "wasPassiert": "@Vogt Ulfried empfängt die Helden und bittet um Hilfe: Seit Wochen verschwinden Vorräte, und nachts heult etwas im Wald.",
     "proben": [
      {
-      "id": "92bf128e-e5f0-47c0-85fc-a6a9a9d10fa6",
+      "id": "d35dda89-cf47-4d98-beeb-679e43f3c330",
       "system": "dsa5",
       "talentId": "dsa5:optolith:TAL_10",
       "name": "Sinnesschärfe",
@@ -63,17 +63,17 @@
     "geheim": "",
     "beteiligte": [],
     "ausgaenge": [
-     "szene:92132b2c-b68f-47e3-ba45-b25314fcff4c"
+     "szene:bd49015a-1157-4109-a2f7-0fddc1495d20"
     ],
     "ende": false,
     "belohnung": ""
    }
   },
   {
-   "id": "szene:92132b2c-b68f-47e3-ba45-b25314fcff4c",
+   "id": "szene:bd49015a-1157-4109-a2f7-0fddc1495d20",
    "type": "szene",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "titel": "Die Mühle am Bach",
     "kapitelId": null,
@@ -83,7 +83,7 @@
     "wasPassiert": "@Müller Jost schwört, er habe einen riesigen Wolf gesehen. Die Spuren führen jedoch zu Stiefeln.",
     "proben": [
      {
-      "id": "6c9cb22a-89a0-422a-976c-8985842fc698",
+      "id": "a83dc560-d414-4017-8dd4-7045414fc340",
       "system": "dsa5",
       "talentId": "dsa5:optolith:TAL_24",
       "name": "Fährtensuchen",
@@ -100,17 +100,91 @@
     "geheim": "Die Wegelagerer tarnen ihre Diebstähle mit Wolfsfellen.",
     "beteiligte": [],
     "ausgaenge": [
-     "szene:57ccb12e-1bae-49b0-b9f7-eaa49d608690"
+     "szene:80c76a3f-1af6-400e-87c6-175ccc80e314"
     ],
     "ende": false,
     "belohnung": ""
    }
   },
   {
-   "id": "szene:8ab81a6d-9216-4ab2-a389-12bf62a105ac",
+   "id": "szene:80c76a3f-1af6-400e-87c6-175ccc80e314",
    "type": "szene",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
+   "data": {
+    "titel": "Die Kräuterfrau",
+    "kapitelId": null,
+    "nr": 3,
+    "ort": "Hütte am Waldrand",
+    "vorlesetext": "Rauch steigt aus einer windschiefen Hütte. Überall hängen Kräuterbündel.",
+    "wasPassiert": "@Alrike weiß, wo die Diebe lagern, verrät es aber nur gegen einen Gefallen.",
+    "proben": [
+     {
+      "id": "d02d041f-eb17-4599-8074-38886ad64147",
+      "system": "dsa5",
+      "talentId": "dsa5:optolith:TAL_20",
+      "name": "Menschenkenntnis",
+      "probe": [
+       "KL",
+       "IN",
+       "CH"
+      ],
+      "mod": -2,
+      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Menschenkenntnis"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:353b3900-6f74-4272-8005-38194729af00"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:353b3900-6f74-4272-8005-38194729af00",
+   "type": "szene",
+   "system": "dsa5",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
+   "data": {
+    "titel": "Der Hohlweg",
+    "kapitelId": null,
+    "nr": 4,
+    "ort": "Hohlweg im Wald",
+    "vorlesetext": "Wurzeln ragen aus den Böschungen. Plötzlich knackt es links und rechts im Unterholz.",
+    "wasPassiert": "Hinterhalt: Wölfe oder Wegelagerer, je nachdem, wie laut die Helden waren.",
+    "proben": [
+     {
+      "id": "b47c898c-3a1b-42e5-b6ad-8eb99eb256f4",
+      "system": "dsa5",
+      "talentId": "dsa5:optolith:TAL_13",
+      "name": "Verbergen",
+      "probe": [
+       "MU",
+       "IN",
+       "GE"
+      ],
+      "mod": 0,
+      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Verbergen"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:085cd911-d774-4dca-ae1a-d8e7a6ac565a"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:085cd911-d774-4dca-ae1a-d8e7a6ac565a",
+   "type": "szene",
+   "system": "dsa5",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "titel": "Die Höhle unter der Eiche",
     "kapitelId": null,
@@ -120,7 +194,7 @@
     "wasPassiert": "@Grimwald und seine Leute hausen hier. Tiefer in der Höhle lauert eine Spinne, die auch die Räuber fürchten.",
     "proben": [
      {
-      "id": "caae952d-bc05-46c0-b4ab-58a79a5b2a0e",
+      "id": "ca3294cd-f43c-4aad-b466-18aaeb2b0565",
       "system": "dsa5",
       "talentId": "dsa5:optolith:TAL_3",
       "name": "Klettern",
@@ -142,84 +216,10 @@
    }
   },
   {
-   "id": "szene:57ccb12e-1bae-49b0-b9f7-eaa49d608690",
-   "type": "szene",
-   "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
-   "data": {
-    "titel": "Die Kräuterfrau",
-    "kapitelId": null,
-    "nr": 3,
-    "ort": "Hütte am Waldrand",
-    "vorlesetext": "Rauch steigt aus einer windschiefen Hütte. Überall hängen Kräuterbündel.",
-    "wasPassiert": "@Alrike weiß, wo die Diebe lagern, verrät es aber nur gegen einen Gefallen.",
-    "proben": [
-     {
-      "id": "42d4d366-a0b9-4e1e-8285-f1655548c92b",
-      "system": "dsa5",
-      "talentId": "dsa5:optolith:TAL_20",
-      "name": "Menschenkenntnis",
-      "probe": [
-       "KL",
-       "IN",
-       "CH"
-      ],
-      "mod": -2,
-      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Menschenkenntnis"
-     }
-    ],
-    "wennEsHaengt": "",
-    "geheim": "",
-    "beteiligte": [],
-    "ausgaenge": [
-     "szene:340de05b-2c17-48e7-910f-3245d7ced903"
-    ],
-    "ende": false,
-    "belohnung": ""
-   }
-  },
-  {
-   "id": "szene:340de05b-2c17-48e7-910f-3245d7ced903",
-   "type": "szene",
-   "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
-   "data": {
-    "titel": "Der Hohlweg",
-    "kapitelId": null,
-    "nr": 4,
-    "ort": "Hohlweg im Wald",
-    "vorlesetext": "Wurzeln ragen aus den Böschungen. Plötzlich knackt es links und rechts im Unterholz.",
-    "wasPassiert": "Hinterhalt: Wölfe oder Wegelagerer, je nachdem, wie laut die Helden waren.",
-    "proben": [
-     {
-      "id": "269fe24d-f176-4917-8e2d-a4e836f5fb07",
-      "system": "dsa5",
-      "talentId": "dsa5:optolith:TAL_13",
-      "name": "Verbergen",
-      "probe": [
-       "MU",
-       "IN",
-       "GE"
-      ],
-      "mod": 0,
-      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Verbergen"
-     }
-    ],
-    "wennEsHaengt": "",
-    "geheim": "",
-    "beteiligte": [],
-    "ausgaenge": [
-     "szene:8ab81a6d-9216-4ab2-a389-12bf62a105ac"
-    ],
-    "ende": false,
-    "belohnung": ""
-   }
-  },
-  {
-   "id": "nsc:d84d0046-b76b-41a2-9819-86620e997e49",
+   "id": "nsc:f321eca5-8e06-4f2d-8b52-6861a70d88ee",
    "type": "nsc",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "name": "Müller Jost",
     "rolle": "Zeuge",
@@ -229,10 +229,10 @@
    }
   },
   {
-   "id": "nsc:97eb601a-7fbb-4368-bdc8-bb1e72ee83d1",
+   "id": "nsc:b6e20411-b04a-4705-b0c5-203e0b05fabd",
    "type": "nsc",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "name": "Vogt Ulfried",
     "rolle": "Auftraggeber",
@@ -242,10 +242,23 @@
    }
   },
   {
-   "id": "nsc:7e20da97-b537-47f8-9fd7-8220432f1bd3",
+   "id": "nsc:9bb2b092-adf3-4f31-a988-f132e4d96b5d",
    "type": "nsc",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
+   "data": {
+    "name": "Grimwald",
+    "rolle": "Anführer der Wegelagerer",
+    "beschreibung": "Narbe über dem Auge, erstaunlich höflich.",
+    "geheim": "",
+    "libraryId": "dsa5:eigen:9cbf2a0d-3f65-448d-acc8-d775a8635933"
+   }
+  },
+  {
+   "id": "nsc:7a19f964-fbd6-48c0-8190-88e71244b435",
+   "type": "nsc",
+   "system": "dsa5",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "name": "Alrike",
     "rolle": "Kräuterfrau am Waldrand",
@@ -255,29 +268,16 @@
    }
   },
   {
-   "id": "nsc:71005ace-6bb6-432f-b48e-af0f6bda833e",
-   "type": "nsc",
-   "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
-   "data": {
-    "name": "Grimwald",
-    "rolle": "Anführer der Wegelagerer",
-    "beschreibung": "Narbe über dem Auge, erstaunlich höflich.",
-    "geheim": "",
-    "libraryId": "dsa5:eigen:60199b89-609a-400a-98de-cb28c82fd32c"
-   }
-  },
-  {
-   "id": "begegnung:eb836aa0-c12b-4319-bbdd-189f61922383",
+   "id": "begegnung:dc43cd97-a0f1-48bf-b402-24c25d821bc0",
    "type": "begegnung",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "name": "Wölfe im Nebel",
-    "szeneId": "szene:340de05b-2c17-48e7-910f-3245d7ced903",
+    "szeneId": "szene:353b3900-6f74-4272-8005-38194729af00",
     "gegner": [
      {
-      "libraryId": "dsa5:eigen:38fe4bcd-1a1d-400c-9338-b8c1e9b44d96",
+      "libraryId": "dsa5:eigen:581a3ed7-b9a4-4624-9cf2-8b35e774d099",
       "name": "Waldwolf",
       "anzahl": 3
      }
@@ -286,50 +286,50 @@
    }
   },
   {
-   "id": "begegnung:96f491db-8df4-40cd-8501-112ba66be168",
+   "id": "begegnung:c669eba0-78ab-499c-b340-ead808aac7e0",
    "type": "begegnung",
    "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
-   "data": {
-    "name": "Überfall im Hohlweg",
-    "szeneId": "szene:340de05b-2c17-48e7-910f-3245d7ced903",
-    "gegner": [
-     {
-      "libraryId": "dsa5:eigen:60199b89-609a-400a-98de-cb28c82fd32c",
-      "name": "Wegelagerer",
-      "anzahl": 3
-     }
-    ],
-    "taktik": "Zwei halten den Weg, einer schießt von der Böschung. Sie ergeben sich, wenn Grimwald es befiehlt."
-   }
-  },
-  {
-   "id": "begegnung:6c529570-6ac1-4bdd-8d04-7d7e7a631a0b",
-   "type": "begegnung",
-   "system": "dsa5",
-   "parentId": "abenteuer:80fb7783-a82f-459f-b453-802242050056",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
    "data": {
     "name": "Die Spinne in der Tiefe",
-    "szeneId": "szene:8ab81a6d-9216-4ab2-a389-12bf62a105ac",
+    "szeneId": "szene:085cd911-d774-4dca-ae1a-d8e7a6ac565a",
     "gegner": [
      {
-      "libraryId": "dsa5:eigen:be184ac8-0a37-4fdd-9827-952b34f656c1",
+      "libraryId": "dsa5:eigen:ce50c006-6aa0-48c5-af05-324bb836b48f",
       "name": "Höhlenspinne",
       "anzahl": 1
      },
      {
-      "libraryId": "dsa5:eigen:60199b89-609a-400a-98de-cb28c82fd32c",
+      "libraryId": "dsa5:eigen:9cbf2a0d-3f65-448d-acc8-d775a8635933",
       "name": "Wegelagerer",
       "anzahl": 1
      }
     ],
     "taktik": "Die Spinne lässt sich von der Decke fallen. Ein Wegelagerer läuft schreiend davon."
    }
+  },
+  {
+   "id": "begegnung:0aeac77d-d2e1-4cbb-8e55-ae7edabf51c1",
+   "type": "begegnung",
+   "system": "dsa5",
+   "parentId": "abenteuer:ff943352-50b1-4166-ab71-86171d035f36",
+   "data": {
+    "name": "Überfall im Hohlweg",
+    "szeneId": "szene:353b3900-6f74-4272-8005-38194729af00",
+    "gegner": [
+     {
+      "libraryId": "dsa5:eigen:9cbf2a0d-3f65-448d-acc8-d775a8635933",
+      "name": "Wegelagerer",
+      "anzahl": 3
+     }
+    ],
+    "taktik": "Zwei halten den Weg, einer schießt von der Böschung. Sie ergeben sich, wenn Grimwald es befiehlt."
+   }
   }
  ],
  "bibliothek": [
   {
-   "id": "dsa5:eigen:38fe4bcd-1a1d-400c-9338-b8c1e9b44d96",
+   "id": "dsa5:eigen:581a3ed7-b9a4-4624-9cf2-8b35e774d099",
    "system": "dsa5",
    "kind": "kreatur",
    "name": "Waldwolf",
@@ -374,10 +374,10 @@
     "typus": "Tier"
    },
    "rulings": [],
-   "updatedAt": "2026-12-09T13:37:22.414Z"
+   "updatedAt": "2026-12-09T13:57:48.839Z"
   },
   {
-   "id": "dsa5:eigen:60199b89-609a-400a-98de-cb28c82fd32c",
+   "id": "dsa5:eigen:9cbf2a0d-3f65-448d-acc8-d775a8635933",
    "system": "dsa5",
    "kind": "kreatur",
    "name": "Wegelagerer",
@@ -422,10 +422,10 @@
     "typus": "Kulturschaffender"
    },
    "rulings": [],
-   "updatedAt": "2026-12-09T13:37:22.590Z"
+   "updatedAt": "2026-12-09T13:57:49.043Z"
   },
   {
-   "id": "dsa5:eigen:be184ac8-0a37-4fdd-9827-952b34f656c1",
+   "id": "dsa5:eigen:ce50c006-6aa0-48c5-af05-324bb836b48f",
    "system": "dsa5",
    "kind": "kreatur",
    "name": "Höhlenspinne",
@@ -470,7 +470,7 @@
     "typus": "Tier"
    },
    "rulings": [],
-   "updatedAt": "2026-12-09T13:37:22.840Z"
+   "updatedAt": "2026-12-09T13:57:49.305Z"
   }
  ]
 }

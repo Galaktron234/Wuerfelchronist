@@ -101,7 +101,7 @@ switch (befehl) {
     await import('./fetch-whisper');
     break;
   default:
-    console.log(`SL-Zentrale Verwaltung
+    console.log(`Würfelchronist: Verwaltung
 
   slz konto <benutzername> "<Anzeigename>" [--admin]   Konto anlegen (das erste wird Administrator)
   slz passwort <benutzername>                         Passwort neu setzen, hebt eine Login-Sperre auf

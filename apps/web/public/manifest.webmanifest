@@ -1,1 +1,16 @@
-{ "name": "SL-Zentrale", "short_name": "SL-Zentrale", "start_url": "/", "display": "standalone", "background_color": "#EFE4CC", "theme_color": "#2B2118", "lang": "de" }
+{
+  "name": "Würfelchronist",
+  "short_name": "Würfelchronist",
+  "description": "Spielleiten mit echten Würfeln. Für DSA5 und D&D 2024.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EFE4CC",
+  "theme_color": "#2B2118",
+  "lang": "de",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

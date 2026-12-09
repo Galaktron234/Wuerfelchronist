@@ -1,8 +1,8 @@
 // Service Worker: hält die App-Dateien für den Offline-Betrieb vor.
 // Daten liegen in IndexedDB; API-Aufrufe gehen immer ans Netz.
-const CACHE = 'slz-app-v2';
+const CACHE = 'slz-app-v3';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/manifest.webmanifest'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icon.svg'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {

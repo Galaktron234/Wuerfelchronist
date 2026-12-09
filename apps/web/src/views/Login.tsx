@@ -2,6 +2,7 @@ import type { Locale } from '@slz/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, type User } from '../lib/api';
 import { tr } from '../lib/i18n';
+import { APP_NAME, APP_UNTERTITEL, ZeichenGross } from '../marke';
 
 export function LoginView({ locale, onLogin }: { locale: Locale; onLogin(u: User): void }) {
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -30,7 +31,12 @@ export function LoginView({ locale, onLogin }: { locale: Locale; onLogin(u: User
   }
 
   return (
-    <div className="center">
+    <div className="center anmeldung">
+      <div className="marke-kopf">
+        <ZeichenGross size={120} />
+        <p className="marke-name">{APP_NAME[locale]}</p>
+        <p className="marke-untertitel">{APP_UNTERTITEL[locale]}</p>
+      </div>
       <form className="panel card" onSubmit={submit}>
         <h1>{needsSetup ? t('setup.titel') : t('login.titel')}</h1>
         {needsSetup && <p className="muted">{t('setup.text')}</p>}

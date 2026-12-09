@@ -4,7 +4,7 @@ const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
 
 test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({ page }) => {
   await page.goto(BASE);
-  await expect(page.getByRole('heading', { name: 'SL-Zentrale einrichten' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Einrichten' })).toBeVisible();
   await page.getByLabel('Benutzername').fill('galak');
   await page.getByLabel('Anzeigename').fill('Galak');
   await page.getByLabel('Passwort').fill('geheim-1234');

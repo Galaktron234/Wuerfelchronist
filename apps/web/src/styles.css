@@ -23,7 +23,7 @@ h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 16px; }
 
 .shell { min-height: 100vh; display: flex; flex-wrap: wrap; }
 .nav { flex: 1 1 232px; max-width: 260px; background: var(--nav); color: var(--on-nav); padding: 24px 16px; display: flex; flex-direction: column; gap: 20px; }
-.nav .brand { font-family: 'Cinzel', serif; font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+.nav .brand { font-family: 'Cinzel', serif; font-size: 20px; font-weight: 700; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; }
 .nav button.item { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 6px; border: 0; background: transparent; color: var(--on-nav); font: inherit; cursor: pointer; min-height: 44px; }
 .nav button.item[aria-current='page'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .nav .status { margin-top: auto; padding: 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--on-nav) 25%, transparent); font-size: 13px; }
@@ -269,3 +269,10 @@ output.wert { display: grid; place-items: center; min-height: 44px; border: 1px 
 /* Einstellungen: Konten */
 .konten-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .konten-liste li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+
+/* Anmeldung mit Zeichen und Name */
+.center.anmeldung { align-content: center; gap: 20px; }
+.marke-kopf { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.marke-name { margin: 6px 0 0; font-family: 'Cinzel', serif; font-size: 34px; font-weight: 700; color: var(--accent); }
+.marke-untertitel { margin: 0; font-style: italic; color: var(--muted, inherit); }
+.druck-fuss { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 28px; font-family: Cinzel, Georgia, serif; font-size: 12px; color: #5a5146; }

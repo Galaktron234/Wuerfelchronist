@@ -13,7 +13,7 @@ const ZIEL = process.env.SLZ_BEISPIELE ?? 'e2e/out/beispiele';
 
 async function anmelden(page: Page) {
   await page.goto(BASE);
-  const setup = page.getByRole('heading', { name: 'SL-Zentrale einrichten' });
+  const setup = page.getByRole('heading', { name: 'Einrichten' });
   await expect(setup.or(page.getByRole('heading', { name: 'Anmelden' }))).toBeVisible();
   await page.getByLabel('Benutzername').fill('galak');
   if (await setup.isVisible()) {

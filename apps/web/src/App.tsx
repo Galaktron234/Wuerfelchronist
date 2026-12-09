@@ -2,6 +2,7 @@ import type { Locale } from '@slz/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, type User } from './lib/api';
 import { AppContext, SECTIONS, useApp, type Section } from './lib/app-context';
+import { APP_NAME, ZeichenKlein } from './marke';
 import { useDoc, useLive } from './lib/docs';
 import type { Abenteuer, Kampagne } from '@slz/shared';
 import { AbenteuerView } from './views/Abenteuer';
@@ -138,13 +139,16 @@ export function App() {
 }
 
 function Shell() {
-  const { t, online, pending, section, go: setSection, abenteuerId } = useApp();
+  const { t, online, pending, section, go: setSection, abenteuerId, locale } = useApp();
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const kampagne = useDoc<Kampagne>(abenteuer?.doc.parentId ?? null);
   return (
     <div className="shell">
       <nav className="nav" aria-label="Hauptnavigation">
-        <div className="brand">SL-Zentrale</div>
+        <div className="brand">
+          <ZeichenKlein size={30} />
+          <span>{APP_NAME[locale]}</span>
+        </div>
         <button type="button" className="nav-abenteuer" onClick={() => setSection('abenteuer')}>
           {abenteuer ? (
             <>

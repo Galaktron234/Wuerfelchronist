@@ -1,12 +1,12 @@
-# SL-Zentrale installieren (Oracle Linux, Docker)
+# Würfelchronist installieren (Oracle Linux, Docker)
 
-Diese Anleitung bringt die SL-Zentrale auf einen eigenen Server mit HTTPS unter deiner Domain,
+Diese Anleitung bringt den Würfelchronisten auf einen eigenen Server mit HTTPS unter deiner Domain,
 zum Beispiel `pnp.corporate-esports-challenge.de`. Sie gilt für Oracle Linux 8, 9 und 10, auch in
 der Oracle Cloud (x86 oder ARM/Ampere).
 
 Am Ende laufen zwei Container:
 
-- **app**: die SL-Zentrale (Server und Oberfläche). Daten liegen im Ordner `daten/` neben der
+- **app**: der Würfelchronist (Server und Oberfläche). Daten liegen im Ordner `daten/` neben der
   `compose.yaml`.
 - **caddy**: nimmt HTTPS-Anfragen an und holt das Zertifikat von Let's Encrypt selbst.
 
@@ -97,8 +97,8 @@ und dass die erste Sicherung angelegt ist.
 
 ## 5. Erstes Konto anlegen
 
-Öffne `https://<deine-domain>` im Browser. Beim allerersten Aufruf erscheint **„SL-Zentrale
-einrichten“**: Das Konto, das du dort anlegst, wird Administrator. Mach das direkt nach dem Start,
+Öffne `https://<deine-domain>` im Browser. Beim allerersten Aufruf erscheint **„Einrichten“**:
+Das Konto, das du dort anlegst, wird Administrator. Mach das direkt nach dem Start,
 denn bis dahin könnte das jeder tun, der die Adresse kennt.
 
 Alternativ legst du das erste Konto im Terminal an, bevor die Seite erreichbar ist:
@@ -138,7 +138,7 @@ den Einstellungen hebt die Sperre sofort auf.
 ## Sicherungen
 
 - Jede Nacht um 3 Uhr (einstellbar in `.env`: `SLZ_SICHERUNG_STUNDE`) legt der Server eine
-  komplette Sicherung der Datenbank an: `daten/sicherungen/sl-zentrale-JJJJ-MM-TT.db.gz`.
+  komplette Sicherung der Datenbank an: `daten/sicherungen/wuerfelchronist-JJJJ-MM-TT.db.gz`.
 - Aufgehoben werden die Sicherungen der letzten 14 Tage.
 - War der Server nachts aus, sichert er beim nächsten Start.
 - In der App sieht ein Admin die Sicherungen unter **Einstellungen → Sicherungen auf dem Server**,
@@ -148,7 +148,7 @@ den Einstellungen hebt die Sperre sofort auf.
 ausfällt, sind auch seine Sicherungen weg. Von deinem Rechner aus:
 
 ```sh
-scp '<server>:~/sl-zentrale/daten/sicherungen/*.db.gz' ./sl-zentrale-sicherungen/
+scp '<server>:~/sl-zentrale/daten/sicherungen/*.db.gz' ./wuerfelchronist-sicherungen/
 ```
 
 ### Wiederherstellen
@@ -157,7 +157,7 @@ scp '<server>:~/sl-zentrale/daten/sicherungen/*.db.gz' ./sl-zentrale-sicherungen
 cd ~/sl-zentrale
 docker compose exec app slz sicherungen                      # gewünschte Datei aussuchen
 docker compose stop app
-docker compose run --rm app slz wiederherstellen sl-zentrale-2026-12-09.db.gz
+docker compose run --rm app slz wiederherstellen wuerfelchronist-2026-12-09.db.gz
 docker compose up -d
 ```
 

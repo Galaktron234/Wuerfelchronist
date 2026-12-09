@@ -1,4 +1,6 @@
-# SL-Zentrale
+# Würfelchronist
+
+*Spielleiten mit echten Würfeln.* (englisch: Dice Chronicler)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
 (Proben, Kampf, spontane Szenen) und nachbereiten (Logbuch, Transkript). Läuft im Browser, auch
@@ -25,6 +27,9 @@ SLZ_DATA_DIR=/tmp/slz SLZ_WEB_ROOT=$PWD/apps/web/dist pnpm --filter @slz/server 
 npx playwright test -c e2e/playwright.config.ts
 # gegen die Docker-Installation: SLZ_URL=https://localhost npx playwright test -c e2e/playwright.config.ts
 ```
+
+Früherer Arbeitsname: SL-Zentrale. Technische Kennungen (Ordner, Paketnamen `@slz/…`, Datenbank- und
+Exportformat `sl-zentrale`) bleiben aus Kompatibilitätsgründen so.
 
 Aufbau: `packages/shared` (Datenmodell, Regeln, Parser), `apps/server` (Fastify, SQLite),
 `apps/web` (React, IndexedDB), `data/` (Regeldaten: Optolith 1.5.2, SRD 5.2.1), `e2e/`.

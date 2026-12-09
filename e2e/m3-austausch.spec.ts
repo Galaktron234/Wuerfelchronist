@@ -4,7 +4,7 @@ const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
 
 async function anmelden(page: Page) {
   await page.goto(BASE);
-  const setup = page.getByRole('heading', { name: 'SL-Zentrale einrichten' });
+  const setup = page.getByRole('heading', { name: 'Einrichten' });
   const login = page.getByLabel('Benutzername');
   await expect(setup.or(page.getByRole('heading', { name: 'Anmelden' }))).toBeVisible();
   if (await setup.isVisible()) {
@@ -44,7 +44,7 @@ test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }
   // Fremde Datei wird abgelehnt
   const importBereich = page.getByRole('region', { name: 'Abenteuer aus Datei importieren' });
   await importBereich.getByLabel('Datei wählen (.slz.json)').setInputFiles({ name: 'falsch.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"foundry"}') });
-  await expect(importBereich.getByText('Das ist keine SL-Zentrale-Datei (oder eine neuere Version).')).toBeVisible();
+  await expect(importBereich.getByText('Das ist keine Würfelchronist-Datei (oder eine neuere Version).')).toBeVisible();
 
   await importBereich.getByLabel('Datei wählen (.slz.json)').setInputFiles(pfad);
   await importBereich.getByLabel('In Kampagne').selectOption({ label: 'Hexerpfade' });
@@ -62,7 +62,7 @@ test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }
   const bpfad = 'e2e/out/backup.slz.json';
   await backup.saveAs(bpfad);
   await page.getByLabel('Backup einspielen (.slz.json)').setInputFiles(bpfad);
-  await expect(page.getByText(/„SL-Zentrale Backup .*“ vom .*: \d+ Einträge\./)).toBeVisible();
+  await expect(page.getByText(/„Würfelchronist Backup .*“ vom .*: \d+ Einträge\./)).toBeVisible();
   await page.getByRole('button', { name: 'Einspielen', exact: true }).click();
   await expect(page.getByText(/Eingespielt: 0 Einträge, \d+ schon vorhanden und übersprungen\./)).toBeVisible();
 });

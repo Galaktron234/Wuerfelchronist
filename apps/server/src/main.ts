@@ -33,4 +33,4 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   });
 }
 await app.listen({ port, host });
-console.log(`SL-Zentrale läuft auf http://${host}:${port}`);
+console.log(`Würfelchronist läuft auf http://${host}:${port}`);

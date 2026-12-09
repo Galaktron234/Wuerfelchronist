@@ -4,7 +4,7 @@ const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
 
 async function anmelden(page: Page) {
   await page.goto(BASE);
-  const setup = page.getByRole('heading', { name: 'SL-Zentrale einrichten' });
+  const setup = page.getByRole('heading', { name: 'Einrichten' });
   const login = page.getByLabel('Benutzername');
   await expect(setup.or(page.getByRole('heading', { name: 'Anmelden' }))).toBeVisible();
   if (await setup.isVisible()) {

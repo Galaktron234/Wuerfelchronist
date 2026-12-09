@@ -3,10 +3,10 @@
  "version": 1,
  "art": "abenteuer",
  "titel": "Die Mine von Eschental",
- "exportiertAm": "2026-12-09T13:37:56.702Z",
+ "exportiertAm": "2026-12-09T13:58:23.163Z",
  "docs": [
   {
-   "id": "kampagne:735e64e9-c377-4d31-a708-f7b53abf3cdf",
+   "id": "kampagne:04ee923f-2fdf-4b47-9f3f-81d626e611b1",
    "type": "kampagne",
    "system": "dnd2024",
    "parentId": null,
@@ -17,10 +17,10 @@
    }
   },
   {
-   "id": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "id": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "type": "abenteuer",
    "system": "dnd2024",
-   "parentId": "kampagne:735e64e9-c377-4d31-a708-f7b53abf3cdf",
+   "parentId": "kampagne:04ee923f-2fdf-4b47-9f3f-81d626e611b1",
    "data": {
     "name": "Die Mine von Eschental",
     "system": "dnd2024",
@@ -33,78 +33,10 @@
    }
   },
   {
-   "id": "szene:d3130022-9c58-40da-8001-dbaa84b8d1e0",
+   "id": "szene:f0dd8c51-f794-42d0-807f-3c0a86e87987",
    "type": "szene",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
-   "data": {
-    "titel": "Der Pfad durch den Kiefernwald",
-    "kapitelId": null,
-    "nr": 2,
-    "ort": "Bergpfad",
-    "vorlesetext": "Der Pfad windet sich durch dichten Kiefernwald. Zwischen den Stämmen leuchten gelbe Augen.",
-    "wasPassiert": "@Tamsin Flinkfuß führt die Gruppe und kennt eine Abkürzung.",
-    "proben": [
-     {
-      "id": "cba9d2e8-02ad-4edb-aa07-0a041a2060e6",
-      "system": "dnd2024",
-      "art": "fertigkeit",
-      "key": "survival",
-      "name": "Überlebenskunst",
-      "attribut": "wis",
-      "sg": 13,
-      "url": "https://www.dndbeyond.com/srd"
-     }
-    ],
-    "wennEsHaengt": "Ein Wolf heult; die Spur führt direkt zum Mineneingang.",
-    "geheim": "",
-    "beteiligte": [],
-    "ausgaenge": [
-     "szene:a205d86e-9a94-4930-9763-464a181f8644"
-    ],
-    "ende": false,
-    "belohnung": ""
-   }
-  },
-  {
-   "id": "szene:b9307bba-93f0-4622-adb0-89f4b81ed79e",
-   "type": "szene",
-   "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
-   "data": {
-    "titel": "Ein Hilferuf aus Eschental",
-    "kapitelId": null,
-    "nr": 1,
-    "ort": "Marktplatz von Eschental",
-    "vorlesetext": "Die Glocke des Dorfes läutet Sturm. Bergleute stehen mit rußigen Gesichtern um einen leeren Erzkarren.",
-    "wasPassiert": "@Bürgermeisterin Hedda bittet die Gruppe, die besetzte Mine zurückzuerobern. @Bruder Aldric erzählt von einem alten Grab tief im Berg.",
-    "proben": [
-     {
-      "id": "541c238c-66fd-493c-8c65-cc814c10e8eb",
-      "system": "dnd2024",
-      "art": "fertigkeit",
-      "key": "insight",
-      "name": "Motiv erkennen",
-      "attribut": "wis",
-      "sg": 12,
-      "url": "https://www.dndbeyond.com/srd"
-     }
-    ],
-    "wennEsHaengt": "",
-    "geheim": "",
-    "beteiligte": [],
-    "ausgaenge": [
-     "szene:d3130022-9c58-40da-8001-dbaa84b8d1e0"
-    ],
-    "ende": false,
-    "belohnung": ""
-   }
-  },
-  {
-   "id": "szene:a205d86e-9a94-4930-9763-464a181f8644",
-   "type": "szene",
-   "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "titel": "Der Mineneingang",
     "kapitelId": null,
@@ -114,7 +46,7 @@
     "wasPassiert": "Goblin-Wachen lauern auf dem Gerüst.",
     "proben": [
      {
-      "id": "f3e39535-9569-4868-bdff-19a73bb71d93",
+      "id": "385bbfd9-ed16-4e28-81ce-f1884e0e4ab6",
       "system": "dnd2024",
       "art": "fertigkeit",
       "key": "perception",
@@ -128,17 +60,85 @@
     "geheim": "Ein lockerer Balken lässt das Gerüst einstürzen.",
     "beteiligte": [],
     "ausgaenge": [
-     "szene:78b5c551-f81b-4f4a-bd2b-f65d7c44a2a8"
+     "szene:1b4a20f9-3c71-4d4b-9566-4fcb37edcd77"
     ],
     "ende": false,
     "belohnung": ""
    }
   },
   {
-   "id": "szene:871bc54a-fffd-4225-8f23-c37431ec55e8",
+   "id": "szene:72fb7a99-16fa-4f42-8627-c03df854744c",
    "type": "szene",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
+   "data": {
+    "titel": "Der Pfad durch den Kiefernwald",
+    "kapitelId": null,
+    "nr": 2,
+    "ort": "Bergpfad",
+    "vorlesetext": "Der Pfad windet sich durch dichten Kiefernwald. Zwischen den Stämmen leuchten gelbe Augen.",
+    "wasPassiert": "@Tamsin Flinkfuß führt die Gruppe und kennt eine Abkürzung.",
+    "proben": [
+     {
+      "id": "95974fe8-5bfe-446e-aefa-3c8347b7d306",
+      "system": "dnd2024",
+      "art": "fertigkeit",
+      "key": "survival",
+      "name": "Überlebenskunst",
+      "attribut": "wis",
+      "sg": 13,
+      "url": "https://www.dndbeyond.com/srd"
+     }
+    ],
+    "wennEsHaengt": "Ein Wolf heult; die Spur führt direkt zum Mineneingang.",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:f0dd8c51-f794-42d0-807f-3c0a86e87987"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:52e528cf-16e1-4fc1-a379-a9cf7e14e377",
+   "type": "szene",
+   "system": "dnd2024",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
+   "data": {
+    "titel": "Ein Hilferuf aus Eschental",
+    "kapitelId": null,
+    "nr": 1,
+    "ort": "Marktplatz von Eschental",
+    "vorlesetext": "Die Glocke des Dorfes läutet Sturm. Bergleute stehen mit rußigen Gesichtern um einen leeren Erzkarren.",
+    "wasPassiert": "@Bürgermeisterin Hedda bittet die Gruppe, die besetzte Mine zurückzuerobern. @Bruder Aldric erzählt von einem alten Grab tief im Berg.",
+    "proben": [
+     {
+      "id": "971dab10-176a-4fca-a68a-7bcbf4a20680",
+      "system": "dnd2024",
+      "art": "fertigkeit",
+      "key": "insight",
+      "name": "Motiv erkennen",
+      "attribut": "wis",
+      "sg": 12,
+      "url": "https://www.dndbeyond.com/srd"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:72fb7a99-16fa-4f42-8627-c03df854744c"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:1fb04316-7b45-433b-9850-4e46b492f5a1",
+   "type": "szene",
+   "system": "dnd2024",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "titel": "Das vergessene Grab",
     "kapitelId": null,
@@ -148,7 +148,7 @@
     "wasPassiert": "Die Goblins haben das Grab geöffnet und die Toten geweckt.",
     "proben": [
      {
-      "id": "db31eef5-031f-4fdc-9317-8ad7d613d086",
+      "id": "eb4419eb-5789-4045-bac1-72f9b5609383",
       "system": "dnd2024",
       "art": "fertigkeit",
       "key": "religion",
@@ -167,10 +167,10 @@
    }
   },
   {
-   "id": "szene:78b5c551-f81b-4f4a-bd2b-f65d7c44a2a8",
+   "id": "szene:1b4a20f9-3c71-4d4b-9566-4fcb37edcd77",
    "type": "szene",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "titel": "Die Halle der Loren",
     "kapitelId": null,
@@ -180,7 +180,7 @@
     "wasPassiert": "@Krasz verhandelt, wenn er sich unterlegen fühlt.",
     "proben": [
      {
-      "id": "06153065-fff8-4911-b2bd-1b8ee6fd7d58",
+      "id": "370ae43b-d6a3-4697-958f-beaede49d04b",
       "system": "dnd2024",
       "art": "fertigkeit",
       "key": "persuasion",
@@ -194,30 +194,17 @@
     "geheim": "",
     "beteiligte": [],
     "ausgaenge": [
-     "szene:871bc54a-fffd-4225-8f23-c37431ec55e8"
+     "szene:1fb04316-7b45-433b-9850-4e46b492f5a1"
     ],
     "ende": false,
     "belohnung": ""
    }
   },
   {
-   "id": "nsc:d79c83c0-3f5e-427f-957c-0a7354a16cf3",
+   "id": "nsc:f5ec26bc-374b-4d2c-ad33-8b9090c7594b",
    "type": "nsc",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
-   "data": {
-    "name": "Bürgermeisterin Hedda",
-    "rolle": "Auftraggeberin",
-    "beschreibung": "Resolut, trägt immer einen Hammer am Gürtel.",
-    "geheim": "",
-    "libraryId": null
-   }
-  },
-  {
-   "id": "nsc:d67f3ff6-01ce-4734-bcf5-d2584d401e65",
-   "type": "nsc",
-   "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "name": "Bruder Aldric",
     "rolle": "Priester im Dorf",
@@ -227,10 +214,23 @@
    }
   },
   {
-   "id": "nsc:ab41ee58-b9e2-4497-a0cd-ecebe303eea2",
+   "id": "nsc:8affd56c-ff11-4ff4-ab7a-8bc2789e2dcf",
    "type": "nsc",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
+   "data": {
+    "name": "Bürgermeisterin Hedda",
+    "rolle": "Auftraggeberin",
+    "beschreibung": "Resolut, trägt immer einen Hammer am Gürtel.",
+    "geheim": "",
+    "libraryId": null
+   }
+  },
+  {
+   "id": "nsc:7c8ad68e-d57d-457e-a0e4-0403227c976a",
+   "type": "nsc",
+   "system": "dnd2024",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "name": "Krasz",
     "rolle": "Anführer der Goblins",
@@ -240,10 +240,10 @@
    }
   },
   {
-   "id": "nsc:700f9de9-7cbf-4658-99f8-ce3fbde4efad",
+   "id": "nsc:331a210c-8c8a-468e-93e3-9f6946152170",
    "type": "nsc",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "name": "Tamsin Flinkfuß",
     "rolle": "Halblingsführerin",
@@ -253,13 +253,13 @@
    }
   },
   {
-   "id": "begegnung:dac4252a-a5c8-4e4e-beb7-665d40051ff8",
+   "id": "begegnung:d19c1387-4614-46f6-9e0d-d0c5b35684ae",
    "type": "begegnung",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "name": "Goblins am Gerüst",
-    "szeneId": "szene:a205d86e-9a94-4930-9763-464a181f8644",
+    "szeneId": "szene:f0dd8c51-f794-42d0-807f-3c0a86e87987",
     "gegner": [
      {
       "libraryId": "dnd2024:srd:monster:goblin-warrior",
@@ -271,13 +271,13 @@
    }
   },
   {
-   "id": "begegnung:cd7399bf-6d9a-4015-8b69-07ee9c37242f",
+   "id": "begegnung:4e33a129-4fc0-4c92-ab8d-f9e3f39c0322",
    "type": "begegnung",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "name": "Die Wächter des Grabes",
-    "szeneId": "szene:871bc54a-fffd-4225-8f23-c37431ec55e8",
+    "szeneId": "szene:1fb04316-7b45-433b-9850-4e46b492f5a1",
     "gegner": [
      {
       "libraryId": "dnd2024:srd:monster:skeleton",
@@ -294,13 +294,13 @@
    }
   },
   {
-   "id": "begegnung:0b007f8b-696d-43f0-b0df-1febc833c03b",
+   "id": "begegnung:01e428c0-0a30-4526-ae56-fc91868f8d30",
    "type": "begegnung",
    "system": "dnd2024",
-   "parentId": "abenteuer:ff7e5361-50b8-4597-9553-9b0d69e9b14d",
+   "parentId": "abenteuer:fd50bd5a-cb76-4a34-a3bc-e5085983a8b3",
    "data": {
     "name": "Wölfe am Pfad",
-    "szeneId": "szene:d3130022-9c58-40da-8001-dbaa84b8d1e0",
+    "szeneId": "szene:72fb7a99-16fa-4f42-8627-c03df854744c",
     "gegner": [
      {
       "libraryId": "dnd2024:srd:monster:wolf",

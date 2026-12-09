@@ -1,4 +1,4 @@
-# SL-Zentrale: ein Image mit Server und gebauter Oberfläche.
+# Würfelchronist: ein Image mit Server und gebauter Oberfläche.
 # Bauen: docker compose build   (siehe docs/INSTALLATION.md)
 
 ARG NODE_VERSION=22-bookworm-slim

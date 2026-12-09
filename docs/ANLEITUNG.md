@@ -1,6 +1,6 @@
-# SL-Zentrale: Anleitung für Spielleiter
+# Würfelchronist: Anleitung für Spielleiter
 
-Die SL-Zentrale begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
+Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
 **D&D 2024**. Gewürfelt wird weiter mit echten Würfeln: Die App fragt die Ergebnisse ab und
 rechnet. Die Geschichte gibt sie nicht vor. Szenen, Ausgänge und Begegnungen sind Vorschläge, und
 am Tisch lässt sich alles sofort ändern.

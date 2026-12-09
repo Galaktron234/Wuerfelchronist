@@ -1,4 +1,4 @@
-# SL-Zentrale auf dem eigenen Server.
+# Würfelchronist auf dem eigenen Server.
 #   cp .env.example .env    # Domain eintragen
 #   docker compose up -d --build
 # Anleitung: docs/INSTALLATION.md

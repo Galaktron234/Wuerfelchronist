@@ -84,11 +84,11 @@ test('M4: Konten und Sicherungen verwalten', async ({ page, browser }) => {
 
   const sich = page.getByRole('region', { name: 'Sicherungen auf dem Server' });
   await sich.getByRole('button', { name: 'Jetzt sichern' }).click();
-  await expect(sich.getByText(/Sicherung sl-zentrale-.*angelegt/)).toBeVisible();
+  await expect(sich.getByText(/Sicherung wuerfelchronist-.*angelegt/)).toBeVisible();
   await expect(sich.getByRole('link', { name: 'Herunterladen' }).first()).toBeVisible();
   const dl = page.waitForEvent('download');
   await sich.getByRole('link', { name: 'Herunterladen' }).first().click();
-  expect((await dl).suggestedFilename()).toMatch(/^sl-zentrale-.*\.db\.gz$/);
+  expect((await dl).suggestedFilename()).toMatch(/^wuerfelchronist-.*\.db\.gz$/);
   await page.screenshot({ path: 'e2e/out/m4-einstellungen.png', fullPage: true });
 
   // Bea meldet sich an, sieht keine Verwaltung und ändert ihr Passwort.

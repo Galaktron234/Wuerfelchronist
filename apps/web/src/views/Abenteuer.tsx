@@ -50,7 +50,7 @@ const L = {
     importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.slz.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne „{name}“ aus der Datei',
     importieren: 'Importieren', importFertig: '„{name}“ importiert: {n} Einträge angelegt.', importHelden: '{n} Held(en) waren schon vorhanden.',
     importBib: '{n} eigene Werteblöcke übernommen.', importOffline: 'Offline: {n} Werteblöcke erst lokal, beim nächsten Import mit Verbindung auf den Server.',
-    importFehlerJson: 'Die Datei ist kein gültiges JSON.', importFehlerFormat: 'Das ist keine SL-Zentrale-Datei (oder eine neuere Version).', importBackup: 'Das ist ein Komplett-Backup. Bitte unter Einstellungen → Datensicherung einspielen.',
+    importFehlerJson: 'Die Datei ist kein gültiges JSON.', importFehlerFormat: 'Das ist keine Würfelchronist-Datei (oder eine neuere Version).', importBackup: 'Das ist ein Komplett-Backup. Bitte unter Einstellungen → Datensicherung einspielen.',
     importSystem: 'Regelsystem der Datei: {system}', abbrechen: 'Abbrechen', kampagne: 'Kampagne', kapitel: 'Kapitel', keinKapitel: 'ohne Kapitel', ausgangHinzu: 'Ausgang hinzufügen',
   },
   en: {
@@ -75,7 +75,7 @@ const L = {
     importTitel: 'Import adventure from file', importDatei: 'Choose file (.slz.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign “{name}” from the file',
     importieren: 'Import', importFertig: '“{name}” imported: {n} entries created.', importHelden: '{n} hero(es) already existed.',
     importBib: '{n} own stat blocks added.', importOffline: 'Offline: {n} stat blocks only local for now; import again when online to put them on the server.',
-    importFehlerJson: 'The file is not valid JSON.', importFehlerFormat: 'This is not an SL-Zentrale file (or a newer version).', importBackup: 'This is a full backup. Please restore it under Settings → Backup.',
+    importFehlerJson: 'The file is not valid JSON.', importFehlerFormat: 'This is not a Dice Chronicler file (or a newer version).', importBackup: 'This is a full backup. Please restore it under Settings → Backup.',
     importSystem: 'Rules system of the file: {system}', abbrechen: 'Cancel', kampagne: 'Campaign', kapitel: 'Chapter', keinKapitel: 'no chapter', ausgangHinzu: 'Add exit',
   },
 };

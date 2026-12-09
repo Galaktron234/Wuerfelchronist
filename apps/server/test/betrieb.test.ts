@@ -17,7 +17,7 @@ describe('Datensicherung', () => {
     const db = openDatabase(dbDatei);
     db.prepare("INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES ('u1','anna','Anna','x','2026')").run();
     const s = await sicherungAnlegen(db, join(dir, 'sicherungen'), { now: new Date(2026, 11, 9, 3) });
-    expect(s.datei).toBe('sl-zentrale-2026-12-09.db.gz');
+    expect(s.datei).toBe('wuerfelchronist-2026-12-09.db.gz');
     expect(s.groesse).toBeGreaterThan(0);
 
     // Danach geänderte Daten verschwinden beim Zurückspielen wieder.
@@ -36,7 +36,7 @@ describe('Datensicherung', () => {
     await sicherungAnlegen(db, dir, { now: new Date(2026, 11, 9, 3) });
     await sicherungAnlegen(db, dir, { now: new Date(2026, 11, 9, 4) });
     await sicherungAnlegen(db, dir, { now: new Date(2026, 11, 9, 14, 30, 5), vonHand: true });
-    expect(sicherungenAuflisten(dir).map((s) => s.datei).sort()).toEqual(['sl-zentrale-2026-12-09-143005.db.gz', 'sl-zentrale-2026-12-09.db.gz']);
+    expect(sicherungenAuflisten(dir).map((s) => s.datei).sort()).toEqual(['wuerfelchronist-2026-12-09-143005.db.gz', 'wuerfelchronist-2026-12-09.db.gz']);
   });
 
   it('behält die Sicherungen der letzten 14 Tage', () => {
@@ -126,7 +126,7 @@ describe('Konten und Sicherheit', () => {
     expect(await anmelden('bea', 'neues-passwort')).not.toBe('');
 
     const s = await req('POST', '/api/admin/sicherungen', undefined, admin);
-    expect(s.body.sicherung.datei).toMatch(/^sl-zentrale-\d{4}-\d{2}-\d{2}-\d{6}\.db\.gz$/);
+    expect(s.body.sicherung.datei).toMatch(/^wuerfelchronist-\d{4}-\d{2}-\d{2}-\d{6}\.db\.gz$/);
     expect((await req('GET', '/api/admin/sicherungen', undefined, admin)).body.sicherungen).toHaveLength(1);
     const dl = await app.inject({ method: 'GET', url: `/api/admin/sicherungen/${s.body.sicherung.datei}`, headers: { cookie: admin } });
     expect(dl.statusCode).toBe(200);

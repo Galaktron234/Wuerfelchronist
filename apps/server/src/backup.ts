@@ -12,7 +12,8 @@ import { neuerDatenstand, openDatabase, type DB } from './db/database';
  */
 
 export const AUFBEWAHRUNG_TAGE = 14;
-const MUSTER = /^sl-zentrale-(\d{4}-\d{2}-\d{2})(?:-(\d{6}))?\.db\.gz$/;
+/** Neue Sicherungen heißen wuerfelchronist-…; ältere (sl-zentrale-…) werden weiter erkannt. */
+const MUSTER = /^(?:wuerfelchronist|sl-zentrale)-(\d{4}-\d{2}-\d{2})(?:-(\d{6}))?\.db\.gz$/;
 
 export interface Sicherung {
   datei: string;
@@ -50,7 +51,7 @@ export async function sicherungAnlegen(db: DB, dir: string, opts: { now?: Date; 
   const now = opts.now ?? new Date();
   mkdirSync(dir, { recursive: true });
   const { tag, zeit } = stempel(now);
-  const name = opts.vonHand ? `sl-zentrale-${tag}-${zeit}.db.gz` : `sl-zentrale-${tag}.db.gz`;
+  const name = opts.vonHand ? `wuerfelchronist-${tag}-${zeit}.db.gz` : `wuerfelchronist-${tag}.db.gz`;
   const roh = resolve(dir, `.${name}.tmp-db`);
   const tmp = resolve(dir, `.${name}.tmp`);
   try {

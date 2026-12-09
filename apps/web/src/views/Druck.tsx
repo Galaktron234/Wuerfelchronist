@@ -1,4 +1,6 @@
 import { dsa5, type Abenteuer, type Begegnung, type dnd2024, type LibraryEntry, type Nsc, type Quest, type Szene } from '@slz/shared';
+import { APP_NAME, ZeichenSiegel } from '../marke';
+import { useApp } from '../lib/app-context';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useDocs, useLive, type Doc } from '../lib/docs';
@@ -34,6 +36,7 @@ type Lx = (typeof L)['de'];
 
 export function DruckRahmen({ titel, onClose, optionen, children }: { titel: string; onClose(): void; optionen?: ReactNode; children: ReactNode }) {
   const l = useT(L);
+  const { locale } = useApp();
   const schliessen = useRef(onClose);
   schliessen.current = onClose;
   useEffect(() => {
@@ -53,7 +56,13 @@ export function DruckRahmen({ titel, onClose, optionen, children }: { titel: str
         <button type="button" className="primary" onClick={() => window.print()}>{l.drucken}</button>
         <button type="button" onClick={onClose} autoFocus>{l.schliessen}</button>
       </div>
-      <div className="druck-seite">{children}</div>
+      <div className="druck-seite">
+        {children}
+        <footer className="druck-fuss">
+          <ZeichenSiegel size={36} />
+          <span>{APP_NAME[locale]}</span>
+        </footer>
+      </div>
     </div>,
     document.body,
   );
