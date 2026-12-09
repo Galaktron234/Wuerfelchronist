@@ -5,3 +5,4 @@ export * as dsa5 from './systems/dsa5';
 export * as dnd2024 from './systems/dnd2024';
 export * from './model/abenteuer';
 export * from './model/austausch';
+export * from './model/sprecher';

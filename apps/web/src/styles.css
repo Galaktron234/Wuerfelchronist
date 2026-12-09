@@ -258,3 +258,10 @@ output.wert { display: grid; place-items: center; min-height: 44px; border: 1px 
 /* D&D-Held */
 .dnd-attribut { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .dnd-fertigkeiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 24px; }
+
+/* Transkript mit Sprechern */
+.transkript { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.transkript li { display: flex; gap: 8px; align-items: center; }
+.transkript li time { font-variant-numeric: tabular-nums; color: var(--muted, #6b5f4f); width: 48px; flex: none; }
+.transkript li select { width: 160px; flex: none; }
+.sprecher-zuordnung { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }

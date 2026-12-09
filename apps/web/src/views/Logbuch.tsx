@@ -1,9 +1,10 @@
-import { Sitzung, type Abenteuer, type Ereignis, type Kampagne, type Logbuch as LogbuchT } from '@slz/shared';
+import { Sitzung, sprecherName, type Abenteuer, type Ereignis, type Kampagne, type Logbuch as LogbuchT } from '@slz/shared';
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
-import { useAuswahl, useAutosave, useDoc, useDocs, type Doc } from '../lib/docs';
+import { useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { store } from '../lib/store';
 import { Aufnahmen } from './Aufnahme';
-import { ConfirmButton, Field, fmt, Section, TextBlock, useT } from './ui';
+import { ConfirmButton, Field, fmt, LiveInput, Section, TextBlock, useT } from './ui';
 import { removeDoc } from '../lib/docs';
 import { DruckRahmen } from './Druck';
 
@@ -16,7 +17,7 @@ const L = {
     fadenHinzu: '+ Faden', eintragHinzu: '+ Eintrag', abschliessen: 'Logbuch abschließen', wiederOeffnen: 'Wieder bearbeiten', loeschen: 'Spielabend löschen', wirklich: 'Wirklich?',
     gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …', entfernen: 'Entfernen', keineEintraege: 'Keine Ereignisse aufgezeichnet.', transkript: 'Transkript',
     szene: 'Szene', probe: 'Probe', 'kampf-start': 'Kampf', 'kampf-ende': 'Kampfende', schaden: 'Treffer', notiz: 'Notiz', entscheid: 'SL-Entscheid', quest: 'Quest', belohnung: 'Belohnung', aufnahme: 'Aufnahme',
-    dauer: '{von} bis {bis}', keineTreffer: 'Nichts gefunden.', drucken: 'Chronik drucken …', abendDrucken: 'Diesen Spielabend drucken …', erledigt: 'erledigt',
+    dauer: '{von} bis {bis}', keineTreffer: 'Nichts gefunden.', sprecherN: 'Sprecher {n}', sprecherTitel: 'Wer ist wer?', sprecherHinweis: 'Die Stimmen sind anonym erkannt. Gib jeder Kennung einen Namen oder Charakter; einzelne Zeilen kannst du unten umstellen.', unbekannt: '–', sprecherFuer: 'Sprecher für {zeit}', textFuer: 'Text {zeit}', nameFuer: 'Name für {kennung}', drucken: 'Chronik drucken …', abendDrucken: 'Diesen Spielabend drucken …', erledigt: 'erledigt',
   },
   en: {
     titel: 'Logbook', keinAbenteuer: 'Choose an adventure first (Adventure area).', leer: 'No session yet. Start one at the game table; afterwards you compile the logbook here.',
@@ -26,7 +27,7 @@ const L = {
     fadenHinzu: '+ Thread', eintragHinzu: '+ Entry', abschliessen: 'Finish logbook', wiederOeffnen: 'Edit again', loeschen: 'Delete session', wirklich: 'Really?',
     gespeichert: 'Saved automatically', speichert: 'Saving …', entfernen: 'Remove', keineEintraege: 'No events recorded.', transkript: 'Transcript',
     szene: 'Scene', probe: 'Check', 'kampf-start': 'Combat', 'kampf-ende': 'Combat end', schaden: 'Hit', notiz: 'Note', entscheid: 'GM ruling', quest: 'Quest', belohnung: 'Reward', aufnahme: 'Recording',
-    dauer: '{von} to {bis}', keineTreffer: 'Nothing found.', drucken: 'Print chronicle …', abendDrucken: 'Print this session …', erledigt: 'done',
+    dauer: '{von} to {bis}', keineTreffer: 'Nothing found.', sprecherN: 'Speaker {n}', sprecherTitel: 'Who is who?', sprecherHinweis: 'Voices were detected anonymously. Give each label a name or character; you can change single lines below.', unbekannt: '–', sprecherFuer: 'Speaker for {zeit}', textFuer: 'Text {zeit}', nameFuer: 'Name for {kennung}', drucken: 'Print chronicle …', abendDrucken: 'Print this session …', erledigt: 'done',
   },
 };
 type Lx = (typeof L)['de'];
@@ -179,13 +180,8 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
           </Section>
           <Aufnahmen sitzung={sitzung} onTranskript={(t) => setLb((x) => ({ ...x, transkript: t }))} />
           {lb.transkript && (
-            <Section title={`${l.transkript} · ${lb.transkript.modell}`}>
-              <ol className="transkript">
-                {lb.transkript.segmente.map((sg, i) => (
-                  <li key={i}><time>{Math.floor(sg.start / 60)}:{String(Math.floor(sg.start % 60)).padStart(2, '0')}</time> {sg.text}</li>
-                ))}
-              </ol>
-            </Section>
+            <TranskriptEditor transkript={lb.transkript} gesperrt={gesperrt} abenteuerId={sitzung.doc.parentId} l={l}
+              onChange={(t) => setLb((x) => ({ ...x, transkript: t }))} />
           )}
           {druck && (
             <DruckRahmen titel={d.titel || datum(d.start, locale)} onClose={() => setDruck(false)}>
@@ -263,10 +259,83 @@ function ChronikEintrag({ s, abenteuerName, l, voll = false }: { s: Sitzung; abe
       {voll && lb.transkript && (
         <>
           <p style={{ margin: '8px 0 0' }}><strong>{l.transkript}:</strong></p>
-          <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{lb.transkript.segmente.map((x) => x.text).join(' ')}</p>
+          <div style={{ margin: 0 }}>
+            {transkriptAbsaetze(lb.transkript, l.sprecherN).map((a, i) => <p key={i} style={{ margin: '2px 0' }}>{a.name ? <strong>{a.name}: </strong> : null}{a.text}</p>)}
+          </div>
         </>
       )}
     </article>
+  );
+}
+
+type Transkript = NonNullable<LogbuchT['transkript']>;
+const minSek = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+/** Aufeinanderfolgende Segmente desselben Sprechers zu Absätzen zusammenfassen (für Lesen und Druck). */
+function transkriptAbsaetze(t: Transkript, vorlage: string): { name: string; text: string }[] {
+  const namen = t.sprecher ?? {};
+  const out: { kennung: string | null; name: string; text: string }[] = [];
+  for (const s of t.segmente) {
+    const kennung = s.sprecher ?? null;
+    const letzte = out.at(-1);
+    if (letzte && letzte.kennung === kennung) letzte.text += ` ${s.text}`;
+    else out.push({ kennung, name: sprecherName(kennung, namen, vorlage), text: s.text });
+  }
+  return out;
+}
+
+function TranskriptEditor({ transkript: t, gesperrt, abenteuerId, l, onChange }: { transkript: Transkript; gesperrt: boolean; abenteuerId: string | null; l: Lx; onChange(t: Transkript): void }) {
+  const abenteuer = useDoc<Abenteuer>(abenteuerId);
+  const heldNamen = useLive(
+    async () => (await store.docs.bulkGet(abenteuer?.data.heldIds ?? [])).filter((d) => d && !d.deleted).map((d) => String((d!.data as { held?: { name?: string } }).held?.name ?? '')).filter(Boolean),
+    [abenteuer?.data.heldIds.join(',') ?? ''],
+    [] as string[],
+  );
+  const namen = t.sprecher ?? {};
+  const kennungen = [...new Set(t.segmente.map((s) => s.sprecher ?? null).filter((x): x is string => !!x))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  const anzeigen = (k: string | null) => sprecherName(k, namen, l.sprecherN);
+  const setSegment = (i: number, aenderung: Partial<Transkript['segmente'][number]>) => onChange({ ...t, segmente: t.segmente.map((s, j) => (j === i ? { ...s, ...aenderung } : s)) });
+  return (
+    <Section title={`${l.transkript} · ${t.modell}`}>
+      {kennungen.length > 0 && !gesperrt && (
+        <div className="sprecher-zuordnung no-print">
+          <strong>{l.sprecherTitel}</strong>
+          <p className="muted" style={{ margin: '2px 0 8px', fontSize: 13 }}>{l.sprecherHinweis}</p>
+          <div className="row">
+            {kennungen.map((k) => (
+              <label key={k} className="field" style={{ width: 200 }}>
+                {fmt(l.sprecherN, { n: k.slice(1) })} · {t.segmente.filter((s) => s.sprecher === k).length}×
+                <LiveInput list="sprecher-vorschlaege" value={namen[k] ?? ''} aria-label={fmt(l.nameFuer, { kennung: k })}
+                  onCommit={(v) => onChange({ ...t, sprecher: { ...namen, [k]: v } })} />
+              </label>
+            ))}
+            <datalist id="sprecher-vorschlaege">
+              {['SL', ...heldNamen].map((n) => <option key={n} value={n} />)}
+            </datalist>
+          </div>
+        </div>
+      )}
+      {gesperrt ? (
+        <div className="transkript">
+          {transkriptAbsaetze(t, l.sprecherN).map((a, i) => <p key={i} style={{ margin: '2px 0' }}>{a.name ? <strong>{a.name}: </strong> : null}{a.text}</p>)}
+        </div>
+      ) : (
+        <ol className="transkript">
+          {t.segmente.map((sg, i) => (
+            <li key={i}>
+              <time>{minSek(sg.start)}</time>
+              {kennungen.length > 0 && (
+                <select value={sg.sprecher ?? ''} aria-label={fmt(l.sprecherFuer, { zeit: minSek(sg.start) })} onChange={(e) => setSegment(i, { sprecher: e.target.value || null })}>
+                  <option value="">{l.unbekannt}</option>
+                  {kennungen.map((k) => <option key={k} value={k}>{anzeigen(k)}</option>)}
+                </select>
+              )}
+              <LiveInput className="grow" value={sg.text} aria-label={fmt(l.textFuer, { zeit: minSek(sg.start) })} onCommit={(v) => setSegment(i, { text: v })} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </Section>
   );
 }
 

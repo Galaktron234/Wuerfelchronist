@@ -19,6 +19,7 @@ const L = {
     sprache: 'Sprache', deutsch: 'Deutsch', englisch: 'Englisch', laden: 'Lade Sprachmodell: {datei} {prozent} %', rechnet: 'Wandle um … das kann einige Minuten dauern.',
     fertig: 'Transkript erstellt, Audio gelöscht.', fehler: 'Umwandlung fehlgeschlagen: {meldung}', verwerfen: 'Audio löschen', wirklich: 'Wirklich?',
     hinweisModell: 'Das Sprachmodell wird beim ersten Mal vom eigenen Server geladen und danach im Browser vorgehalten.',
+    sprecherErkennen: 'Sprecher erkennen (anonym)', anzahl: 'Leute am Tisch (optional, verbessert die Erkennung)', sprecherLaeuft: 'Erkenne Sprecher … {prozent} %',
   },
   en: {
     starten: '● Record', stoppen: '■ Stop recording', laeuft: 'Recording locally · {dauer}', keinMikro: 'No microphone available or access denied.',
@@ -26,6 +27,7 @@ const L = {
     sprache: 'Language', deutsch: 'German', englisch: 'English', laden: 'Loading speech model: {datei} {prozent} %', rechnet: 'Converting … this can take a few minutes.',
     fertig: 'Transcript created, audio deleted.', fehler: 'Conversion failed: {meldung}', verwerfen: 'Delete audio', wirklich: 'Really?',
     hinweisModell: 'The speech model is loaded from your own server the first time and then kept in the browser.',
+    sprecherErkennen: 'Detect speakers (anonymous)', anzahl: 'People at the table (optional, improves detection)', sprecherLaeuft: 'Detecting speakers … {prozent} %',
   },
 };
 
@@ -106,13 +108,15 @@ async function zu16kMono(blob: Blob): Promise<Float32Array> {
   return out;
 }
 
-type Status = { art: 'leer' } | { art: 'laden'; datei: string; prozent: number } | { art: 'rechnet' } | { art: 'fertig' } | { art: 'fehler'; meldung: string };
+type Status = { art: 'leer' } | { art: 'laden'; datei: string; prozent: number } | { art: 'rechnet' } | { art: 'sprecher'; prozent: number } | { art: 'fertig' } | { art: 'fehler'; meldung: string };
 
 /** Abschnitt im Logbuch: vorhandene Aufnahmen umwandeln oder verwerfen. */
 export function Aufnahmen({ sitzung, onTranskript }: { sitzung: Doc<Sitzung>; onTranskript(t: NonNullable<Logbuch['transkript']>): void }) {
   const l = useT(L);
   const teile = useLive(() => store.audio.where('sitzungId').equals(sitzung.id).toArray(), [sitzung.id], []);
   const [sprache, setSprache] = useState<'german' | 'english'>('german');
+  const [sprecher, setSprecher] = useState(true);
+  const [anzahl, setAnzahl] = useState('');
   const [status, setStatus] = useState<Status>({ art: 'leer' });
 
   if (teile.length === 0 && status.art !== 'fertig') return null;
@@ -138,19 +142,21 @@ export function Aufnahmen({ sitzung, onTranskript }: { sitzung: Doc<Sitzung>; on
         pos += s.length;
       }
       const worker = new Worker(new URL('../lib/transkription.worker.ts', import.meta.url), { type: 'module' });
-      const segmente = await new Promise<{ start: number; ende: number; text: string }[]>((resolve, reject) => {
+      const segmente = await new Promise<{ start: number; ende: number; text: string; sprecher: string | null }[]>((resolve, reject) => {
         worker.onmessage = (ev: MessageEvent<Antwort>) => {
           const a = ev.data;
           if (a.typ === 'laden') setStatus({ art: 'laden', datei: a.datei, prozent: a.prozent });
           if (a.typ === 'laeuft') setStatus({ art: 'rechnet' });
+          if (a.typ === 'sprecher') setStatus({ art: 'sprecher', prozent: a.prozent });
           if (a.typ === 'fertig') resolve(a.segmente);
           if (a.typ === 'fehler') reject(new Error(a.meldung));
         };
         worker.onerror = (ev) => reject(new Error(ev.message));
-        worker.postMessage({ audio, sprache }, [audio.buffer]);
+        const n = Number.parseInt(anzahl, 10);
+        worker.postMessage({ audio, sprache, sprecher, anzahl: sprecher && n >= 1 && n <= 20 ? n : null }, [audio.buffer]);
       });
       worker.terminate();
-      onTranskript({ sprache, modell: 'Whisper base (lokal)', erstellt: new Date().toISOString(), segmente });
+      onTranskript({ sprache, modell: sprecher ? 'Whisper base + pyannote/WeSpeaker (lokal)' : 'Whisper base (lokal)', erstellt: new Date().toISOString(), segmente, sprecher: {} });
       await loeschen();
       setStatus({ art: 'fertig' });
     } catch (err) {
@@ -158,7 +164,7 @@ export function Aufnahmen({ sitzung, onTranskript }: { sitzung: Doc<Sitzung>; on
     }
   };
 
-  const beschaeftigt = status.art === 'laden' || status.art === 'rechnet';
+  const beschaeftigt = status.art === 'laden' || status.art === 'rechnet' || status.art === 'sprecher';
   return (
     <Section title={l.titel}>
       {teile.length > 0 && <p style={{ marginTop: 0 }}>{fmt(l.aufGeraet, { n: aufnahmen.length, mb })}</p>}
@@ -171,6 +177,16 @@ export function Aufnahmen({ sitzung, onTranskript }: { sitzung: Doc<Sitzung>; on
               <option value="english">{l.englisch}</option>
             </select>
           </label>
+          <label className="row" style={{ gap: 6, flexWrap: 'nowrap', alignSelf: 'flex-end' }}>
+            <input type="checkbox" checked={sprecher} onChange={(e) => setSprecher(e.target.checked)} disabled={beschaeftigt} style={{ minHeight: 0 }} />
+            {l.sprecherErkennen}
+          </label>
+          {sprecher && (
+            <label className="field" style={{ width: 200 }}>
+              {l.anzahl}
+              <input type="number" min={1} max={20} value={anzahl} onChange={(e) => setAnzahl(e.target.value)} disabled={beschaeftigt} />
+            </label>
+          )}
           <button type="button" className="primary" style={{ alignSelf: 'flex-end' }} disabled={beschaeftigt} onClick={() => void umwandeln()}>{l.umwandeln}</button>
           <span className="grow" />
           {!beschaeftigt && <ConfirmButton label={l.verwerfen} confirm={l.wirklich} onConfirm={() => void loeschen()} />}
@@ -180,6 +196,7 @@ export function Aufnahmen({ sitzung, onTranskript }: { sitzung: Doc<Sitzung>; on
       <p role="status" style={{ margin: 0 }}>
         {status.art === 'laden' && fmt(l.laden, { datei: status.datei, prozent: status.prozent })}
         {status.art === 'rechnet' && l.rechnet}
+        {status.art === 'sprecher' && fmt(l.sprecherLaeuft, { prozent: status.prozent })}
         {status.art === 'fertig' && <span className="ok">{l.fertig}</span>}
         {status.art === 'fehler' && <span className="warn-text">{fmt(l.fehler, { meldung: status.meldung })}</span>}
       </p>

@@ -182,7 +182,8 @@ export const Ereignis = z.object({
 });
 export type Ereignis = z.infer<typeof Ereignis>;
 
-export const TranskriptSegment = z.object({ start: z.number(), ende: z.number(), text: z.string() });
+/** `sprecher`: anonyme Kennung aus der Sprechererkennung („S1“, „S2“ …) oder null. */
+export const TranskriptSegment = z.object({ start: z.number(), ende: z.number(), text: z.string(), sprecher: z.string().nullable().default(null) });
 
 /** Nach dem Spielabend vom SL zusammengestellt. */
 export const Logbuch = z.object({
@@ -190,7 +191,17 @@ export const Logbuch = z.object({
   belohnungen: z.string().default(''),
   offeneFaeden: z.array(z.object({ id, text: z.string(), erledigt: z.boolean().default(false) })).default([]),
   /** Lokal erzeugtes Transkript; die Audiodatei verlässt das Gerät nie. */
-  transkript: z.object({ sprache: z.string(), modell: z.string(), erstellt: z.string(), segmente: z.array(TranskriptSegment) }).nullable().default(null),
+  transkript: z
+    .object({
+      sprache: z.string(),
+      modell: z.string(),
+      erstellt: z.string(),
+      segmente: z.array(TranskriptSegment),
+      /** Vom SL vergebene Namen je Sprecherkennung, z. B. { S2: 'Mira (Anna)' }. Stimmen bleiben anonym. */
+      sprecher: z.record(z.string(), z.string()).default({}),
+    })
+    .nullable()
+    .default(null),
   abgeschlossen: z.boolean().default(false),
 });
 export type Logbuch = z.infer<typeof Logbuch>;

@@ -109,6 +109,38 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await page.getByRole('button', { name: '+ Faden' }).click();
   await page.getByLabel('Offene Fäden für nächstes Mal').fill('Wer war der Auftraggeber?');
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
+
+  // Transkript mit anonym erkannten Sprechern (wie es die lokale Erkennung liefert) einspielen
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((ok, err) => { const r = indexedDB.open('sl-zentrale'); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
+    const tx = db.transaction('docs', 'readwrite');
+    const st = tx.objectStore('docs');
+    const alle: { id: string; type: string; data: { titel: string; logbuch: Record<string, unknown> } }[] = await new Promise((ok) => { const r = st.getAll(); r.onsuccess = () => ok(r.result); });
+    const s = alle.find((d) => d.type === 'sitzung' && d.data.titel === 'Abend in Gareth')!;
+    s.data.logbuch.transkript = {
+      sprache: 'german', modell: 'Whisper base + pyannote/WeSpeaker (lokal)', erstellt: new Date().toISOString(), sprecher: {},
+      segmente: [
+        { start: 1, ende: 4, text: 'Ihr betretet die Taverne.', sprecher: 'S1' },
+        { start: 5, ende: 7, text: 'Ich bestelle ein Bier.', sprecher: 'S2' },
+        { start: 8, ende: 9, text: 'Und ich schaue mich um.', sprecher: 'S2' },
+        { start: 10, ende: 12, text: 'Der Wirt nickt euch zu.', sprecher: 'S1' },
+      ],
+    };
+    st.put(s);
+    await new Promise((ok) => { tx.oncomplete = ok; });
+  });
+  await page.reload();
+  await nav.getByRole('button', { name: 'Logbuch' }).click();
+  await page.getByRole('button', { name: /Abend in Gareth/ }).click();
+  await page.getByLabel('Name für S1').fill('SL');
+  await page.getByLabel('Name für S2').fill('Mira');
+  await page.getByLabel('Sprecher für 0:08').selectOption({ label: 'SL' });
+  await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
+  await page.getByRole('button', { name: 'Logbuch abschließen' }).click();
+  const transkript = page.locator('.transkript');
+  await expect(transkript.getByText('Mira: Ich bestelle ein Bier.')).toBeVisible();
+  await expect(transkript.getByText('SL: Und ich schaue mich um. Der Wirt nickt euch zu.')).toBeVisible();
+  await page.getByRole('button', { name: 'Wieder bearbeiten' }).click();
   await page.getByRole('button', { name: 'Logbuch abschließen' }).click();
   await expect(page.getByRole('button', { name: 'Wieder bearbeiten' })).toBeVisible();
   await page.screenshot({ path: 'e2e/out/m3-logbuch.png', fullPage: true });
