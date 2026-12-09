@@ -27,8 +27,9 @@ export interface AppOptions {
   modelleDir?: string;
   /** Ordner für die Datensicherungen (WUERFELCHRONIST_DATA_DIR/sicherungen). */
   sicherungDir?: string;
-  /** Hinter einem Reverse-Proxy (Caddy): X-Forwarded-* vertrauen. */
+  /** Hinter einem Reverse-Proxy (Nginx oder Caddy): X-Forwarded-* vertrauen. */
   trustProxy?: boolean;
+  allowWebSetup?: boolean;
 }
 
 /**
@@ -121,6 +122,7 @@ export function buildApp(opts: AppOptions) {
 
   /** Erster Start: das erste Konto wird Administrator. Danach gesperrt. */
   app.post('/api/setup', async (req, reply) => {
+    if (opts.allowWebSetup === false) return reply.code(403).send({ error: 'ersteinrichtung-nur-verwaltung' });
     if (countUsers(db) > 0) return reply.code(409).send({ error: 'bereits-eingerichtet' });
     const body = z
       .object({ username: z.string().min(2).max(40), displayName: z.string().min(1).max(80), password: z.string().min(10).max(200) })

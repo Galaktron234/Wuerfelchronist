@@ -9,8 +9,10 @@ für einen **Oracle-Linux-VPS**. Der Nutzer bestätigt, dass die Anwendung noch 
 wurde. Es gibt keine Bestandsinstallation, daher keine projektspezifischen Legacy-Aliasse,
 keine Migration alter Entwicklungsdaten und keine abgekürzten Produktkennungen.
 Der Produktname lautet **Würfelchronist** in allen Oberflächensprachen.
-Caddy bleibt der mitgelieferte HTTPS-Reverse-Proxy. Ein vorhandener Host-nginx kann alternativ
-über die in der Installationsanleitung beschriebene Compose-Ergänzung verwendet werden.
+Der neue Standard ist eine native Installation als eigener Linux-Benutzer mit systemd und
+vorhandenem Host-Nginx. Caddy gehört ausschließlich zur optionalen Compose-Variante.
+Release-Build, Verwaltungsbefehle und Installationsablauf liegen in `deployment/native/` und
+`.github/workflows/release.yml`.
 
 Die Fehlerkorrekturen sind in `3cbf50c` abgeschlossen und bauen auf
 `4c290d4112af0cacf56cec54b428d4847c516e72` auf. Die Würfelkamera-Schritte 2 bis 4 sind mit
@@ -45,7 +47,7 @@ Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardware
 ## Nutzer und Regeln
 
 - Der Nutzer schreibt Deutsch. Antworte auf Deutsch, kurz und in ganzen Sätzen.
-- Aktueller Auftrag: erste Version ohne Altnamen oder abgekürzte Produktkennungen. Alle
+- Aktueller Auftrag: native Plug-and-Play-Installation für V1 ohne Altnamen oder abgekürzte Produktkennungen. Alle
   Dokumente, Installationsbefehle und technischen Namen müssen zusammenpassen.
 - Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
@@ -75,7 +77,7 @@ Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardware
 - `apps/server`: Fastify 5, better-sqlite3, läuft mit tsx. Liefert `apps/web/dist` aus.
 - `apps/web`: React 19, Vite 7, Dexie (offline). Der Abgleich mit dem Server läuft über `lib/sync.ts`.
 - `e2e`: Playwright. Der Kanal ist chrome; die Ergebnisse landen in `e2e/out`.
-- Betrieb: Dockerfile, compose.yaml und Caddy. Anleitungen in
+- Betrieb: native Releases, systemd und Host-Nginx; Dockerfile, compose.yaml und Caddy optional. Anleitungen in
   [INSTALLATION.md](INSTALLATION.md) und [ANLEITUNG.md](ANLEITUNG.md).
 - Entwicklungsumgebung: Node.js ab 22, pnpm 10.28.0 laut `package.json`.
 
@@ -110,34 +112,36 @@ Kamera-/Audio-Praxistests sowie die Docker-/Nginx-Laufzeitprüfung auf Oracle Li
 
 ## Betrieb auf Oracle Linux
 
-- Ziel ist ein Oracle-Linux-VPS. Eine Bereitstellung in Oracle Cloud Infrastructure ist damit
-  nicht automatisch vorgegeben; Cloud-Netzwerkregeln sind nur bei tatsächlichem OCI-Betrieb relevant.
-- Die [Installationsanleitung](INSTALLATION.md) beschreibt Docker Engine für Oracle Linux 8, 9
-  und 10 mit dem eigenen Docker-Repository für Oracle Linux, Domain/DNS, Firewalld und SELinux.
-  Unterstützung laut Herstellerdokumentation ersetzt keinen tatsächlich durchgeführten VPS-Test.
-- Caddy nimmt öffentliche HTTP-/HTTPS-Anfragen an und leitet sie an den App-Container auf Port 3000
-  weiter. Die automatische Zertifikatsverwaltung hält den Betriebsaufwand klein. nginx ist eine
-  mögliche Alternative, insbesondere wenn auf dem VPS bereits eine entsprechende Installation läuft.
-- Zur Ersteinrichtung wird zunächst nur die App gestartet und per CLI das erste Administratorkonto
-  angelegt (`admin`, Anzeigename `Spielleitung` als Beispiel). Anschließend startet der öffentliche
-  Reverse-Proxy. Das erste Konto wird automatisch Administrator.
-- `.env.example` verwendet die reservierte Beispieldomain `wuerfelchronist.example.org`.
-  Eine tatsächliche Domain ist durch den Nutzer bislang nicht bestätigt. Bestehende `.env`-Dateien
-  werden beim Dokumentationsabgleich nicht überschrieben.
-- Neuinstallation: `~/Wuerfelchronist`, Compose-Projektname `wuerfelchronist`, Image
-  `wuerfelchronist:1.0.0`, Verwaltungsbefehl `wuerfelchronist`, Paketbereich `@wuerfelchronist/*`,
-  Umgebungsvariablen `WUERFELCHRONIST_*`, SQLite-Datei `wuerfelchronist.db` und Austauschformat
-  `wuerfelchronist` (Endung `.wuerfelchronist.json`). Die Browser-Speicher und der Session-Cookie
-  verwenden denselben Namensraum. Es gibt keine Aliasse oder Übergangspfade für Vorabstände.
+- Standard: eigenständiges Linux-Archiv, kein Docker, Node.js, pnpm oder Compiler auf dem VPS.
+  Zielarchitekturen sind AMD64 und ARM64. Der Release-Workflow baut auf Oracle Linux 8 und prüft
+  die fertigen Archive in Oracle Linux 8, 9 und 10. Das ist die vorgesehene Testmatrix, noch kein
+  Nachweis erfolgreicher CI-Läufe. Der native Shell-Verwaltungstest mit Testdoubles ist grün.
+- `install.sh` installiert unter `~/wuerfelchronist`, registriert den systemd-Benutzerdienst und
+  startet ihn. `loginctl enable-linger` wird einmalig durch den Host-Administrator ausgeführt.
+  Der laufende Dienst benötigt keine Root-Rechte. Daten, Konfiguration und Release-Verzeichnisse
+  bleiben separat; die aktive Version wird über den Symlink `current` ausgewählt.
+- Der Backend-Port ist standardmäßig 3000, konfigurierbar in `configuration/environment`;
+  ausschließlich `127.0.0.1` wird gebunden. `start`, `restart` und `status` prüfen Prozess-ID,
+  Dienststatus und Health-Endpunkt und geben die tatsächliche Nginx-`proxy_pass`-Adresse aus.
+  Ein Portkonflikt führt zum Fehler, nicht zu einem zufälligen neuen Port.
+- Verwaltung: `start`, `stop`, `restart`, `status`, `logs`, `backup`, `restore`, `update`, `version`,
+  außerdem `konto`, `passwort`, `konten`, `modelle`. `update` prüft das Archiv, sichert die DB,
+  wechselt das Release und prüft den Neustart. Bei fehlgeschlagenem Start wird die vorherige
+  Version ausgewählt, der Dienst bleibt gestoppt; Datenbankwiederherstellung ist bewusst explizit.
+- Vor Freischaltung des Host-Nginx das erste Administratorkonto mit `konto` anlegen. HTTPS,
+  DNS, Host-/Provider-Firewall und SELinux bleiben beim Host-Administrator. Keine öffentliche
+  Bindung des Backend-Ports. Die Beispieldomain ist `wuerfelchronist.example.org`.
 - Die Datenbanksicherung enthält serverseitige Konten, Dokumente und Bibliothek. Der Browserexport
   enthält lokale Dokumente und eigene Bibliothekseinträge. Audio, Kamerakalibrierung, Trainingsmuster
   und lokale Wurfwarteschlange gehören zu keinem dieser Backups; gespeicherte Wurftexte und
   Transkripte gehören dagegen zu den Dokumenten. Die Aufbewahrung beträgt 14 Sicherungstage.
+- Die optionale Docker-/Caddy-Variante ist separat in [INSTALLATION-DOCKER.md](INSTALLATION-DOCKER.md)
+  dokumentiert. Die native [INSTALLATION.md](INSTALLATION.md) ist die maßgebliche V1-Anleitung.
 
 ## Fertige Meilensteine
 
 - M1 bis M4 sind fertig: Regeldaten, Optolith- und D&D-Beyond-Import, Abenteuer, Spieltisch, Kampf, Logbuch mit Audio und Transkription, Export und Druck, Docker und Sicherungen.
-- Der erste Release ist als Version 1.0.0 vorbereitet; der erneute Test- und Build-Lauf ist vor dem Release erforderlich.
+- Version 1.0.0 enthält die native Release-Paketierung; der vollständige CI-Test- und Build-Lauf ist vor der Veröffentlichung erforderlich.
 - Noch offen beim Nutzer:
   - echte Server-Installation
   - Probesitzung mit der Gruppe

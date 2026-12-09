@@ -1,6 +1,7 @@
-import { existsSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import { buildApp, CSP } from '../src/app';
@@ -29,6 +30,26 @@ describe('Datensicherung', () => {
     const neu = new Database(dbDatei, { readonly: true });
     expect(neu.prepare('SELECT username FROM users').all()).toEqual([{ username: 'anna' }]);
     neu.close();
+  });
+
+  it('lässt die bisherige Datenbank bei einer fremden oder beschädigten Sicherung unverändert', async () => {
+    const dir = tmp();
+    const datei = join(dir, 'wuerfelchronist.db');
+    const db = openDatabase(datei);
+    const stand = datenstand(db);
+    db.close();
+    const fremd = join(dir, 'fremd.db');
+    const andere = new Database(fremd);
+    andere.exec('CREATE TABLE fremd (id INTEGER); PRAGMA user_version=1');
+    andere.close();
+    const archiv = join(dir, 'fremd.db.gz');
+    writeFileSync(archiv, gzipSync(readFileSync(fremd)));
+    await expect(sicherungEinspielen(archiv, datei)).rejects.toThrow();
+    writeFileSync(archiv, 'ungültiges gzip');
+    await expect(sicherungEinspielen(archiv, datei)).rejects.toThrow();
+    const unveraendert = openDatabase(datei);
+    expect(datenstand(unveraendert)).toBe(stand);
+    unveraendert.close();
   });
 
   it('von Hand angelegte Sicherungen tragen die Uhrzeit, planmäßige ersetzen die vom selben Tag', async () => {
@@ -99,6 +120,17 @@ describe('Konten und Sicherheit', () => {
     const r = await req('POST', '/api/auth/login', { username, password });
     return r.status === 200 ? String(r.headers['set-cookie']).split(';')[0]! : '';
   };
+
+  it('unterbindet die Web-Ersteinrichtung im nativen Betrieb', async () => {
+    const isolated = openDatabase(':memory:');
+    const native = buildApp({ db: isolated, allowWebSetup: false });
+    try {
+      const response = await native.inject({ method: 'POST', url: '/api/setup', payload: {
+        username: 'admin', displayName: 'Admin', password: 'admin-passwort',
+      } });
+      expect(response.statusCode).toBe(403);
+    } finally { await native.close(); isolated.close(); }
+  });
 
   it('sendet Sicherheitsheader', async () => {
     const r = await req('GET', '/api/health');

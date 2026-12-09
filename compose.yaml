@@ -1,6 +1,6 @@
-# Würfelchronist auf dem eigenen Oracle-Linux-VPS.
+# Optionale Docker-Variante auf Oracle Linux (native Standardinstallation: docs/INSTALLATION.md).
 # .env einrichten, App bauen/starten, erstes Konto per CLI anlegen, dann Caddy starten.
-# Schrittfolge und Alternative mit vorhandenem Nginx: docs/INSTALLATION.md
+# Schrittfolge und Alternative mit vorhandenem Nginx: docs/INSTALLATION-DOCKER.md
 
 name: wuerfelchronist
 

@@ -21,15 +21,25 @@ Wechsel zum Spieltisch weiter. Einrichtung und Grenzen stehen in der
 
 ## Serverbetrieb
 
-Die mitgelieferte Docker-Compose-Konfiguration betreibt die Anwendung mit **Caddy** als
-HTTPS-Reverse-Proxy. Caddy übernimmt Zertifikate und deren Erneuerung; dadurch bleibt der
-Einrichtungsaufwand für diesen einzelnen Dienst klein. **nginx ist ebenfalls möglich**; die
-Anwendung benötigt keinen bestimmten Reverse-Proxy. Voraussetzungen, Ports, SELinux,
-Ersteinrichtung, Sicherungen und Updates beschreibt die [Installationsanleitung](docs/INSTALLATION.md).
+Der Standard für V1 ist ein **natives Linux-Release mit Host-Nginx**. Das Archiv enthält die
+Node-Laufzeit und die Produktionsabhängigkeiten; auf dem VPS sind weder Docker noch pnpm oder
+Node.js separat nötig. Ein eigener Linux-Benutzer betreibt die Anwendung mit systemd.
 
-Version **1.0.0** ist die erste Veröffentlichung und für eine frische Installation in
-`~/Wuerfelchronist` vorgesehen. Compose verwendet fest `wuerfelchronist` als Projektnamen.
-Die Anwendungsdaten liegen unter `daten/`.
+Nach Entpacken des passenden geprüften Release-Archivs:
+
+```sh
+./install.sh
+cd ~/wuerfelchronist
+./wuerfelchronist konto admin "Administrator"
+./wuerfelchronist status
+```
+
+Der Start gibt die tatsächlich gebundene Adresse aus, standardmäßig `http://127.0.0.1:3000`,
+und die passende `proxy_pass`-Direktive. Der Host-Nginx übernimmt HTTPS. Daten, Konfiguration
+und Releases liegen getrennt unter `~/wuerfelchronist/`. Die [Installationsanleitung](docs/INSTALLATION.md)
+beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vollständig.
+GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
+liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
 ## Entwicklung
 
@@ -82,16 +92,17 @@ Für eine separate Testinstallation lässt sich das Ziel mit `WUERFELCHRONIST_UR
 
 Am Stand `01cdc07` sind **231 automatisierte Tests**, Typprüfung und Produktionsbuild erfolgreich.
 Playwright entdeckt **14 E2E-Tests**; ein vollständiger Browserlauf und die Prüfung mit echter
-Kamera-/Audiohardware stehen noch aus. Nach der V1-Umbenennung müssen Tests, Typprüfung und
-Build erneut ausgeführt werden: In der aktuellen Prüfumgebung konnte pnpm wegen eines DNS-Fehlers
-nicht bezogen werden.
+Kamera-/Audiohardware stehen noch aus. Der native Verwaltungs-Regressionstest (`bash deployment/native/test-management.sh`) ist erfolgreich.
+Der Release-Workflow prüft zusätzlich Unit-Tests, Typen, Web-Build und die entpackten Archive auf
+Oracle Linux 8/9/10. Diese vollständigen Release-Builds stehen noch aus; die aktuelle Prüfumgebung
+hat keinen Docker-Dienst und keinen Zugriff auf die npm-Registry.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das Image heißt `wuerfelchronist:1.0.0`, die Datenbank
-`daten/wuerfelchronist.db`, Austauschdateien enden auf `.wuerfelchronist.json`.
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.0.0`, die Datenbank
+`~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Version 1 setzt eine Neuinstallation voraus; frühere Entwicklungsstände werden nicht migriert.
 
 Aufbau: `packages/shared` (Datenmodell, Regeln, Parser), `apps/server` (Fastify, SQLite),

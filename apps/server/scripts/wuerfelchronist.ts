@@ -1,5 +1,5 @@
 /**
- * Verwaltung auf dem Server, im Docker-Container als Befehl `wuerfelchronist`:
+ * Verwaltung auf dem Server, nativ oder im Docker-Container als Befehl `wuerfelchronist`:
  *
  *   wuerfelchronist konto <benutzername> "<Anzeigename>" [--admin]   Konto anlegen (Passwort wird abgefragt)
  *   wuerfelchronist passwort <benutzername>                         Passwort neu setzen, entsperrt das Konto
@@ -30,7 +30,7 @@ function abbruch(m: string): never {
 /** Fragt ein Passwort ab, ohne es anzuzeigen (oder liest es aus WUERFELCHRONIST_PASSWORT für Skripte). */
 async function passwortAbfragen(): Promise<string> {
   if (process.env.WUERFELCHRONIST_PASSWORT) return process.env.WUERFELCHRONIST_PASSWORT;
-  if (!process.stdin.isTTY) abbruch('Kein Terminal: Passwort per WUERFELCHRONIST_PASSWORT übergeben oder mit "docker compose exec -it" aufrufen.');
+  if (!process.stdin.isTTY) abbruch('Kein Terminal: Passwort per WUERFELCHRONIST_PASSWORT übergeben oder in einem interaktiven Terminal aufrufen.');
   let stumm = false;
   const out = new Writable({ write: (c, _e, cb) => (stumm ? cb() : process.stdout.write(c, cb)) });
   const rl = createInterface({ input: process.stdin, output: out, terminal: true });
@@ -95,7 +95,7 @@ switch (befehl) {
     const alt = await sicherungEinspielen(pfad, dbDatei);
     console.log(`Eingespielt: ${pfad}`);
     if (alt) console.log(`Bisherige Datenbank aufgehoben als: ${alt}`);
-    console.log('Jetzt den Server wieder starten (docker compose up -d).');
+    console.log('Jetzt den Server über die jeweilige Dienstverwaltung wieder starten.');
     break;
   }
   case 'modelle': {

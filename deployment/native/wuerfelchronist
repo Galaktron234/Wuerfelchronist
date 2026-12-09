@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/common.sh"
+check_user
+[[ -L $CURRENT ]] || fail 'Noch nicht installiert: install.sh ausführen.'
+command=${1:-help}
+if (($#)); then shift; fi
+case "$command" in
+  version) printf 'Würfelchronist %s (%s)\n' "$(version_of "$CURRENT")" "$(cat "$CURRENT/ARCHITECTURE")"; exit;;
+  help|--help|-h)
+    cat <<'HELP'
+Würfelchronist – Verwaltung
+  start | stop | restart | status | logs [--follow] | version
+  backup [--list]              Datenbanksicherung erstellen/auflisten
+  restore DATEI               Datenbank bei gestopptem Dienst wiederherstellen
+  update [VERSION | ARCHIV]   Offizielles Release oder geprüftes lokales Archiv installieren
+  konto NAME "Anzeigename" [--admin] | passwort NAME | konten | modelle [MODELL]
+Konfiguration: ~/wuerfelchronist/configuration/environment
+HELP
+    exit;;
+esac
+case "$command" in
+  status) check_manager; manager status "$SERVICE" --no-pager || exit $?; show_endpoint || fail 'Dienst ist noch nicht bereit.';;
+  logs) [[ $# == 0 || ( $# == 1 && $1 == --follow ) ]] || fail 'Aufruf: logs [--follow]'; exec journalctl --user -u "$SERVICE" -n 100 --no-pager "$@";;
+  start|stop|restart|backup|restore|update|konto|passwort|konten|modelle)
+    check_manager
+    exec 9>"$ROOT/state/management.lock"
+    flock -n 9 || fail 'Ein anderer Verwaltungsvorgang läuft.'
+    if [[ $command != stop ]]; then load_configuration; fi
+    case "$command" in
+      start|restart)
+        [[ $# == 0 ]] || fail "Aufruf: $command"
+        manager reset-failed "$SERVICE" 2>/dev/null || true
+        manager "$command" "$SERVICE"
+        wait_ready
+        ;;
+      stop) [[ $# == 0 ]] || fail 'Aufruf: stop'; manager stop "$SERVICE"; rm -f -- "$READY"; printf 'Würfelchronist gestoppt.\n';;
+      backup)
+        if [[ $# == 1 && $1 == --list ]]; then admin sicherungen
+        elif [[ $# == 0 ]]; then [[ -f $ROOT/data/wuerfelchronist.db ]] || fail 'Noch keine Datenbank vorhanden.'; admin sichern
+        else fail 'Aufruf: backup [--list]'; fi;;
+      restore)
+        [[ $# == 1 ]] || fail 'Aufruf: restore DATEI'
+        file=$1
+        if [[ -f $file ]]; then file=$(realpath "$file"); else file="$ROOT/data/sicherungen/$file"; fi
+        [[ -f $file ]] || fail "Sicherung nicht gefunden: $file"
+        # Aufbewahrungsregeln der Vorsicherung dürfen die ausgewählte Datei nicht löschen.
+        restore_work=$(mktemp -d "$ROOT/state/restore.XXXXXX")
+        trap 'rm -rf -- "$restore_work"' EXIT
+        cp -- "$file" "$restore_work/selected.db.gz"
+        running=0; if manager is-active --quiet "$SERVICE"; then running=1; fi
+        manager stop "$SERVICE"
+        if [[ -f $ROOT/data/wuerfelchronist.db ]]; then admin sichern; fi
+        if ! admin wiederherstellen "$restore_work/selected.db.gz"; then fail 'Wiederherstellung fehlgeschlagen. Dienst bleibt gestoppt; Logs und Sicherungen prüfen.'; fi
+        if ((running)); then manager start "$SERVICE"; wait_ready; else printf 'Dienst bleibt gestoppt. Mit start starten.\n'; fi;;
+      update) source "$(dirname "$(readlink -f "$0")")/update.sh"; update_release "$@";;
+      konto|passwort|konten|modelle) admin "$command" "$@";;
+    esac;;
+  *) fail "Unbekannter Befehl: $command (siehe help)";;
+esac

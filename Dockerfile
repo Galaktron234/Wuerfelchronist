@@ -1,5 +1,5 @@
 # Würfelchronist: ein Image mit Server und gebauter Oberfläche.
-# Bauen: docker compose build   (siehe docs/INSTALLATION.md)
+# Bauen: docker compose build   (siehe docs/INSTALLATION-DOCKER.md)
 
 ARG NODE_VERSION=22-bookworm-slim
 

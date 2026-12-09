@@ -1,5 +1,5 @@
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
 import Database from 'better-sqlite3';
@@ -85,28 +85,39 @@ export function aufraeumen(dir: string, tage = AUFBEWAHRUNG_TAGE): string[] {
  */
 export async function sicherungEinspielen(sicherung: string, dbDatei: string): Promise<string> {
   if (!existsSync(sicherung)) throw new Error(`Sicherung nicht gefunden: ${sicherung}`);
-  const tmp = `${dbDatei}.wiederherstellung`;
-  await pipeline(createReadStream(sicherung), createGunzip(), createWriteStream(tmp));
-  const probe = new Database(tmp, { readonly: true });
-  const ok = probe.pragma('quick_check', { simple: true });
-  probe.close();
-  for (const s of ['-wal', '-shm']) rmSync(tmp + s, { force: true });
-  if (ok !== 'ok') {
-    rmSync(tmp, { force: true });
-    throw new Error(`Sicherung ist beschädigt: ${String(ok)}`);
-  }
-  let alt = '';
-  if (existsSync(dbDatei)) {
-    alt = `${dbDatei}.vor-wiederherstellung-${stempel(new Date()).tag}-${stempel(new Date()).zeit}`;
-    renameSync(dbDatei, alt);
-  }
-  for (const s of ['-wal', '-shm']) rmSync(dbDatei + s, { force: true });
-  renameSync(tmp, dbDatei);
-  // Neuer Datenstand: Browser gleichen danach vollständig neu ab und laden Neueres wieder hoch.
-  const db = openDatabase(dbDatei);
-  neuerDatenstand(db);
-  db.close();
-  return alt;
+  const verzeichnis = mkdtempSync(resolve(dirname(dbDatei), '.wiederherstellung-'));
+  const tmp = resolve(verzeichnis, 'datenbank.db');
+  try {
+    await pipeline(createReadStream(sicherung), createGunzip(), createWriteStream(tmp, { mode: 0o600 }));
+    const probe = new Database(tmp, { readonly: true });
+    try {
+      if (probe.pragma('quick_check', { simple: true }) !== 'ok') throw new Error('Sicherung ist beschädigt.');
+      if (Number(probe.pragma('user_version', { simple: true })) < 1)
+        throw new Error('Keine Würfelchronist-Datenbank.');
+      // Auch eine beliebige, technisch intakte SQLite-Datei ist keine gültige Sicherung.
+      for (const t of ['users', 'sessions', 'documents', 'library', 'seq', 'rulesets', 'meta']) {
+        if (!probe.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(t))
+          throw new Error(`Ungültige Würfelchronist-Sicherung: Tabelle ${t} fehlt.`);
+      }
+    } finally { probe.close(); }
+    // Migration und neuer Datenstand müssen gelingen, bevor die bisherige DB ersetzt wird.
+    const neu = openDatabase(tmp);
+    try { neuerDatenstand(neu); neu.pragma('wal_checkpoint(TRUNCATE)'); } finally { neu.close(); }
+    let alt = '';
+    if (existsSync(dbDatei)) {
+      // Der Dienst muss gestoppt sein. Eventuelle WAL-Daten vor dem Kopieren einarbeiten.
+      const bisher = new Database(dbDatei);
+      try {
+        const result = bisher.pragma('wal_checkpoint(TRUNCATE)') as { busy: number }[];
+        if (result.some((r) => r.busy)) throw new Error('Datenbank wird noch benutzt.');
+      } finally { bisher.close(); }
+      alt = `${dbDatei}.vor-wiederherstellung-${stempel(new Date()).tag}-${stempel(new Date()).zeit}-${Date.now()}`;
+      copyFileSync(dbDatei, alt);
+    }
+    for (const s of ['-wal', '-shm']) rmSync(dbDatei + s, { force: true });
+    renameSync(tmp, dbDatei);
+    return alt;
+  } finally { rmSync(verzeichnis, { recursive: true, force: true }); }
 }
 
 /** Millisekunden bis zur nächsten Uhrzeit stunde:00 (Zeitzone des Servers). */

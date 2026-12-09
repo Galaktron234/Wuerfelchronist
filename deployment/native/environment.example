@@ -1,0 +1,6 @@
+# Würfelchronist · Konfiguration des eigenen Linux-Benutzers (Bash-Syntax).
+# Der Dienst bindet absichtlich ausschließlich an 127.0.0.1.
+# Bei Portkonflikten anpassen, danach ./wuerfelchronist restart und Host-Nginx ändern.
+WUERFELCHRONIST_PORT=3000
+WUERFELCHRONIST_ZEITZONE=Europe/Berlin
+WUERFELCHRONIST_SICHERUNG_STUNDE=3
