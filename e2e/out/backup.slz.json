@@ -3,13 +3,13 @@
  "version": 1,
  "art": "backup",
  "titel": "Würfelchronist Backup 2026-12-09",
- "exportiertAm": "2026-12-09T13:57:29.053Z",
+ "exportiertAm": "2026-12-09T14:44:56.756Z",
  "docs": [
   {
-   "id": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
+   "id": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
    "type": "abenteuer",
    "system": "dsa5",
-   "parentId": "kampagne:a4f4bdfa-dc0c-46a6-9ce0-9b830c092112",
+   "parentId": "kampagne:10710e5b-2b53-4ac1-ace5-604b9c8316a8",
    "data": {
     "name": "Abend 1: Die Prüfung",
     "system": "dsa5",
@@ -17,26 +17,26 @@
     "beschreibung": "",
     "kapitel": [],
     "heldIds": [
-     "held:0b383227-e702-4e2f-b291-f44712451108"
+     "held:0a07a787-4940-4319-bba5-8f573f357ddd"
     ],
     "gruppenstufen": [],
     "entscheide": [
      {
       "ruleId": "abenteuer.questOhneZiel",
-      "targetId": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
-      "path": "quest.quest:16eb6404-8426-473c-b65a-14ca2f41e8bc",
+      "targetId": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
+      "path": "quest.quest:c1dae3b1-3f03-4bff-a1ee-2eb20f5856da",
       "reason": "Ziele kommen am Abend",
       "author": "Galak",
-      "decidedAt": "2026-12-09T13:57:23.883Z"
+      "decidedAt": "2026-12-09T14:44:48.503Z"
      }
     ]
    }
   },
   {
-   "id": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
+   "id": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
    "type": "abenteuer",
    "system": "dsa5",
-   "parentId": "kampagne:a4f4bdfa-dc0c-46a6-9ce0-9b830c092112",
+   "parentId": "kampagne:10710e5b-2b53-4ac1-ace5-604b9c8316a8",
    "data": {
     "name": "Abend 1: Die Prüfung",
     "system": "dsa5",
@@ -44,32 +44,32 @@
     "beschreibung": "",
     "kapitel": [],
     "heldIds": [
-     "held:0b383227-e702-4e2f-b291-f44712451108"
+     "held:0a07a787-4940-4319-bba5-8f573f357ddd"
     ],
     "gruppenstufen": [],
     "entscheide": [
      {
       "ruleId": "abenteuer.questOhneZiel",
-      "targetId": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
-      "path": "quest.quest:16eb6404-8426-473c-b65a-14ca2f41e8bc",
+      "targetId": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
+      "path": "quest.quest:c1dae3b1-3f03-4bff-a1ee-2eb20f5856da",
       "reason": "Ziele kommen am Abend",
       "author": "Galak",
-      "decidedAt": "2026-12-09T13:57:23.883Z"
+      "decidedAt": "2026-12-09T14:44:48.503Z"
      }
     ]
    }
   },
   {
-   "id": "begegnung:49b394ec-1928-4713-a1d9-584bf7828fc7",
+   "id": "begegnung:50b73d88-2e56-4f65-bb7a-f5f23401eead",
    "type": "begegnung",
    "system": "dsa5",
-   "parentId": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
+   "parentId": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
    "data": {
     "name": "Überfall am Lager",
     "szeneId": null,
     "gegner": [
      {
-      "libraryId": "dsa5:eigen:8d0e20a3-062c-408d-b853-bdafe106db5d",
+      "libraryId": "dsa5:eigen:41f95d3d-7283-4e56-8687-a8937ebb4137",
       "name": "Räuber",
       "anzahl": 2
      }
@@ -78,16 +78,16 @@
    }
   },
   {
-   "id": "begegnung:dbcd07e7-6765-4584-9347-759f67b11bb0",
+   "id": "begegnung:ce547527-c12a-48bd-b3bf-65061768b262",
    "type": "begegnung",
    "system": "dsa5",
-   "parentId": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
+   "parentId": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
    "data": {
     "name": "Überfall am Lager",
     "szeneId": null,
     "gegner": [
      {
-      "libraryId": "dsa5:eigen:8d0e20a3-062c-408d-b853-bdafe106db5d",
+      "libraryId": "dsa5:eigen:41f95d3d-7283-4e56-8687-a8937ebb4137",
       "name": "Räuber",
       "anzahl": 2
      }
@@ -96,7 +96,7 @@
    }
   },
   {
-   "id": "held:0b383227-e702-4e2f-b291-f44712451108",
+   "id": "held:0a07a787-4940-4319-bba5-8f573f357ddd",
    "type": "held",
    "system": "dsa5",
    "parentId": null,
@@ -1156,11 +1156,11 @@
       "cultureAreaKnowledge": "test"
      }
     },
-    "importiertAm": "2026-12-09T13:57:18.920Z"
+    "importiertAm": "2026-12-09T14:44:43.670Z"
    }
   },
   {
-   "id": "kampagne:a4f4bdfa-dc0c-46a6-9ce0-9b830c092112",
+   "id": "kampagne:10710e5b-2b53-4ac1-ace5-604b9c8316a8",
    "type": "kampagne",
    "system": "dsa5",
    "parentId": null,
@@ -1171,10 +1171,10 @@
    }
   },
   {
-   "id": "nsc:38676128-aa3e-468e-8418-97bdd0aa9ed6",
+   "id": "nsc:06799906-472a-4d2b-bc60-42798b43acba",
    "type": "nsc",
    "system": "dsa5",
-   "parentId": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
+   "parentId": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
    "data": {
     "name": "Bogdan",
     "rolle": "Dorfvorsteher",
@@ -1184,10 +1184,10 @@
    }
   },
   {
-   "id": "nsc:f93481be-1e98-4a7b-b805-6ba817bf5b8f",
+   "id": "nsc:96e6bcb1-8f65-4836-9673-b93f8e3cd37a",
    "type": "nsc",
    "system": "dsa5",
-   "parentId": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
+   "parentId": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
    "data": {
     "name": "Bogdan",
     "rolle": "Dorfvorsteher",
@@ -1197,10 +1197,10 @@
    }
   },
   {
-   "id": "quest:16eb6404-8426-473c-b65a-14ca2f41e8bc",
+   "id": "quest:296af966-b44a-4b1f-997e-1452f518c419",
    "type": "quest",
    "system": "dsa5",
-   "parentId": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
+   "parentId": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
    "data": {
     "titel": "Die Mittagsfrau",
     "status": "offen",
@@ -1210,10 +1210,10 @@
    }
   },
   {
-   "id": "quest:e2061645-28b8-493e-bcda-f0ef35945d9b",
+   "id": "quest:c1dae3b1-3f03-4bff-a1ee-2eb20f5856da",
    "type": "quest",
    "system": "dsa5",
-   "parentId": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
+   "parentId": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
    "data": {
     "titel": "Die Mittagsfrau",
     "status": "offen",
@@ -1223,28 +1223,28 @@
    }
   },
   {
-   "id": "sitzung:ce00379b-bd61-4f1d-aa26-8307a51238b7",
+   "id": "sitzung:998483bb-ff40-4e3c-a9ab-c24c9451b43a",
    "type": "sitzung",
    "system": "dsa5",
-   "parentId": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
+   "parentId": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
    "data": {
     "titel": "",
-    "start": "2026-12-09T13:57:24.221Z",
+    "start": "2026-12-09T14:44:52.075Z",
     "ende": null,
-    "aktuelleSzeneId": "szene:d7c06d2b-95d2-4801-a621-0fa6ecaf95f3",
+    "aktuelleSzeneId": "szene:275cca0c-3882-4bb6-8746-04f5d215a654",
     "besuchteSzenen": [
-     "szene:c707b646-9f1b-48f2-a52c-84542d724ccb",
-     "szene:d7c06d2b-95d2-4801-a621-0fa6ecaf95f3"
+     "szene:8c77cd6b-3a01-4b18-a8e7-f46502603904",
+     "szene:275cca0c-3882-4bb6-8746-04f5d215a654"
     ],
     "kampf": {
      "runde": 1,
      "amZug": 1,
      "kaempfer": [
       {
-       "id": "97390915-4f7b-4422-a9d8-93e53b565c9f",
+       "id": "fe3e1c78-e03c-44d8-a771-10ae04781e93",
        "name": "TEst",
        "seite": "held",
-       "ref": "held:0b383227-e702-4e2f-b291-f44712451108",
+       "ref": "held:0a07a787-4940-4319-bba5-8f573f357ddd",
        "ini": 14,
        "iniBasis": 11,
        "lp": 33,
@@ -1256,10 +1256,10 @@
        "besiegt": false
       },
       {
-       "id": "cd8fc94b-8328-4f28-b428-e454871cc80a",
+       "id": "c6d82a3e-d0c1-45b4-9796-8569c3d04372",
        "name": "Räuber 1",
        "seite": "gegner",
-       "ref": "dsa5:eigen:8d0e20a3-062c-408d-b853-bdafe106db5d",
+       "ref": "dsa5:eigen:41f95d3d-7283-4e56-8687-a8937ebb4137",
        "ini": 16,
        "iniBasis": 13,
        "lp": 23,
@@ -1271,10 +1271,10 @@
        "besiegt": false
       },
       {
-       "id": "57a45cda-4c0d-4d55-9ec3-0eaf26e86595",
+       "id": "286ef168-291f-49b4-8dca-198934a1beef",
        "name": "Räuber 2",
        "seite": "gegner",
-       "ref": "dsa5:eigen:8d0e20a3-062c-408d-b853-bdafe106db5d",
+       "ref": "dsa5:eigen:41f95d3d-7283-4e56-8687-a8937ebb4137",
        "ini": 9,
        "iniBasis": 13,
        "lp": 30,
@@ -1286,37 +1286,37 @@
        "besiegt": false
       }
      ],
-     "begegnungId": "begegnung:dbcd07e7-6765-4584-9347-759f67b11bb0"
+     "begegnungId": "begegnung:50b73d88-2e56-4f65-bb7a-f5f23401eead"
     },
     "ereignisse": [
      {
-      "zeit": "2026-12-09T13:57:24.243Z",
+      "zeit": "2026-12-09T14:44:52.092Z",
       "art": "kampf-start",
       "text": "Überfall am Lager",
-      "ref": "begegnung:dbcd07e7-6765-4584-9347-759f67b11bb0"
+      "ref": "begegnung:50b73d88-2e56-4f65-bb7a-f5f23401eead"
      },
      {
-      "zeit": "2026-12-09T13:57:24.402Z",
+      "zeit": "2026-12-09T14:44:52.237Z",
       "art": "probe",
       "text": "Sinnesschärfe (TEst): Gelungen · QS 1",
-      "ref": "szene:c707b646-9f1b-48f2-a52c-84542d724ccb"
+      "ref": "szene:8c77cd6b-3a01-4b18-a8e7-f46502603904"
      },
      {
-      "zeit": "2026-12-09T13:57:24.539Z",
+      "zeit": "2026-12-09T14:44:52.357Z",
       "art": "schaden",
       "text": "Räuber 1: 8 TP → 7 SP"
      },
      {
-      "zeit": "2026-12-09T13:57:24.803Z",
+      "zeit": "2026-12-09T14:44:52.605Z",
       "art": "szene",
       "text": "Rotfurt",
-      "ref": "szene:d7c06d2b-95d2-4801-a621-0fa6ecaf95f3"
+      "ref": "szene:275cca0c-3882-4bb6-8746-04f5d215a654"
      },
      {
-      "zeit": "2026-12-09T13:57:24.951Z",
+      "zeit": "2026-12-09T14:44:52.738Z",
       "art": "notiz",
       "text": "Helden haben den Boten durchschaut",
-      "ref": "szene:d7c06d2b-95d2-4801-a621-0fa6ecaf95f3"
+      "ref": "szene:275cca0c-3882-4bb6-8746-04f5d215a654"
      }
     ],
     "logbuch": {
@@ -1329,28 +1329,28 @@
    }
   },
   {
-   "id": "sitzung:e1899989-61c8-4f1a-afbf-749c97412c54",
+   "id": "sitzung:cd7b4df4-5750-448a-ac24-6c0e7e96483b",
    "type": "sitzung",
    "system": "dsa5",
-   "parentId": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
+   "parentId": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
    "data": {
     "titel": "",
-    "start": "2026-12-09T13:57:24.221Z",
+    "start": "2026-12-09T14:44:52.075Z",
     "ende": null,
-    "aktuelleSzeneId": "szene:069b798b-5f9c-4ebd-abbb-a738631e21a9",
+    "aktuelleSzeneId": "szene:1491ad94-50be-49e7-8bb9-77d85593d64a",
     "besuchteSzenen": [
-     "szene:97fc3322-24e1-40e8-ae3e-f9597f34ce87",
-     "szene:069b798b-5f9c-4ebd-abbb-a738631e21a9"
+     "szene:60e14c01-a51c-43f3-8308-04a810b67815",
+     "szene:1491ad94-50be-49e7-8bb9-77d85593d64a"
     ],
     "kampf": {
      "runde": 1,
      "amZug": 1,
      "kaempfer": [
       {
-       "id": "97390915-4f7b-4422-a9d8-93e53b565c9f",
+       "id": "fe3e1c78-e03c-44d8-a771-10ae04781e93",
        "name": "TEst",
        "seite": "held",
-       "ref": "held:0b383227-e702-4e2f-b291-f44712451108",
+       "ref": "held:0a07a787-4940-4319-bba5-8f573f357ddd",
        "ini": 14,
        "iniBasis": 11,
        "lp": 33,
@@ -1362,10 +1362,10 @@
        "besiegt": false
       },
       {
-       "id": "cd8fc94b-8328-4f28-b428-e454871cc80a",
+       "id": "c6d82a3e-d0c1-45b4-9796-8569c3d04372",
        "name": "Räuber 1",
        "seite": "gegner",
-       "ref": "dsa5:eigen:8d0e20a3-062c-408d-b853-bdafe106db5d",
+       "ref": "dsa5:eigen:41f95d3d-7283-4e56-8687-a8937ebb4137",
        "ini": 16,
        "iniBasis": 13,
        "lp": 23,
@@ -1377,10 +1377,10 @@
        "besiegt": false
       },
       {
-       "id": "57a45cda-4c0d-4d55-9ec3-0eaf26e86595",
+       "id": "286ef168-291f-49b4-8dca-198934a1beef",
        "name": "Räuber 2",
        "seite": "gegner",
-       "ref": "dsa5:eigen:8d0e20a3-062c-408d-b853-bdafe106db5d",
+       "ref": "dsa5:eigen:41f95d3d-7283-4e56-8687-a8937ebb4137",
        "ini": 9,
        "iniBasis": 13,
        "lp": 30,
@@ -1392,37 +1392,37 @@
        "besiegt": false
       }
      ],
-     "begegnungId": "begegnung:49b394ec-1928-4713-a1d9-584bf7828fc7"
+     "begegnungId": "begegnung:ce547527-c12a-48bd-b3bf-65061768b262"
     },
     "ereignisse": [
      {
-      "zeit": "2026-12-09T13:57:24.243Z",
+      "zeit": "2026-12-09T14:44:52.092Z",
       "art": "kampf-start",
       "text": "Überfall am Lager",
-      "ref": "begegnung:49b394ec-1928-4713-a1d9-584bf7828fc7"
+      "ref": "begegnung:ce547527-c12a-48bd-b3bf-65061768b262"
      },
      {
-      "zeit": "2026-12-09T13:57:24.402Z",
+      "zeit": "2026-12-09T14:44:52.237Z",
       "art": "probe",
       "text": "Sinnesschärfe (TEst): Gelungen · QS 1",
-      "ref": "szene:97fc3322-24e1-40e8-ae3e-f9597f34ce87"
+      "ref": "szene:60e14c01-a51c-43f3-8308-04a810b67815"
      },
      {
-      "zeit": "2026-12-09T13:57:24.539Z",
+      "zeit": "2026-12-09T14:44:52.357Z",
       "art": "schaden",
       "text": "Räuber 1: 8 TP → 7 SP"
      },
      {
-      "zeit": "2026-12-09T13:57:24.803Z",
+      "zeit": "2026-12-09T14:44:52.605Z",
       "art": "szene",
       "text": "Rotfurt",
-      "ref": "szene:069b798b-5f9c-4ebd-abbb-a738631e21a9"
+      "ref": "szene:1491ad94-50be-49e7-8bb9-77d85593d64a"
      },
      {
-      "zeit": "2026-12-09T13:57:24.951Z",
+      "zeit": "2026-12-09T14:44:52.738Z",
       "art": "notiz",
       "text": "Helden haben den Boten durchschaut",
-      "ref": "szene:069b798b-5f9c-4ebd-abbb-a738631e21a9"
+      "ref": "szene:1491ad94-50be-49e7-8bb9-77d85593d64a"
      }
     ],
     "logbuch": {
@@ -1435,10 +1435,10 @@
    }
   },
   {
-   "id": "szene:069b798b-5f9c-4ebd-abbb-a738631e21a9",
+   "id": "szene:1491ad94-50be-49e7-8bb9-77d85593d64a",
    "type": "szene",
    "system": "dsa5",
-   "parentId": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
+   "parentId": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
    "data": {
     "titel": "Rotfurt",
     "kapitelId": null,
@@ -1456,84 +1456,10 @@
    }
   },
   {
-   "id": "szene:97fc3322-24e1-40e8-ae3e-f9597f34ce87",
+   "id": "szene:275cca0c-3882-4bb6-8746-04f5d215a654",
    "type": "szene",
    "system": "dsa5",
-   "parentId": "abenteuer:85cdb84e-c5b9-43b6-80de-59f02e19197f",
-   "data": {
-    "titel": "Das Lager",
-    "kapitelId": null,
-    "nr": 1,
-    "ort": "Lager am Fluss",
-    "vorlesetext": "Der Regen trommelt auf die Planen. Ein Bote mit nassem Mantel tritt ans Feuer.",
-    "wasPassiert": "@Bogdan bittet die Helden um Hilfe.",
-    "proben": [
-     {
-      "id": "f1b96599-37c1-47ad-891d-594da87534fa",
-      "system": "dsa5",
-      "talentId": "dsa5:optolith:TAL_10",
-      "name": "Sinnesschärfe",
-      "probe": [
-       "KL",
-       "IN",
-       "IN"
-      ],
-      "mod": -1,
-      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Sinnessch%C3%A4rfe"
-     }
-    ],
-    "wennEsHaengt": "",
-    "geheim": "Der Bote lügt über seinen Auftraggeber.",
-    "beteiligte": [],
-    "ausgaenge": [
-     "szene:069b798b-5f9c-4ebd-abbb-a738631e21a9"
-    ],
-    "ende": false,
-    "belohnung": ""
-   }
-  },
-  {
-   "id": "szene:c707b646-9f1b-48f2-a52c-84542d724ccb",
-   "type": "szene",
-   "system": "dsa5",
-   "parentId": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
-   "data": {
-    "titel": "Das Lager",
-    "kapitelId": null,
-    "nr": 1,
-    "ort": "Lager am Fluss",
-    "vorlesetext": "Der Regen trommelt auf die Planen. Ein Bote mit nassem Mantel tritt ans Feuer.",
-    "wasPassiert": "@Bogdan bittet die Helden um Hilfe.",
-    "proben": [
-     {
-      "id": "f1b96599-37c1-47ad-891d-594da87534fa",
-      "system": "dsa5",
-      "talentId": "dsa5:optolith:TAL_10",
-      "name": "Sinnesschärfe",
-      "probe": [
-       "KL",
-       "IN",
-       "IN"
-      ],
-      "mod": -1,
-      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Sinnessch%C3%A4rfe"
-     }
-    ],
-    "wennEsHaengt": "",
-    "geheim": "Der Bote lügt über seinen Auftraggeber.",
-    "beteiligte": [],
-    "ausgaenge": [
-     "szene:d7c06d2b-95d2-4801-a621-0fa6ecaf95f3"
-    ],
-    "ende": false,
-    "belohnung": ""
-   }
-  },
-  {
-   "id": "szene:d7c06d2b-95d2-4801-a621-0fa6ecaf95f3",
-   "type": "szene",
-   "system": "dsa5",
-   "parentId": "abenteuer:be206add-077e-42e9-b3d3-d8ceba252e33",
+   "parentId": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
    "data": {
     "titel": "Rotfurt",
     "kapitelId": null,
@@ -1547,13 +1473,135 @@
     "beteiligte": [],
     "ausgaenge": [],
     "ende": true,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:60e14c01-a51c-43f3-8308-04a810b67815",
+   "type": "szene",
+   "system": "dsa5",
+   "parentId": "abenteuer:860752c1-bd4b-4690-a05c-129d0523d690",
+   "data": {
+    "titel": "Das Lager",
+    "kapitelId": null,
+    "nr": 1,
+    "ort": "Lager am Fluss",
+    "vorlesetext": "Der Regen trommelt auf die Planen. Ein Bote mit nassem Mantel tritt ans Feuer.",
+    "wasPassiert": "@Bogdan bittet die Helden um Hilfe.",
+    "proben": [
+     {
+      "id": "b384e60d-bd7d-4d52-9b14-3b54f3fcf3fa",
+      "system": "dsa5",
+      "talentId": "dsa5:optolith:TAL_10",
+      "name": "Sinnesschärfe",
+      "probe": [
+       "KL",
+       "IN",
+       "IN"
+      ],
+      "mod": -1,
+      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Sinnessch%C3%A4rfe"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "Der Bote lügt über seinen Auftraggeber.",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:1491ad94-50be-49e7-8bb9-77d85593d64a"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:8c77cd6b-3a01-4b18-a8e7-f46502603904",
+   "type": "szene",
+   "system": "dsa5",
+   "parentId": "abenteuer:26be7ee5-5c45-433a-ac88-8ec3ccf0e6f0",
+   "data": {
+    "titel": "Das Lager",
+    "kapitelId": null,
+    "nr": 1,
+    "ort": "Lager am Fluss",
+    "vorlesetext": "Der Regen trommelt auf die Planen. Ein Bote mit nassem Mantel tritt ans Feuer.",
+    "wasPassiert": "@Bogdan bittet die Helden um Hilfe.",
+    "proben": [
+     {
+      "id": "b384e60d-bd7d-4d52-9b14-3b54f3fcf3fa",
+      "system": "dsa5",
+      "talentId": "dsa5:optolith:TAL_10",
+      "name": "Sinnesschärfe",
+      "probe": [
+       "KL",
+       "IN",
+       "IN"
+      ],
+      "mod": -1,
+      "url": "https://duckduckgo.com/?q=!ducky%20site%3Aulisses-regelwiki.de%20Sinnessch%C3%A4rfe"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "Der Bote lügt über seinen Auftraggeber.",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:275cca0c-3882-4bb6-8746-04f5d215a654"
+    ],
+    "ende": false,
     "belohnung": ""
    }
   }
  ],
  "bibliothek": [
   {
-   "id": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+   "id": "dsa5:eigen:41f95d3d-7283-4e56-8687-a8937ebb4137",
+   "system": "dsa5",
+   "kind": "kreatur",
+   "name": "Räuber",
+   "origin": "werteblock",
+   "source": {
+    "title": "Regelwiki: Räuber"
+   },
+   "tags": [],
+   "data": {
+    "eigenschaften": {
+     "MU": 12,
+     "KL": 10,
+     "IN": 12,
+     "CH": 10,
+     "FF": 12,
+     "GE": 13,
+     "KO": 12,
+     "KK": 13
+    },
+    "lep": 30,
+    "ini": "13+1W6",
+    "sk": 1,
+    "zk": 1,
+    "gs": 8,
+    "angriffe": [
+     {
+      "name": "Säbel",
+      "at": 13,
+      "pa": 7,
+      "fk": null,
+      "tp": "1W6+3",
+      "rw": "mittel"
+     }
+    ],
+    "sonderfertigkeiten": [],
+    "zauber": [],
+    "asp": null,
+    "kap": null,
+    "vw": 6,
+    "rs": 1,
+    "be": 0,
+    "typus": "Kulturschaffender"
+   },
+   "rulings": [],
+   "updatedAt": "2026-12-09T14:44:44.147Z"
+  },
+  {
+   "id": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
    "system": "dsa5",
    "kind": "kreatur",
    "name": "Ilka, die Mittagsfrau",
@@ -1604,150 +1652,102 @@
    "rulings": [
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.MU",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.303Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.KL",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.IN",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.CH",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.FF",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.GE",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.KO",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "eigenschaften.KK",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "ini",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "sk",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "zk",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     },
     {
      "ruleId": "dsa5.kreatur.pflichtwerte",
-     "targetId": "dsa5:eigen:6b38210e-b59d-4675-a349-2b35407c1ef3",
+     "targetId": "dsa5:eigen:758cc12a-7f87-430c-bf5f-4214cb83c59b",
      "path": "gs",
      "reason": "Werte laut Abenteuer",
      "author": "Galak",
-     "decidedAt": "2026-12-09T13:57:14.304Z"
+     "decidedAt": "2026-12-09T14:44:39.625Z"
     }
    ],
-   "updatedAt": "2026-12-09T13:57:14.307Z"
-  },
-  {
-   "id": "dsa5:eigen:8d0e20a3-062c-408d-b853-bdafe106db5d",
-   "system": "dsa5",
-   "kind": "kreatur",
-   "name": "Räuber",
-   "origin": "werteblock",
-   "source": {
-    "title": "Regelwiki: Räuber"
-   },
-   "tags": [],
-   "data": {
-    "eigenschaften": {
-     "MU": 12,
-     "KL": 10,
-     "IN": 12,
-     "CH": 10,
-     "FF": 12,
-     "GE": 13,
-     "KO": 12,
-     "KK": 13
-    },
-    "lep": 30,
-    "ini": "13+1W6",
-    "sk": 1,
-    "zk": 1,
-    "gs": 8,
-    "angriffe": [
-     {
-      "name": "Säbel",
-      "at": 13,
-      "pa": 7,
-      "fk": null,
-      "tp": "1W6+3",
-      "rw": "mittel"
-     }
-    ],
-    "sonderfertigkeiten": [],
-    "zauber": [],
-    "asp": null,
-    "kap": null,
-    "vw": 6,
-    "rs": 1,
-    "be": 0,
-    "typus": "Kulturschaffender"
-   },
-   "rulings": [],
-   "updatedAt": "2026-12-09T13:57:19.414Z"
+   "updatedAt": "2026-12-09T14:44:39.628Z"
   }
  ]
 }

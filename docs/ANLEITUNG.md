@@ -56,6 +56,17 @@ Beteiligten und Vorschlägen, wie es weitergehen kann. Jede Szene ist jederzeit 
 - **Quests** abhaken, **Schnellnotiz** mit der Taste `N`.
 - **Aufnahme** (optional): nimmt den Abend auf. Das Audio bleibt auf deinem Gerät.
 
+## Würfelkamera (im Aufbau)
+
+Unter **Helden → Würfelkamera** richtest du eine Kamera über der Würfelschale ein. Bisher erkennt die App, wann ein Wurf fertig ist, und findet und zählt die Würfel. Zahlen ablesen und Würfel den Spielern zuordnen folgen in den nächsten Schritten.
+
+1. **Kamera starten.** Eine externe USB-Webcam oder ein Handy, das als Webcam angeschlossen ist (Continuity Camera am Mac, Handy als Webcam unter Windows 11, DroidCam). Am besten senkrecht von oben, 30 bis 50 cm über der Schale, gleichmäßiges Licht.
+2. **Schalenbereich ziehen.** Im Kamerabild einen Rahmen um den Boden der Schale ziehen. Alles außerhalb wird ignoriert.
+3. **Leere Schale aufnehmen.** Schale leeren, Hände weg, aufnehmen. Wenn sich das Licht stark ändert, neu aufnehmen.
+4. **Einen W20 einmessen.** Genau einen W20 hineinlegen und einmessen. Daran erkennt die App, wie viele Würfel es sind, wenn sie sich berühren.
+
+Ein Wurf wird ausgewertet, sobald die Würfel still liegen. Würfel, die vom letzten Wurf liegen geblieben sind, werden gestrichelt markiert. Ragt eine Hand in die Schale, wartet die App. Das Kamerabild verlässt das Gerät nicht; gespeichert wird nur ein kleines Bild der leeren Schale im Browser.
+
 ## Nach dem Spielabend
 
 *Logbuch*: Zeitleiste des Abends aus Protokoll und Notizen, dazu deine Zusammenfassung. Wenn du

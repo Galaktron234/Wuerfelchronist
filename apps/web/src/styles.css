@@ -43,7 +43,7 @@ textarea { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
 label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 
 .chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 400; }
-.chip[aria-pressed='true'] { background: var(--nav); color: var(--on-nav); border-color: var(--nav); font-weight: 600; }
+.chip[aria-pressed='true'], .chip[aria-selected='true'] { background: var(--nav); color: var(--on-nav); border-color: var(--nav); font-weight: 600; }
 
 .warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid currentColor; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .warn a { color: inherit; font-weight: 600; }
@@ -276,3 +276,22 @@ output.wert { display: grid; place-items: center; min-height: 44px; border: 1px 
 .marke-name { margin: 6px 0 0; font-family: 'Cinzel', serif; font-size: 34px; font-weight: 700; color: var(--accent); }
 .marke-untertitel { margin: 0; font-style: italic; color: var(--muted, inherit); }
 .druck-fuss { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 28px; font-family: Cinzel, Georgia, serif; font-size: 12px; color: #5a5146; }
+
+/* Würfelkamera */
+.kamera-raster { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.kamera-bild { flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.kamera-vorschau { width: 100%; max-width: 900px; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: #111; cursor: crosshair; touch-action: none; }
+.kamera-aus { border: 1px dashed var(--line); border-radius: var(--radius); padding: 20px; background: var(--panel); }
+.kamera-aus p { margin: 0 0 8px; }
+.kamera-status { margin: 0; font-weight: 600; }
+.kamera-schritte { flex: 1 1 280px; display: flex; flex-direction: column; gap: 10px; }
+.kamera-schritte ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.kamera-schritte li { display: flex; flex-direction: column; gap: 6px; }
+.kamera-schritte summary { cursor: pointer; font-size: 14px; }
+.wurf-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wurf-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wurf-wuerfel { position: relative; display: inline-flex; }
+.wurf-wuerfel img { border-radius: 6px; border: 2px solid #ffd23f; }
+.wurf-wuerfel.alt img { border: 2px dashed var(--line); opacity: 0.7; }
+.farbpunkt { position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--panel); }
+.kamera-schritte input[type='range'] { accent-color: var(--accent); }

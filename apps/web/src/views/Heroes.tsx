@@ -1,5 +1,6 @@
 import { dnd2024, type dsa5 } from '@slz/shared';
 import { DndHeldEditor } from './DndHeld';
+import { WuerfelKameraView } from './WuerfelKamera';
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -48,7 +49,33 @@ const ABGELEITET: [keyof Held['abgeleitet'], string, string][] = [
   ['aw', 'AW', 'DO'], ['ini', 'INI', 'INI'], ['gs', 'GS', 'MOV'], ['schip', 'SchiP', 'FP'],
 ];
 
+const TABS = {
+  de: { helden: 'Helden', kamera: 'Würfelkamera', bereich: 'Helden und Würfel' },
+  en: { helden: 'Heroes', kamera: 'Dice camera', bereich: 'Heroes and dice' },
+};
+
+/** Helden und Würfelkamera. Die Kamera läuft nur, solange ihr Reiter offen ist. */
 export function HeroesView() {
+  const { locale } = useApp();
+  const t = TABS[locale];
+  const [tab, setTab] = useState<'helden' | 'kamera'>(() => (sessionStorage.getItem('slz.heldenTab') === 'kamera' ? 'kamera' : 'helden'));
+  const waehle = (x: 'helden' | 'kamera') => {
+    sessionStorage.setItem('slz.heldenTab', x);
+    setTab(x);
+  };
+  return (
+    <>
+      <div role="tablist" aria-label={t.bereich} className="row" style={{ gap: 6 }}>
+        {(['helden', 'kamera'] as const).map((x) => (
+          <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} onClick={() => waehle(x)}>{t[x]}</button>
+        ))}
+      </div>
+      {tab === 'helden' ? <HeldenListe /> : <WuerfelKameraView />}
+    </>
+  );
+}
+
+function HeldenListe() {
   const { locale, online } = useApp();
   const l = L[locale];
   const [selected, setSelected] = useState<string | null>(null);

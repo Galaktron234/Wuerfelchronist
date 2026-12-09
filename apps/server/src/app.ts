@@ -98,7 +98,7 @@ export function buildApp(opts: AppOptions) {
     reply.header('Cross-Origin-Opener-Policy', 'same-origin');
     reply.header('Cross-Origin-Embedder-Policy', 'require-corp');
     reply.header('Cross-Origin-Resource-Policy', 'same-origin');
-    reply.header('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=()');
+    reply.header('Permissions-Policy', 'microphone=(self), camera=(self), geolocation=(), payment=()');
   });
 
   app.addHook('preHandler', async (req) => {

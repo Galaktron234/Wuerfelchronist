@@ -48,8 +48,8 @@ export function LogbuchView() {
       <div className="row no-print">
         <h1 className="grow" style={{ margin: 0 }}>{l.titel}</h1>
         <div role="tablist" className="row" style={{ gap: 6 }}>
-          <button type="button" role="tab" className="chip" aria-selected={!chronik} aria-pressed={!chronik} onClick={() => setChronik(false)}>{l.sitzungen}</button>
-          <button type="button" role="tab" className="chip" aria-selected={chronik} aria-pressed={chronik} onClick={() => setChronik(true)}>{l.chronik}</button>
+          <button type="button" role="tab" className="chip" aria-selected={!chronik} onClick={() => setChronik(false)}>{l.sitzungen}</button>
+          <button type="button" role="tab" className="chip" aria-selected={chronik} onClick={() => setChronik(true)}>{l.chronik}</button>
         </div>
         <button type="button" onClick={() => setDruck(true)}>{l.drucken}</button>
       </div>

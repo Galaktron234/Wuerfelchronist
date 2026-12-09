@@ -274,7 +274,7 @@ function AbenteuerArbeit({ abenteuer }: { abenteuer: Doc<Abenteuer> }) {
       {druck && <AbenteuerDruck abenteuer={abenteuer} onClose={() => setDruck(false)} />}
       <div role="tablist" className="row" style={{ gap: 6 }}>
         {(['szenen', 'nscs', 'quests', 'pruefung', 'einstellungen'] as Tab[]).map((x) => (
-          <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} aria-pressed={tab === x} onClick={() => setTab(x)}>{l[x]}</button>
+          <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} onClick={() => setTab(x)}>{l[x]}</button>
         ))}
       </div>
       {tab === 'szenen' && <SzenenTab abenteuer={abenteuer} l={l} />}
