@@ -1,7 +1,12 @@
 import type { Locale } from '@slz/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, type User } from './lib/api';
-import { AppContext, useApp } from './lib/app-context';
+import { AppContext, SECTIONS, useApp, type Section } from './lib/app-context';
+import { useDoc, useLive } from './lib/docs';
+import type { Abenteuer, Kampagne } from '@slz/shared';
+import { AbenteuerView } from './views/Abenteuer';
+import { BegegnungenView } from './views/Begegnungen';
+import { SpieltischView } from './views/Spieltisch';
 import { tr, type UiKey } from './lib/i18n';
 import { store } from './lib/store';
 import { syncDocuments, syncLibrary } from './lib/sync';
@@ -11,19 +16,30 @@ import { LoginView } from './views/Login';
 import { SettingsView } from './views/Settings';
 import { HeroesView } from './views/Heroes';
 
-const SECTIONS = ['spieltisch', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'logbuch', 'vorbereitung', 'einstellungen'] as const;
-type Section = (typeof SECTIONS)[number];
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem('slz.locale') === 'en' ? 'en' : 'de'));
   const [themeId, setThemeIdState] = useState(() => localStorage.getItem('slz.theme') ?? 'aventurien');
   const [online, setOnline] = useState(navigator.onLine);
-  const [pending, setPending] = useState(0);
+  const pending = useLive(() => store.pendingCount(), [], 0);
+  const [abenteuerId, setAbenteuerIdState] = useState<string | null>(() => localStorage.getItem('slz.abenteuer'));
+  const [section, setSection] = useState<Section>(() => (localStorage.getItem('slz.abenteuer') ? 'spieltisch' : 'abenteuer'));
+  const abenteuer = useDoc<Abenteuer>(abenteuerId);
 
+  // Theme: das des gewählten Abenteuers, sonst die eigene Einstellung.
+  const effectiveTheme = abenteuer?.data.themeId ?? themeId;
   useEffect(() => {
-    applyTheme(THEMES.find((t) => t.id === themeId) ?? THEMES[0]!);
-  }, [themeId]);
+    applyTheme(THEMES.find((t) => t.id === effectiveTheme) ?? THEMES[0]!);
+  }, [effectiveTheme]);
+
+  // Gelöschtes Abenteuer abwählen.
+  useEffect(() => {
+    if (abenteuer === null && abenteuerId) {
+      localStorage.removeItem('slz.abenteuer');
+      setAbenteuerIdState(null);
+    }
+  }, [abenteuer, abenteuerId]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -49,8 +65,14 @@ export function App() {
     } catch {
       /* nächster Versuch beim nächsten Anlass */
     }
-    setPending(await store.pendingCount());
   }, []);
+
+  // Lokale Änderungen kurz nach dem Speichern abgleichen.
+  useEffect(() => {
+    if (pending === 0 || !online || !user) return;
+    const timer = setTimeout(() => void runSync(), 3000);
+    return () => clearTimeout(timer);
+  }, [pending, online, user, runSync]);
 
   useEffect(() => {
     const on = () => {
@@ -91,6 +113,14 @@ export function App() {
     },
     online,
     pending,
+    abenteuerId,
+    setAbenteuerId: (id: string | null) => {
+      if (id) localStorage.setItem('slz.abenteuer', id);
+      else localStorage.removeItem('slz.abenteuer');
+      setAbenteuerIdState(id);
+    },
+    section,
+    go: setSection,
     logout: () => {
       void api('/api/auth/logout', { method: 'POST' }).finally(async () => {
         await store.setMeta('user', '');
@@ -106,12 +136,23 @@ export function App() {
 }
 
 function Shell() {
-  const { t, online, pending } = useApp();
-  const [section, setSection] = useState<Section>('bibliothek');
+  const { t, online, pending, section, go: setSection, abenteuerId } = useApp();
+  const abenteuer = useDoc<Abenteuer>(abenteuerId);
+  const kampagne = useDoc<Kampagne>(abenteuer?.doc.parentId ?? null);
   return (
     <div className="shell">
       <nav className="nav" aria-label="Hauptnavigation">
         <div className="brand">SL-Zentrale</div>
+        <button type="button" className="nav-abenteuer" onClick={() => setSection('abenteuer')}>
+          {abenteuer ? (
+            <>
+              <span className="nav-kampagne">{kampagne?.data.name ?? ''} · {abenteuer.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'}</span>
+              <strong>{abenteuer.data.name}</strong>
+            </>
+          ) : (
+            <span>{t('nav.keinAbenteuer')}</span>
+          )}
+        </button>
         <div>
           {SECTIONS.map((s) => (
             <button key={s} type="button" className="item" aria-current={s === section ? 'page' : undefined} onClick={() => setSection(s)}>
@@ -125,7 +166,7 @@ function Shell() {
         </div>
       </nav>
       <main className="main">
-        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
+        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'abenteuer' ? <AbenteuerView /> : section === 'begegnungen' ? <BegegnungenView /> : section === 'spieltisch' ? <SpieltischView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
       </main>
     </div>
   );

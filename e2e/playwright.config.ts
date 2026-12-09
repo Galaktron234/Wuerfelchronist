@@ -1,2 +1,2 @@
 import { defineConfig } from '@playwright/test';
-export default defineConfig({ testDir: '.', use: { channel: 'chrome', viewport: { width: 1440, height: 1000 } }, reporter: 'line' });
+export default defineConfig({ testDir: '.', workers: 1, fullyParallel: false, use: { channel: 'chrome', viewport: { width: 1440, height: 1000 } }, reporter: 'line' });

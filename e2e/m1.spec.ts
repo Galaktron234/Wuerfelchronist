@@ -10,6 +10,7 @@ test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({
   await page.getByLabel('Passwort').fill('geheim-1234');
   await page.getByRole('button', { name: 'Konto anlegen' }).click();
 
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Bibliothek' }).click();
   await expect(page.getByRole('heading', { name: 'Bibliothek' })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Suchen …' }).fill('goblin');
   await page.getByRole('button', { name: 'Goblin Warrior' }).click();

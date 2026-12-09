@@ -1,0 +1,744 @@
+import {
+  Abenteuer,
+  abenteuerRules,
+  checkAll,
+  DND_ABILITY_NAMES,
+  DND_SG,
+  DND_SKILLS,
+  Kampagne,
+  Nsc,
+  Quest,
+  Szene,
+  t as tRule,
+  type Beteiligter,
+  type Begegnung,
+  type dsa5,
+  type LibraryEntry,
+  type Probe,
+  type SystemId,
+} from '@slz/shared';
+import { useMemo, useState } from 'react';
+import { useApp } from '../lib/app-context';
+import { newId, removeDoc, saveData, updateData, useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { store } from '../lib/store';
+import { THEMES } from '../lib/themes';
+import { ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
+
+const L = {
+  de: {
+    titel: 'Abenteuer', uebersicht: 'Kampagnen und Abenteuer', leer: 'Noch keine Kampagne. Lege die erste an, danach ihr erstes Abenteuer.',
+    neueKampagne: 'Neue Kampagne', name: 'Name', system: 'Regelsystem', anlegen: 'Anlegen', neuesAbenteuer: 'Neues Abenteuer',
+    oeffnen: 'Öffnen', geoeffnet: 'Geöffnet', wechseln: 'Abenteuer wechseln', szenen: 'Szenen', nscs: 'NSCs', quests: 'Quests', pruefung: 'Prüfung',
+    einstellungen: 'Einstellungen', szeneAnlegen: '+ Szene anlegen', keineSzene: 'Noch keine Szene. Lege die erste an.', neueSzene: 'Neue Szene',
+    szeneTitel: 'Titel', ort: 'Ort', vorlesetext: 'Vorlesetext', wasPassiert: 'Was passiert', wennEsHaengt: 'Wenn es hängt', geheim: 'Geheim · nur SL',
+    proben: 'Proben', beteiligte: 'Beteiligte', ausgaenge: 'Weiter zu', belohnung: 'Belohnung', ende: 'Letzte Szene (braucht keinen Ausgang)',
+    gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …', loeschen: 'Löschen', wirklich: 'Wirklich?', hoch: 'Nach oben', runter: 'Nach unten',
+    nscWaehlen: 'NSC hinzufügen', gegnerWaehlen: 'Gegner aus der Bibliothek', ausgangWaehlen: 'Szene wählen …', keineAusgaenge: 'Noch kein Ausgang.',
+    talent: 'Talent', anwendung: 'Anwendung', mod: 'Mod.', modFehlt: 'Modifikator fehlt', probeHinzu: 'Probe hinzufügen', sg: 'SG', sgFehlt: 'SG fehlt',
+    fertigkeit: 'Fertigkeit', rettungswurf: 'Rettungswurf', attribut: 'Attribut', art: 'Art', hinzufuegen: 'Hinzufügen', entfernen: 'Entfernen',
+    nscAnlegen: '+ NSC anlegen', neuerNsc: 'Neuer NSC', rolle: 'Rolle', beschreibung: 'Beschreibung', werte: 'Werte aus der Bibliothek', keineWerte: 'Keine Werte verknüpft.',
+    questAnlegen: '+ Quest anlegen', neueQuest: 'Neue Quest', status: 'Status', ziele: 'Ziele', hinweise: 'Hinweise und Geheimnisse', heldenWissen: 'Helden wissen es',
+    zielHinzu: '+ Ziel', hinweisHinzu: '+ Hinweis', offen: 'offen', aktiv: 'aktiv', erledigt: 'erledigt', gescheitert: 'gescheitert',
+    pruefen: 'Prüfen', allesGut: 'Keine Hinweise. Das Abenteuer ist vollständig verknüpft.', hinweisAnzahl: '{n} Hinweise', entscheid: 'SL-Entscheid',
+    begruendung: 'Begründung', entscheiden: 'Als SL entscheiden', entschieden: 'Per SL-Entscheid erledigt', aufheben: 'Aufheben',
+    theme: 'Theme dieses Abenteuers', helden: 'Helden der Gruppe', keineHelden: 'Noch keine Helden importiert (Bereich Helden).', stufen: 'Stufen der Gruppe (z. B. 3, 3, 4, 5)',
+    abenteuerLoeschen: 'Abenteuer löschen', kampagne: 'Kampagne', kapitel: 'Kapitel', keinKapitel: 'ohne Kapitel', ausgangHinzu: 'Ausgang hinzufügen',
+  },
+  en: {
+    titel: 'Adventure', uebersicht: 'Campaigns and adventures', leer: 'No campaign yet. Create the first one, then its first adventure.',
+    neueKampagne: 'New campaign', name: 'Name', system: 'Rules system', anlegen: 'Create', neuesAbenteuer: 'New adventure',
+    oeffnen: 'Open', geoeffnet: 'Open now', wechseln: 'Switch adventure', szenen: 'Scenes', nscs: 'NPCs', quests: 'Quests', pruefung: 'Check',
+    einstellungen: 'Settings', szeneAnlegen: '+ Add scene', keineSzene: 'No scene yet. Create the first one.', neueSzene: 'New scene',
+    szeneTitel: 'Title', ort: 'Location', vorlesetext: 'Read-aloud text', wasPassiert: 'What happens', wennEsHaengt: 'If the players get stuck', geheim: 'Secret · GM only',
+    proben: 'Checks', beteiligte: 'Involved', ausgaenge: 'Leads to', belohnung: 'Reward', ende: 'Final scene (needs no exit)',
+    gespeichert: 'Saved automatically', speichert: 'Saving …', loeschen: 'Delete', wirklich: 'Really?', hoch: 'Move up', runter: 'Move down',
+    nscWaehlen: 'Add NPC', gegnerWaehlen: 'Enemy from the library', ausgangWaehlen: 'Choose scene …', keineAusgaenge: 'No exit yet.',
+    talent: 'Skill', anwendung: 'Application', mod: 'Mod.', modFehlt: 'Modifier missing', probeHinzu: 'Add check', sg: 'DC', sgFehlt: 'DC missing',
+    fertigkeit: 'Skill', rettungswurf: 'Saving throw', attribut: 'Ability', art: 'Type', hinzufuegen: 'Add', entfernen: 'Remove',
+    nscAnlegen: '+ Add NPC', neuerNsc: 'New NPC', rolle: 'Role', beschreibung: 'Description', werte: 'Stats from the library', keineWerte: 'No stats linked.',
+    questAnlegen: '+ Add quest', neueQuest: 'New quest', status: 'Status', ziele: 'Objectives', hinweise: 'Clues and secrets', heldenWissen: 'Heroes know it',
+    zielHinzu: '+ Objective', hinweisHinzu: '+ Clue', offen: 'open', aktiv: 'active', erledigt: 'done', gescheitert: 'failed',
+    pruefen: 'Check', allesGut: 'No issues. The adventure is fully linked.', hinweisAnzahl: '{n} issues', entscheid: 'GM ruling',
+    begruendung: 'Reason', entscheiden: 'Decide as GM', entschieden: 'Settled by GM ruling', aufheben: 'Undo',
+    theme: 'Theme of this adventure', helden: 'Heroes of the group', keineHelden: 'No heroes imported yet (Heroes area).', stufen: 'Party levels (e.g. 3, 3, 4, 5)',
+    abenteuerLoeschen: 'Delete adventure', kampagne: 'Campaign', kapitel: 'Chapter', keinKapitel: 'no chapter', ausgangHinzu: 'Add exit',
+  },
+};
+type Lx = (typeof L)['de'];
+
+export function AbenteuerView() {
+  const { abenteuerId } = useApp();
+  const abenteuer = useDoc<Abenteuer>(abenteuerId);
+  if (!abenteuerId || abenteuer === null) return <Uebersicht />;
+  if (abenteuer === undefined) return <div className="panel muted">…</div>;
+  return <AbenteuerArbeit abenteuer={abenteuer} />;
+}
+
+// ------------------------------------------------------------------ Übersicht
+
+function Uebersicht() {
+  const l = useT(L);
+  const { setAbenteuerId, abenteuerId } = useApp();
+  const kampagnen = useDocs<Kampagne>('kampagne');
+  const alleAbenteuer = useDocs<Abenteuer>('abenteuer');
+  const [name, setName] = useState('');
+  const [system, setSystem] = useState<SystemId>('dsa5');
+
+  const kampagneAnlegen = async () => {
+    if (!name.trim()) return;
+    await saveData('kampagne', newId('kampagne'), null, system, Kampagne.parse({ name: name.trim(), system }));
+    setName('');
+  };
+
+  return (
+    <>
+      <h1>{l.uebersicht}</h1>
+      <form className="panel row" onSubmit={(e) => { e.preventDefault(); void kampagneAnlegen(); }}>
+        <Field label={l.neueKampagne} value={name} onChange={setName} width={320} />
+        <label className="field">
+          {l.system}
+          <select value={system} onChange={(e) => setSystem(e.target.value as SystemId)}>
+            <option value="dsa5">DSA5</option>
+            <option value="dnd2024">D&amp;D 2024</option>
+          </select>
+        </label>
+        <button type="submit" className="primary" style={{ alignSelf: 'flex-end' }} disabled={!name.trim()}>{l.anlegen}</button>
+      </form>
+      {kampagnen.length === 0 && <p className="panel muted">{l.leer}</p>}
+      {kampagnen.map((k) => (
+        <KampagneKarte key={k.id} kampagne={k} abenteuer={alleAbenteuer.filter((a) => a.doc.parentId === k.id)} offen={abenteuerId} onOpen={setAbenteuerId} l={l} />
+      ))}
+    </>
+  );
+}
+
+function KampagneKarte({ kampagne, abenteuer, offen, onOpen, l }: {
+  kampagne: Doc<Kampagne>;
+  abenteuer: Doc<Abenteuer>[];
+  offen: string | null;
+  onOpen(id: string): void;
+  l: Lx;
+}) {
+  const { go } = useApp();
+  const [name, setName] = useState('');
+  const anlegen = async () => {
+    if (!name.trim()) return;
+    const id = newId('abenteuer');
+    const theme = kampagne.data.system === 'dsa5' ? 'aventurien' : 'finsterwald';
+    await saveData('abenteuer', id, kampagne.id, kampagne.data.system, Abenteuer.parse({ name: name.trim(), system: kampagne.data.system, themeId: theme }));
+    setName('');
+    onOpen(id);
+  };
+  return (
+    <section className="panel" aria-label={kampagne.data.name}>
+      <div className="row">
+        <h2 className="grow" style={{ margin: 0 }}>{kampagne.data.name}</h2>
+        <span className="chip" aria-hidden="true">{kampagne.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'}</span>
+        <ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(kampagne.id)} />
+      </div>
+      <ul className="abenteuer-liste">
+        {abenteuer.map((a) => (
+          <li key={a.id} className="row">
+            <strong className="grow">{a.data.name}</strong>
+            {offen === a.id ? (
+              <span className="muted">{l.geoeffnet}</span>
+            ) : (
+              <button type="button" onClick={() => { onOpen(a.id); go('abenteuer'); }}>{l.oeffnen}</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); void anlegen(); }}>
+        <Field label={l.neuesAbenteuer} value={name} onChange={setName} width={320} />
+        <button type="submit" style={{ alignSelf: 'flex-end' }} disabled={!name.trim()}>{l.anlegen}</button>
+      </form>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ Arbeitsbereich
+
+type Tab = 'szenen' | 'nscs' | 'quests' | 'pruefung' | 'einstellungen';
+
+function AbenteuerArbeit({ abenteuer }: { abenteuer: Doc<Abenteuer> }) {
+  const l = useT(L);
+  const { setAbenteuerId } = useApp();
+  const [tab, setTab] = useState<Tab>('szenen');
+  return (
+    <>
+      <div className="row">
+        <h1 className="grow" style={{ margin: 0 }}>{abenteuer.data.name}</h1>
+        <button type="button" onClick={() => setAbenteuerId(null)}>{l.wechseln}</button>
+      </div>
+      <div role="tablist" className="row" style={{ gap: 6 }}>
+        {(['szenen', 'nscs', 'quests', 'pruefung', 'einstellungen'] as Tab[]).map((x) => (
+          <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} aria-pressed={tab === x} onClick={() => setTab(x)}>{l[x]}</button>
+        ))}
+      </div>
+      {tab === 'szenen' && <SzenenTab abenteuer={abenteuer} l={l} />}
+      {tab === 'nscs' && <NscTab abenteuer={abenteuer} l={l} />}
+      {tab === 'quests' && <QuestTab abenteuer={abenteuer} l={l} />}
+      {tab === 'pruefung' && <PruefungTab abenteuer={abenteuer} l={l} />}
+      {tab === 'einstellungen' && <EinstellungenTab abenteuer={abenteuer} l={l} />}
+    </>
+  );
+}
+
+export function useSzenen(abenteuerId: string | null): Doc<Szene>[] {
+  const szenen = useDocs<Szene>('szene', abenteuerId);
+  return useMemo(() => [...szenen].sort((a, b) => a.data.nr - b.data.nr || a.data.titel.localeCompare(b.data.titel)), [szenen]);
+}
+
+function Liste<T>({ items, selected, onSelect, label, render, onAdd, addLabel }: {
+  items: Doc<T>[];
+  selected: string | null;
+  onSelect(id: string): void;
+  label: string;
+  render(d: Doc<T>, i: number): string;
+  onAdd(): void;
+  addLabel: string;
+}) {
+  return (
+    <nav className="panel seiten-liste" aria-label={label}>
+      <ul>
+        {items.map((d, i) => (
+          <li key={d.id}>
+            <button type="button" aria-current={d.id === selected ? 'true' : undefined} onClick={() => onSelect(d.id)}>{render(d, i)}</button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="add" onClick={onAdd}>{addLabel}</button>
+    </nav>
+  );
+}
+
+function SzenenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
+  const szenen = useSzenen(abenteuer.id);
+  const { aktuell, warten, waehle: setSel, neu } = useAuswahl(szenen);
+  const anlegen = async () => {
+    const id = newId('szene');
+    neu(id);
+    const nr = (szenen.at(-1)?.data.nr ?? 0) + 1;
+    await saveData('szene', id, abenteuer.id, abenteuer.data.system, Szene.parse({ titel: l.neueSzene, nr }));
+    // Vorherige letzte Szene führt automatisch hierher, wenn sie noch keinen Ausgang hat.
+    const vorher = szenen.at(-1);
+    if (vorher && vorher.data.ausgaenge.length === 0 && !vorher.data.ende) {
+      await updateData<Szene>(vorher.id, (d) => (d.ausgaenge.length === 0 && !d.ende ? { ...d, ausgaenge: [id] } : d));
+    }
+  };
+  const verschieben = async (id: string, dir: -1 | 1) => {
+    const i = szenen.findIndex((s) => s.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= szenen.length) return;
+    const a = szenen[i]!;
+    const b = szenen[j]!;
+    await updateData<Szene>(a.id, (d) => ({ ...d, nr: b.data.nr }));
+    await updateData<Szene>(b.id, (d) => ({ ...d, nr: a.data.nr === b.data.nr ? a.data.nr + dir : a.data.nr }));
+  };
+  return (
+    <div className="arbeit">
+      <Liste items={szenen} selected={aktuell?.id ?? null} onSelect={setSel} label={l.szenen} render={(s, i) => `${i + 1} · ${s.data.titel}`} onAdd={() => void anlegen()} addLabel={l.szeneAnlegen} />
+      {warten ? (
+        <div className="panel muted grow">…</div>
+      ) : aktuell ? (
+        <SzeneEditor key={aktuell.id} szene={aktuell} abenteuer={abenteuer} szenen={szenen} l={l} onMove={(d) => void verschieben(aktuell.id, d)} />
+      ) : (
+        <p className="panel muted grow">{l.keineSzene}</p>
+      )}
+    </div>
+  );
+}
+
+function SzeneEditor({ szene, abenteuer, szenen, l, onMove }: {
+  szene: Doc<Szene>;
+  abenteuer: Doc<Abenteuer>;
+  szenen: Doc<Szene>[];
+  l: Lx;
+  onMove(dir: -1 | 1): void;
+}) {
+  const [d, change, dirty] = useAutosave(szene);
+  const nscs = useDocs<Nsc>('nsc', abenteuer.id);
+  if (!d) return null;
+  const set = <K extends keyof Szene>(k: K, v: Szene[K]) => change((x) => ({ ...x, [k]: v }));
+  const nr = szenen.findIndex((s) => s.id === szene.id) + 1;
+  const kapitel = abenteuer.data.kapitel;
+  const andere = szenen.filter((s) => s.id !== szene.id && !d.ausgaenge.includes(s.id));
+  const beteiligtHinzu = (b: Beteiligter) => {
+    if (d.beteiligte.some((x) => x.ref === b.ref)) return;
+    set('beteiligte', [...d.beteiligte, b]);
+  };
+
+  return (
+    <div className="editor">
+      <article className="panel editor-main">
+        <div className="row">
+          <span className="label grow">Szene {nr}{d.ort ? ` · ${l.ort}: ${d.ort}` : ''}</span>
+          <span className="muted" aria-live="polite" style={{ fontSize: 13 }}>{dirty ? l.speichert : l.gespeichert}</span>
+        </div>
+        <div className="row">
+          <Field label={l.szeneTitel} value={d.titel} onChange={(v) => set('titel', v)} width="min(100%, 420px)" />
+          <Field label={l.ort} value={d.ort} onChange={(v) => set('ort', v)} width={240} />
+          {kapitel.length > 0 && (
+            <label className="field">
+              {l.kapitel}
+              <select value={d.kapitelId ?? ''} onChange={(e) => set('kapitelId', e.target.value || null)}>
+                <option value="">{l.keinKapitel}</option>
+                {kapitel.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        <TextBlock label={l.vorlesetext} tone="vorlesen" value={d.vorlesetext} onChange={(v) => set('vorlesetext', v)} />
+        <TextBlock label={l.wasPassiert} value={d.wasPassiert} onChange={(v) => set('wasPassiert', v)} placeholder="@NSC-Name verlinkt einen NSC" />
+        <ProbenEditor system={abenteuer.data.system} proben={d.proben} onChange={(p) => set('proben', p)} l={l} />
+        <TextBlock label={l.wennEsHaengt} value={d.wennEsHaengt} onChange={(v) => set('wennEsHaengt', v)} />
+        <TextBlock label={l.geheim} tone="geheim" value={d.geheim} onChange={(v) => set('geheim', v)} />
+        <div className="row">
+          <button type="button" onClick={() => onMove(-1)} disabled={nr <= 1}>{l.hoch}</button>
+          <button type="button" onClick={() => onMove(1)} disabled={nr >= szenen.length}>{l.runter}</button>
+          <span className="grow" />
+          <ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(szene.id)} />
+        </div>
+      </article>
+
+      <aside className="editor-side">
+        <section className="panel">
+          <Section title={l.beteiligte}>
+            <ul className="tag-liste">
+              {d.beteiligte.map((b) => (
+                <li key={b.ref}>
+                  <span>{b.name}{b.art === 'bibliothek' ? ' ⚔' : ''}</span>
+                  <button type="button" aria-label={`${b.name} ${l.entfernen}`} onClick={() => set('beteiligte', d.beteiligte.filter((x) => x.ref !== b.ref))}>✕</button>
+                </li>
+              ))}
+            </ul>
+            {nscs.length > 0 && (
+              <label className="field">
+                {l.nscWaehlen}
+                <select value="" onChange={(e) => {
+                  const n = nscs.find((x) => x.id === e.target.value);
+                  if (n) beteiligtHinzu({ art: 'nsc', ref: n.id, name: n.data.name, notiz: '' });
+                }}>
+                  <option value="">…</option>
+                  {nscs.filter((n) => !d.beteiligte.some((b) => b.ref === n.id)).map((n) => <option key={n.id} value={n.id}>{n.data.name}</option>)}
+                </select>
+              </label>
+            )}
+            <LibraryPicker system={abenteuer.data.system} kinds={['kreatur', 'nsc']} label={l.gegnerWaehlen} onPick={(e) => beteiligtHinzu({ art: 'bibliothek', ref: e.id, name: e.name, notiz: '' })} />
+          </Section>
+        </section>
+        <section className="panel">
+          <Section title={l.ausgaenge}>
+            {d.ausgaenge.length === 0 && <p className="muted" style={{ margin: 0 }}>{l.keineAusgaenge}</p>}
+            <ul className="tag-liste">
+              {d.ausgaenge.map((a) => {
+                const z = szenen.find((s) => s.id === a);
+                return (
+                  <li key={a}>
+                    <span>{z ? `${szenen.indexOf(z) + 1} · ${z.data.titel}` : '?'}</span>
+                    <button type="button" aria-label={l.entfernen} onClick={() => set('ausgaenge', d.ausgaenge.filter((x) => x !== a))}>✕</button>
+                  </li>
+                );
+              })}
+            </ul>
+            {andere.length > 0 && (
+              <label className="field">
+                {l.ausgangHinzu}
+                <select value="" onChange={(e) => e.target.value && set('ausgaenge', [...d.ausgaenge, e.target.value])}>
+                  <option value="">{l.ausgangWaehlen}</option>
+                  {andere.map((s) => <option key={s.id} value={s.id}>{szenen.indexOf(s) + 1} · {s.data.titel}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="row" style={{ gap: 8, flexWrap: 'nowrap', marginTop: 8 }}>
+              <input type="checkbox" checked={d.ende} onChange={(e) => set('ende', e.target.checked)} style={{ minHeight: 0 }} />
+              {l.ende}
+            </label>
+          </Section>
+        </section>
+        <section className="panel">
+          <TextBlock label={l.belohnung} value={d.belohnung} onChange={(v) => set('belohnung', v)} rows={2} />
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Proben
+
+function ProbenEditor({ system, proben, onChange, l }: { system: SystemId; proben: Probe[]; onChange(p: Probe[]): void; l: Lx }) {
+  const { locale } = useApp();
+  const [kandidat, setKandidat] = useState<LibraryEntry | null>(null);
+  const [anwendung, setAnwendung] = useState('');
+  const [mod, setMod] = useState('');
+  const [dndArt, setDndArt] = useState<'fertigkeit' | 'rettungswurf' | 'attribut'>('fertigkeit');
+  const [dndKey, setDndKey] = useState(DND_SKILLS[0]!.key);
+  const [sg, setSg] = useState('');
+
+  const zahl = (s: string): number | null => (s.trim() === '' || Number.isNaN(Number(s)) ? null : Math.trunc(Number(s)));
+  const update = (id: string, change: Partial<Probe>) => onChange(proben.map((p) => (p.id === id ? ({ ...p, ...change } as Probe) : p)));
+
+  const hinzu = () => {
+    if (system === 'dsa5') {
+      if (!kandidat) return;
+      const werte = (kandidat.data as { werte?: { probe?: string[] } }).werte;
+      onChange([
+        ...proben,
+        {
+          id: crypto.randomUUID(), system: 'dsa5', talentId: kandidat.id, name: kandidat.name,
+          probe: (werte?.probe ?? ['?', '?', '?']).slice(0, 3), anwendung: anwendung || undefined, mod: zahl(mod), url: kandidat.source?.url,
+        },
+      ]);
+      setKandidat(null);
+      setAnwendung('');
+      setMod('');
+    } else {
+      const skill = DND_SKILLS.find((s) => s.key === dndKey);
+      const ability = dndArt === 'fertigkeit' ? skill!.ability : dndKey;
+      const name = dndArt === 'fertigkeit' ? skill![locale] : `${DND_ABILITY_NAMES[dndKey]![locale]}${dndArt === 'rettungswurf' ? (locale === 'de' ? '-Rettungswurf' : ' saving throw') : ''}`;
+      onChange([...proben, { id: crypto.randomUUID(), system: 'dnd2024', art: dndArt, key: dndKey, name, attribut: ability, sg: zahl(sg), url: 'https://www.dndbeyond.com/srd' }]);
+      setSg('');
+    }
+  };
+
+  const anwendungen = (kandidat?.data as { text?: { de?: { applications?: { id: number; name: string }[] } } } | undefined)?.text?.de?.applications ?? [];
+
+  return (
+    <div className="field block">
+      <span className="label">{l.proben}</span>
+      <ul className="proben-liste">
+        {proben.map((p) => (
+          <li key={p.id} className={(p.system === 'dsa5' ? p.mod : p.sg) === null ? 'fehlt' : undefined}>
+            <span className="grow">
+              <strong>{p.name}</strong>
+              {p.system === 'dsa5' ? ` · ${p.probe.join('/')}${p.anwendung ? ` · ${p.anwendung}` : ''}` : ` · ${DND_ABILITY_NAMES[p.attribut]?.kurz ?? p.attribut}`}
+              {p.url && <> · <a href={p.url} target="_blank" rel="noreferrer">Regel</a></>}
+            </span>
+            {p.system === 'dsa5' ? (
+              <label className="inline-field">
+                {l.mod}
+                <input type="number" value={p.mod ?? ''} placeholder="?" onChange={(e) => update(p.id, { mod: zahl(e.target.value) })} aria-label={`${p.name} ${l.mod}`} />
+              </label>
+            ) : (
+              <label className="inline-field">
+                {l.sg}
+                <input type="number" value={p.sg ?? ''} placeholder="?" onChange={(e) => update(p.id, { sg: zahl(e.target.value) })} aria-label={`${p.name} ${l.sg}`} />
+              </label>
+            )}
+            <button type="button" aria-label={`${p.name} ${l.entfernen}`} onClick={() => onChange(proben.filter((x) => x.id !== p.id))}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <div className="row probe-neu">
+        {system === 'dsa5' ? (
+          <>
+            {kandidat ? (
+              <span className="chip" aria-pressed="true">{kandidat.name} · {((kandidat.data as { werte?: { probe?: string[] } }).werte?.probe ?? []).join('/')}</span>
+            ) : (
+              <div style={{ flex: '1 1 240px' }}>
+                <LibraryPicker system="dsa5" kinds={['talent']} label={l.talent} onPick={setKandidat} />
+              </div>
+            )}
+            {kandidat && anwendungen.length > 0 && (
+              <label className="field">
+                {l.anwendung}
+                <select value={anwendung} onChange={(e) => setAnwendung(e.target.value)}>
+                  <option value="">–</option>
+                  {anwendungen.map((a) => <option key={a.id} value={a.name}>{a.name}</option>)}
+                </select>
+              </label>
+            )}
+            {kandidat && <Field label={l.mod} type="number" value={mod} onChange={setMod} width={90} />}
+            {kandidat && <button type="button" className="primary" style={{ alignSelf: 'flex-end' }} onClick={hinzu}>{l.probeHinzu}</button>}
+            {kandidat && <button type="button" style={{ alignSelf: 'flex-end' }} onClick={() => setKandidat(null)}>✕</button>}
+          </>
+        ) : (
+          <>
+            <label className="field">
+              {l.art}
+              <select value={dndArt} onChange={(e) => { const a = e.target.value as typeof dndArt; setDndArt(a); setDndKey(a === 'fertigkeit' ? DND_SKILLS[0]!.key : 'str'); }}>
+                <option value="fertigkeit">{l.fertigkeit}</option>
+                <option value="rettungswurf">{l.rettungswurf}</option>
+                <option value="attribut">{l.attribut}</option>
+              </select>
+            </label>
+            <label className="field">
+              {dndArt === 'fertigkeit' ? l.fertigkeit : l.attribut}
+              <select value={dndKey} onChange={(e) => setDndKey(e.target.value)}>
+                {dndArt === 'fertigkeit'
+                  ? DND_SKILLS.map((s) => <option key={s.key} value={s.key}>{s[locale]} ({DND_ABILITY_NAMES[s.ability]!.kurz})</option>)
+                  : Object.entries(DND_ABILITY_NAMES).map(([k, v]) => <option key={k} value={k}>{v[locale]}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              {l.sg}
+              <input type="number" list="dnd-sg" value={sg} onChange={(e) => setSg(e.target.value)} style={{ width: 90 }} />
+              <datalist id="dnd-sg">{DND_SG.map((x) => <option key={x.sg} value={x.sg}>{x[locale]}</option>)}</datalist>
+            </label>
+            <button type="button" className="primary" style={{ alignSelf: 'flex-end' }} onClick={hinzu}>{l.probeHinzu}</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ NSCs
+
+function NscTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
+  const nscs = useDocs<Nsc>('nsc', abenteuer.id);
+  const sorted = useMemo(() => [...nscs].sort((a, b) => a.data.name.localeCompare(b.data.name)), [nscs]);
+  const { aktuell, warten, waehle: setSel, neu } = useAuswahl(sorted);
+  const anlegen = async () => {
+    const id = newId('nsc');
+    neu(id);
+    await saveData('nsc', id, abenteuer.id, abenteuer.data.system, Nsc.parse({ name: l.neuerNsc }));
+  };
+  return (
+    <div className="arbeit">
+      <Liste items={sorted} selected={aktuell?.id ?? null} onSelect={setSel} label={l.nscs} render={(n) => n.data.name} onAdd={() => void anlegen()} addLabel={l.nscAnlegen} />
+      {!warten && aktuell && <NscEditor key={aktuell.id} nsc={aktuell} system={abenteuer.data.system} l={l} />}
+    </div>
+  );
+}
+
+function NscEditor({ nsc, system, l }: { nsc: Doc<Nsc>; system: SystemId; l: Lx }) {
+  const [d, change, dirty] = useAutosave(nsc);
+  const werte = useLive(async () => (d?.libraryId ? ((await store.library.get(d.libraryId))?.entry ?? null) : null), [d?.libraryId], null as LibraryEntry | null);
+  if (!d) return null;
+  const set = <K extends keyof Nsc>(k: K, v: Nsc[K]) => change((x) => ({ ...x, [k]: v }));
+  return (
+    <article className="panel editor-main" style={{ flex: '1 1 560px' }}>
+      <div className="row">
+        <Field label={l.name} value={d.name} onChange={(v) => set('name', v)} width={320} />
+        <Field label={l.rolle} value={d.rolle} onChange={(v) => set('rolle', v)} width={280} />
+        <span className="muted grow" style={{ textAlign: 'right', fontSize: 13 }}>{dirty ? l.speichert : l.gespeichert}</span>
+      </div>
+      <TextBlock label={l.beschreibung} value={d.beschreibung} onChange={(v) => set('beschreibung', v)} />
+      <TextBlock label={l.geheim} tone="geheim" value={d.geheim} onChange={(v) => set('geheim', v)} />
+      <Section title={l.werte}>
+        {werte ? (
+          <p className="row" style={{ margin: 0 }}>
+            <strong className="grow">{werte.name}</strong>
+            <button type="button" onClick={() => set('libraryId', null)}>{l.entfernen}</button>
+          </p>
+        ) : (
+          <>
+            <p className="muted" style={{ marginTop: 0 }}>{l.keineWerte}</p>
+            <LibraryPicker system={system} kinds={['kreatur', 'nsc']} label={l.werte} onPick={(e) => set('libraryId', e.id)} />
+          </>
+        )}
+      </Section>
+      <div className="row"><span className="grow" /><ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(nsc.id)} /></div>
+    </article>
+  );
+}
+
+// ------------------------------------------------------------------ Quests
+
+function QuestTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
+  const quests = useDocs<Quest>('quest', abenteuer.id);
+  const { aktuell, warten, waehle: setSel, neu } = useAuswahl(quests);
+  const anlegen = async () => {
+    const id = newId('quest');
+    neu(id);
+    await saveData('quest', id, abenteuer.id, abenteuer.data.system, Quest.parse({ titel: l.neueQuest }));
+  };
+  return (
+    <div className="arbeit">
+      <Liste items={quests} selected={aktuell?.id ?? null} onSelect={setSel} label={l.quests} render={(q) => `${q.data.titel} (${l[q.data.status]})`} onAdd={() => void anlegen()} addLabel={l.questAnlegen} />
+      {!warten && aktuell && <QuestEditor key={aktuell.id} quest={aktuell} l={l} />}
+    </div>
+  );
+}
+
+function QuestEditor({ quest, l }: { quest: Doc<Quest>; l: Lx }) {
+  const [d, change, dirty] = useAutosave(quest);
+  if (!d) return null;
+  const set = <K extends keyof Quest>(k: K, v: Quest[K]) => change((x) => ({ ...x, [k]: v }));
+  return (
+    <article className="panel editor-main" style={{ flex: '1 1 560px' }}>
+      <div className="row">
+        <Field label={l.szeneTitel} value={d.titel} onChange={(v) => set('titel', v)} width={360} />
+        <label className="field">
+          {l.status}
+          <select value={d.status} onChange={(e) => set('status', e.target.value as Quest['status'])}>
+            {(['offen', 'aktiv', 'erledigt', 'gescheitert'] as const).map((s) => <option key={s} value={s}>{l[s]}</option>)}
+          </select>
+        </label>
+        <span className="muted grow" style={{ textAlign: 'right', fontSize: 13 }}>{dirty ? l.speichert : l.gespeichert}</span>
+      </div>
+      <Section title={l.ziele} actions={<button type="button" onClick={() => set('ziele', [...d.ziele, { id: crypto.randomUUID(), text: '', erledigt: false }])}>{l.zielHinzu}</button>}>
+        <ul className="check-liste">
+          {d.ziele.map((z, i) => (
+            <li key={z.id}>
+              <input type="checkbox" checked={z.erledigt} aria-label={`${l.erledigt}: ${z.text}`} onChange={(e) => set('ziele', d.ziele.map((x) => (x.id === z.id ? { ...x, erledigt: e.target.checked } : x)))} />
+              <input className="grow" value={z.text} aria-label={`${l.ziele} ${i + 1}`} onChange={(e) => set('ziele', d.ziele.map((x) => (x.id === z.id ? { ...x, text: e.target.value } : x)))} />
+              <button type="button" aria-label={l.entfernen} onClick={() => set('ziele', d.ziele.filter((x) => x.id !== z.id))}>✕</button>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title={l.hinweise} actions={<button type="button" onClick={() => set('hinweise', [...d.hinweise, { id: crypto.randomUUID(), text: '', bekannt: false }])}>{l.hinweisHinzu}</button>}>
+        <ul className="check-liste">
+          {d.hinweise.map((h, i) => (
+            <li key={h.id}>
+              <input className="grow" value={h.text} aria-label={`${l.hinweise} ${i + 1}`} onChange={(e) => set('hinweise', d.hinweise.map((x) => (x.id === h.id ? { ...x, text: e.target.value } : x)))} />
+              <label className="row" style={{ gap: 6, fontSize: 13 }}>
+                <input type="checkbox" checked={h.bekannt} onChange={(e) => set('hinweise', d.hinweise.map((x) => (x.id === h.id ? { ...x, bekannt: e.target.checked } : x)))} />
+                {l.heldenWissen}
+              </label>
+              <button type="button" aria-label={l.entfernen} onClick={() => set('hinweise', d.hinweise.filter((x) => x.id !== h.id))}>✕</button>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <TextBlock label={l.belohnung} value={d.belohnung} onChange={(v) => set('belohnung', v)} rows={2} />
+      <div className="row"><span className="grow" /><ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(quest.id)} /></div>
+    </article>
+  );
+}
+
+// ------------------------------------------------------------------ Prüfung
+
+function PruefungTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
+  const { locale, user } = useApp();
+  const szenen = useDocs<Szene>('szene', abenteuer.id);
+  const nscs = useDocs<Nsc>('nsc', abenteuer.id);
+  const quests = useDocs<Quest>('quest', abenteuer.id);
+  const begegnungen = useDocs<Begegnung>('begegnung', abenteuer.id);
+  const refs = useMemo(() => {
+    const s = new Set<string>();
+    szenen.forEach((x) => x.data.beteiligte.forEach((b) => b.art === 'bibliothek' && s.add(b.ref)));
+    begegnungen.forEach((b) => b.data.gegner.forEach((g) => s.add(g.libraryId)));
+    return [...s];
+  }, [szenen, begegnungen]);
+  const bibliothek = useLive(
+    async () => {
+      const m = new Map<string, { name: string; hatQuelle: boolean }>();
+      for (const e of await store.library.bulkGet(refs)) if (e) m.set(e.id, { name: e.name, hatQuelle: !!e.entry.source?.title });
+      return m;
+    },
+    [refs.join(',')],
+    new Map<string, { name: string; hatQuelle: boolean }>(),
+  );
+  const [grund, setGrund] = useState<Record<string, string>>({});
+
+  const ergebnis = checkAll(
+    { abenteuer: abenteuer.data, szenen, nscs, quests, begegnungen },
+    abenteuer.id,
+    abenteuerRules,
+    { data: { bibliothek } },
+    abenteuer.data.entscheide,
+  );
+  const key = (i: { ruleId: string; path?: string }) => `${i.ruleId}|${i.path ?? ''}`;
+  const entscheiden = (i: { ruleId: string; path?: string }) => {
+    const reason = (grund[key(i)] ?? '').trim();
+    if (!reason) return;
+    void updateData<Abenteuer>(abenteuer.id, (a) => ({
+      ...a,
+      entscheide: [...a.entscheide, { ruleId: i.ruleId, targetId: abenteuer.id, path: i.path, reason, author: user.displayName, decidedAt: new Date().toISOString() }],
+    }));
+  };
+  const aufheben = (i: { ruleId: string; path?: string }) =>
+    void updateData<Abenteuer>(abenteuer.id, (a) => ({ ...a, entscheide: a.entscheide.filter((e) => !(e.ruleId === i.ruleId && e.path === i.path)) }));
+
+  return (
+    <section className="panel" aria-label={l.pruefung} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {ergebnis.open.length === 0 ? <p className="ok" style={{ margin: 0 }}>{l.allesGut}</p> : <strong>{fmt(l.hinweisAnzahl, { n: ergebnis.open.length })}</strong>}
+      <ul className="pruef-liste">
+        {ergebnis.issues.map((i) => (
+          <li key={key(i)} className={i.ruling ? 'ruled-item' : i.severity}>
+            <span className="grow">{tRule(locale, i.messageKey, i.params)}</span>
+            {i.ruling ? (
+              <span className="row" style={{ gap: 8 }}>
+                <span className="muted">{l.entschieden}: {i.ruling.reason}</span>
+                <button type="button" onClick={() => aufheben(i)}>{l.aufheben}</button>
+              </span>
+            ) : (
+              <span className="row" style={{ gap: 8 }}>
+                <input placeholder={l.begruendung} aria-label={`${l.begruendung}: ${tRule(locale, i.messageKey, i.params)}`} value={grund[key(i)] ?? ''} onChange={(e) => setGrund({ ...grund, [key(i)]: e.target.value })} />
+                <button type="button" disabled={!(grund[key(i)] ?? '').trim()} onClick={() => entscheiden(i)}>{l.entscheiden}</button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ Einstellungen
+
+function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
+  const { locale } = useApp();
+  const [d, change, dirty] = useAutosave(abenteuer, 400);
+  const helden = useDocs<{ held: dsa5.Dsa5Held }>('held');
+  const [stufenText, setStufenText] = useState(() => abenteuer.data.gruppenstufen.join(', '));
+  const [kapitelName, setKapitelName] = useState('');
+  if (!d) return null;
+  const set = <K extends keyof Abenteuer>(k: K, v: Abenteuer[K]) => change((x) => ({ ...x, [k]: v }));
+  const passende = helden.filter((h) => (h.doc.system ?? 'dsa5') === d.system);
+  return (
+    <section className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="row">
+        <Field label={l.name} value={d.name} onChange={(v) => v.trim() && set('name', v)} width={360} />
+        <span className="muted grow" style={{ textAlign: 'right', fontSize: 13 }}>{dirty ? l.speichert : l.gespeichert}</span>
+      </div>
+      <TextBlock label={l.beschreibung} value={d.beschreibung} onChange={(v) => set('beschreibung', v)} rows={2} />
+      <fieldset className="theme-wahl">
+        <legend className="label">{l.theme}</legend>
+        <div className="row">
+          {THEMES.map((th) => (
+            <label key={th.id} className="theme-mini" style={{ background: th.bg, color: th.ink, borderColor: th.line }}>
+              <input type="radio" name="abenteuer-theme" checked={d.themeId === th.id} onChange={() => set('themeId', th.id)} />
+              <span style={{ background: th.accent }} aria-hidden="true" />
+              {th.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Section title={l.kapitel}>
+        <ul className="tag-liste">
+          {d.kapitel.map((k) => (
+            <li key={k.id}>
+              <span>{k.name}</span>
+              <button type="button" aria-label={l.entfernen} onClick={() => set('kapitel', d.kapitel.filter((x) => x.id !== k.id))}>✕</button>
+            </li>
+          ))}
+        </ul>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); if (kapitelName.trim()) { set('kapitel', [...d.kapitel, { id: crypto.randomUUID(), name: kapitelName.trim() }]); setKapitelName(''); } }}>
+          <input aria-label={l.kapitel} value={kapitelName} onChange={(e) => setKapitelName(e.target.value)} placeholder={l.kapitel} />
+          <button type="submit" disabled={!kapitelName.trim()}>{l.hinzufuegen}</button>
+        </form>
+      </Section>
+      <Section title={l.helden}>
+        {passende.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>{l.keineHelden}</p>
+        ) : (
+          <div className="row">
+            {passende.map((h) => (
+              <label key={h.id} className="row" style={{ gap: 6 }}>
+                <input type="checkbox" checked={d.heldIds.includes(h.id)} onChange={(e) => set('heldIds', e.target.checked ? [...d.heldIds, h.id] : d.heldIds.filter((x) => x !== h.id))} />
+                {h.data.held.name}
+              </label>
+            ))}
+          </div>
+        )}
+        {d.system === 'dnd2024' && (
+          <Field
+            label={l.stufen}
+            value={stufenText}
+            onChange={(v) => {
+              setStufenText(v);
+              const stufen = v.split(/[,\s]+/).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 20);
+              set('gruppenstufen', stufen);
+            }}
+            width={320}
+          />
+        )}
+      </Section>
+      <div className="row"><span className="grow" /><ConfirmButton label={l.abenteuerLoeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(abenteuer.id)} /></div>
+    </section>
+  );
+}

@@ -68,10 +68,15 @@ export async function syncDocuments(store: LocalStore, fetcher: Fetcher = fetch)
   if (!res.ok) throw new Error(`Abgleich fehlgeschlagen: HTTP ${res.status}`);
   const body = (await res.json()) as SyncResponse;
 
+  // Stand, der hochgeladen wurde. Wurde ein Dokument während des Abgleichs lokal
+  // weiter geändert, bleibt die neuere lokale Fassung erhalten und geht beim nächsten Mal hoch.
+  const gesendet = new Map(dirty.map((d) => [d.id, d.changedAt]));
+  const seitdemGeaendert = (d: LocalDoc | undefined) => !!d && d.dirty === 1 && gesendet.has(d.id) && d.changedAt !== gesendet.get(d.id);
+
   await store.transaction('rw', store.docs, store.conflicts, store.meta, async () => {
     for (const a of body.accepted) {
       const d = await store.docs.get(a.id);
-      if (d) await store.docs.put({ ...d, version: a.version, dirty: 0 });
+      if (d) await store.docs.put({ ...d, version: a.version, dirty: seitdemGeaendert(d) ? 1 : 0 });
     }
     for (const c of body.conflicts) {
       const local = await store.docs.get(c.id);
@@ -83,6 +88,7 @@ export async function syncDocuments(store: LocalStore, fetcher: Fetcher = fetch)
     for (const s of body.pull) {
       const local = await store.docs.get(s.id);
       const accepted = body.accepted.some((a) => a.id === s.id);
+      if (accepted && seitdemGeaendert(local)) continue;
       if (local?.dirty === 1 && !accepted) {
         // Lokal geändert und auf dem Server auch: nicht überschreiben, als Konflikt vormerken.
         if (s.version > local.version) await store.conflicts.put({ id: s.id, local, server: fromServer(s), reason: 'version' });

@@ -76,15 +76,27 @@ export class LocalStore extends Dexie {
 
   /** Lokale Änderung speichern. Wirkt sofort, auch offline. */
   async saveDoc(doc: Omit<LocalDoc, 'dirty' | 'changedAt' | 'version'> & { version?: number }): Promise<LocalDoc> {
-    const existing = await this.docs.get(doc.id);
-    const next: LocalDoc = {
-      ...doc,
-      version: existing?.version ?? doc.version ?? 0,
-      dirty: 1,
-      changedAt: new Date().toISOString(),
-    };
-    await this.docs.put(next);
-    return next;
+    // In einer Transaktion, damit ein gleichzeitiger Abgleich die Version nicht zwischen Lesen und Schreiben ändert.
+    return this.transaction('rw', this.docs, async () => {
+      const existing = await this.docs.get(doc.id);
+      const next: LocalDoc = {
+        ...doc,
+        version: existing?.version ?? doc.version ?? 0,
+        dirty: 1,
+        changedAt: new Date().toISOString(),
+      };
+      await this.docs.put(next);
+      return next;
+    });
+  }
+
+  /** Lesen, ändern, schreiben als eine Transaktion: gleichzeitige Änderungen am selben Dokument gehen nicht verloren. */
+  async updateDoc(id: string, change: (data: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
+    await this.transaction('rw', this.docs, async () => {
+      const d = await this.docs.get(id);
+      if (!d || d.deleted) return;
+      await this.saveDoc({ ...d, data: change(d.data) });
+    });
   }
 
   pendingCount(): Promise<number> {

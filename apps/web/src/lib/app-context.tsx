@@ -12,7 +12,15 @@ export interface AppState {
   online: boolean;
   pending: number;
   logout(): void;
+  /** Gewähltes Abenteuer (Dokument-ID) oder null. */
+  abenteuerId: string | null;
+  setAbenteuerId(id: string | null): void;
+  section: Section;
+  go(section: Section): void;
 }
+
+export const SECTIONS = ['spieltisch', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'logbuch', 'vorbereitung', 'einstellungen'] as const;
+export type Section = (typeof SECTIONS)[number];
 
 export const AppContext = createContext<AppState | null>(null);
 

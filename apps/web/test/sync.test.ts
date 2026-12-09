@@ -68,6 +68,28 @@ describe('Offline-Abgleich', () => {
     expect(await laptop.conflicts.count()).toBe(0);
   });
 
+  it('Änderung während des Abgleichs geht nicht verloren', async () => {
+    const s = newStore();
+    await s.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: null, data: { titel: 'Neue Szene' }, deleted: false });
+    // Server antwortet erst, nachdem lokal schon weitergetippt wurde.
+    const langsam: Fetcher = async (url, init) => {
+      await new Promise((r) => setTimeout(r, 5));
+      const d = (await s.docs.get('sz1'))!;
+      await s.saveDoc({ ...d, data: { titel: 'Das Lager' } });
+      return server.fetcher(url, init);
+    };
+    await syncDocuments(s, langsam);
+    const lokal = await s.docs.get('sz1');
+    expect(lokal?.data).toEqual({ titel: 'Das Lager' });
+    expect(lokal?.dirty).toBe(1);
+    expect(lokal?.version).toBe(1);
+    // Nächster Abgleich lädt die neuere Fassung ohne Konflikt hoch.
+    const r = await syncDocuments(s, server.fetcher);
+    expect(r).toMatchObject({ accepted: 1, conflicts: 0 });
+    expect(server.docs.get('sz1').data).toEqual({ titel: 'Das Lager' });
+    expect(await s.pendingCount()).toBe(0);
+  });
+
   it('Serveränderungen kommen auf andere Geräte', async () => {
     const a = newStore();
     const b = newStore();
