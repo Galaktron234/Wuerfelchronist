@@ -16,6 +16,7 @@ const app = buildApp({
   db,
   webRoot: process.env.SLZ_WEB_ROOT ?? resolve(import.meta.dirname, '../../web/dist'),
   secureCookies: process.env.NODE_ENV === 'production',
+  modelleDir: resolve(dataDir, 'modelle'),
 });
 await app.listen({ port, host });
 console.log(`SL-Zentrale läuft auf http://${host}:${port}`);

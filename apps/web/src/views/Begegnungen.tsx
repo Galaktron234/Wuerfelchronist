@@ -5,11 +5,12 @@ import { newId, removeDoc, saveData, useAuswahl, useAutosave, useDoc, useDocs, u
 import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungStarten, useAktiveSitzung } from '../lib/kampf';
 import { store } from '../lib/store';
 import { useSzenen } from './Abenteuer';
+import { GegnerKartenDruck } from './Druck';
 import { ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
 
 const L = {
   de: {
-    titel: 'Begegnungen', keinAbenteuer: 'Wähle zuerst ein Abenteuer (Bereich Abenteuer).', anlegen: '+ Begegnung anlegen', neue: 'Neue Begegnung',
+    titel: 'Begegnungen', karten: 'Gegnerkarten drucken …', keinAbenteuer: 'Wähle zuerst ein Abenteuer (Bereich Abenteuer).', anlegen: '+ Begegnung anlegen', neue: 'Neue Begegnung',
     leer: 'Noch keine Begegnung. Lege eine an und stelle Gegner aus der Bibliothek zusammen.', name: 'Name', szene: 'Szene', keineSzene: 'ohne Szene',
     gegner: 'Gegner', gegnerHinzu: 'Gegner aus der Bibliothek', anzahl: 'Anzahl', taktik: 'Taktik und Notizen', loeschen: 'Löschen', wirklich: 'Wirklich?',
     bewertung: 'Einschätzung', starten: 'Kampf am Spieltisch starten', gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …',
@@ -21,7 +22,7 @@ const L = {
     entfernen: 'Entfernen', quelle: 'Quelle',
   },
   en: {
-    titel: 'Encounters', keinAbenteuer: 'Choose an adventure first (Adventure area).', anlegen: '+ Add encounter', neue: 'New encounter',
+    titel: 'Encounters', karten: 'Print enemy cards …', keinAbenteuer: 'Choose an adventure first (Adventure area).', anlegen: '+ Add encounter', neue: 'New encounter',
     leer: 'No encounter yet. Create one and add enemies from the library.', name: 'Name', szene: 'Scene', keineSzene: 'no scene',
     gegner: 'Enemies', gegnerHinzu: 'Enemy from the library', anzahl: 'Count', taktik: 'Tactics and notes', loeschen: 'Delete', wirklich: 'Really?',
     bewertung: 'Assessment', starten: 'Start combat at the table', gespeichert: 'Saved automatically', speichert: 'Saving …',
@@ -41,6 +42,7 @@ export function BegegnungenView() {
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuerId ?? '__keins__');
   const { aktuell, warten, waehle: setSel, neu } = useAuswahl(begegnungen);
+  const [druck, setDruck] = useState(false);
   if (!abenteuer) return <><h1>{l.titel}</h1><p className="panel muted">{l.keinAbenteuer}</p></>;
   const anlegen = async () => {
     const id = newId('begegnung');
@@ -49,7 +51,11 @@ export function BegegnungenView() {
   };
   return (
     <>
-      <h1>{l.titel}</h1>
+      <div className="row">
+        <h1 className="grow" style={{ margin: 0 }}>{l.titel}</h1>
+        <button type="button" onClick={() => setDruck(true)} disabled={begegnungen.length === 0}>{l.karten}</button>
+      </div>
+      {druck && <GegnerKartenDruck abenteuer={abenteuer} onClose={() => setDruck(false)} />}
       <div className="arbeit">
         <nav className="panel seiten-liste" aria-label={l.titel}>
           <ul>

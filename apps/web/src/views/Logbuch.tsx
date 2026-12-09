@@ -5,6 +5,7 @@ import { useAuswahl, useAutosave, useDoc, useDocs, type Doc } from '../lib/docs'
 import { Aufnahmen } from './Aufnahme';
 import { ConfirmButton, Field, fmt, Section, TextBlock, useT } from './ui';
 import { removeDoc } from '../lib/docs';
+import { DruckRahmen } from './Druck';
 
 const L = {
   de: {
@@ -15,7 +16,7 @@ const L = {
     fadenHinzu: '+ Faden', eintragHinzu: '+ Eintrag', abschliessen: 'Logbuch abschließen', wiederOeffnen: 'Wieder bearbeiten', loeschen: 'Spielabend löschen', wirklich: 'Wirklich?',
     gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …', entfernen: 'Entfernen', keineEintraege: 'Keine Ereignisse aufgezeichnet.', transkript: 'Transkript',
     szene: 'Szene', probe: 'Probe', 'kampf-start': 'Kampf', 'kampf-ende': 'Kampfende', schaden: 'Treffer', notiz: 'Notiz', entscheid: 'SL-Entscheid', quest: 'Quest', belohnung: 'Belohnung', aufnahme: 'Aufnahme',
-    dauer: '{von} bis {bis}', keineTreffer: 'Nichts gefunden.', drucken: 'Drucken',
+    dauer: '{von} bis {bis}', keineTreffer: 'Nichts gefunden.', drucken: 'Chronik drucken …', abendDrucken: 'Diesen Spielabend drucken …', erledigt: 'erledigt',
   },
   en: {
     titel: 'Logbook', keinAbenteuer: 'Choose an adventure first (Adventure area).', leer: 'No session yet. Start one at the game table; afterwards you compile the logbook here.',
@@ -25,7 +26,7 @@ const L = {
     fadenHinzu: '+ Thread', eintragHinzu: '+ Entry', abschliessen: 'Finish logbook', wiederOeffnen: 'Edit again', loeschen: 'Delete session', wirklich: 'Really?',
     gespeichert: 'Saved automatically', speichert: 'Saving …', entfernen: 'Remove', keineEintraege: 'No events recorded.', transkript: 'Transcript',
     szene: 'Scene', probe: 'Check', 'kampf-start': 'Combat', 'kampf-ende': 'Combat end', schaden: 'Hit', notiz: 'Note', entscheid: 'GM ruling', quest: 'Quest', belohnung: 'Reward', aufnahme: 'Recording',
-    dauer: '{von} to {bis}', keineTreffer: 'Nothing found.', drucken: 'Print',
+    dauer: '{von} to {bis}', keineTreffer: 'Nothing found.', drucken: 'Print chronicle …', abendDrucken: 'Print this session …', erledigt: 'done',
   },
 };
 type Lx = (typeof L)['de'];
@@ -39,6 +40,7 @@ export function LogbuchView() {
   const { abenteuerId } = useApp();
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const [chronik, setChronik] = useState(false);
+  const [druck, setDruck] = useState(false);
   if (!abenteuer) return <><h1>{l.titel}</h1><p className="panel muted">{l.keinAbenteuer}</p></>;
   return (
     <>
@@ -48,8 +50,9 @@ export function LogbuchView() {
           <button type="button" role="tab" className="chip" aria-selected={!chronik} aria-pressed={!chronik} onClick={() => setChronik(false)}>{l.sitzungen}</button>
           <button type="button" role="tab" className="chip" aria-selected={chronik} aria-pressed={chronik} onClick={() => setChronik(true)}>{l.chronik}</button>
         </div>
-        <button type="button" onClick={() => window.print()}>{l.drucken}</button>
+        <button type="button" onClick={() => setDruck(true)}>{l.drucken}</button>
       </div>
+      {druck && <ChronikDruck abenteuer={abenteuer} l={l} onClose={() => setDruck(false)} />}
       {chronik ? <Chronik abenteuer={abenteuer} l={l} /> : <Sitzungen abenteuer={abenteuer} l={l} />}
     </>
   );
@@ -98,6 +101,7 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
   const { locale } = useApp();
   const [roh, change, dirty] = useAutosave(sitzung);
   const [neuText, setNeuText] = useState('');
+  const [druck, setDruck] = useState(false);
   if (!roh) return null;
   const d = normalisiere(roh);
   const lb = d.logbuch;
@@ -183,7 +187,13 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
               </ol>
             </Section>
           )}
+          {druck && (
+            <DruckRahmen titel={d.titel || datum(d.start, locale)} onClose={() => setDruck(false)}>
+              <ChronikEintrag s={d} abenteuerName="" l={l} voll />
+            </DruckRahmen>
+          )}
           <div className="row no-print">
+            <button type="button" onClick={() => setDruck(true)}>{l.abendDrucken}</button>
             <button type="button" className={gesperrt ? undefined : 'primary'} onClick={() => setLb((x) => ({ ...x, abgeschlossen: !x.abgeschlossen }))}>
               {gesperrt ? l.wiederOeffnen : l.abschliessen}
             </button>
@@ -197,18 +207,9 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
 }
 
 function Chronik({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
-  const { locale } = useApp();
-  const kampagne = useDoc<Kampagne>(abenteuer.doc.parentId);
-  const alleAbenteuer = useDocs<Abenteuer>('abenteuer', abenteuer.doc.parentId);
-  const alleSitzungen = useDocs<Sitzung>('sitzung');
+  const { kampagne, name, liste } = useChronik(abenteuer);
   const [filter, setFilter] = useState('');
-  const ids = new Set(alleAbenteuer.map((a) => a.id));
-  const name = new Map(alleAbenteuer.map((a) => [a.id, a.data.name]));
   const needle = filter.trim().toLowerCase();
-  const liste = alleSitzungen
-    .filter((s) => s.doc.parentId && ids.has(s.doc.parentId) && s.data.ende)
-    .map((s) => ({ ...s, data: normalisiere(s.data) }))
-    .sort((a, b) => a.data.start.localeCompare(b.data.start));
   const treffer = (s: Sitzung) =>
     !needle || [s.titel, s.logbuch.zusammenfassung, s.logbuch.belohnungen, ...s.ereignisse.map((e) => e.text), ...s.logbuch.offeneFaeden.map((f) => f.text), ...(s.logbuch.transkript?.segmente.map((x) => x.text) ?? [])]
       .some((t) => t.toLowerCase().includes(needle));
@@ -220,19 +221,62 @@ function Chronik({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
         <input type="search" className="no-print" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={l.filter} aria-label={l.filter} style={{ width: 320 }} />
       </div>
       {sichtbar.length === 0 && <p className="muted">{liste.length === 0 ? l.leer : l.keineTreffer}</p>}
-      {sichtbar.map((s) => (
-        <article key={s.id} className="chronik-eintrag">
-          <h3 style={{ margin: 0 }}>{s.data.titel || datum(s.data.start, locale)}</h3>
-          <p className="label" style={{ margin: '2px 0 8px' }}>{name.get(s.doc.parentId!)} · {datum(s.data.start, locale)}</p>
-          {s.data.logbuch.zusammenfassung && <p className="prose" style={{ margin: '0 0 8px' }}>{s.data.logbuch.zusammenfassung}</p>}
-          <ul className="chronik-ereignisse">
-            {s.data.ereignisse.filter((e) => e.art !== 'schaden' && e.art !== 'probe').map((e, i) => (
-              <li key={i}><span aria-hidden="true">{ICON[e.art]}</span> {e.text}</li>
-            ))}
-          </ul>
-          {s.data.logbuch.belohnungen && <p style={{ margin: '8px 0 0' }}><strong>{l.belohnungen}:</strong> {s.data.logbuch.belohnungen}</p>}
-        </article>
-      ))}
+      {sichtbar.map((s) => <ChronikEintrag key={s.id} s={s.data} abenteuerName={name.get(s.doc.parentId!) ?? ''} l={l} />)}
     </section>
+  );
+}
+
+function useChronik(abenteuer: Doc<Abenteuer>) {
+  const kampagne = useDoc<Kampagne>(abenteuer.doc.parentId);
+  const alleAbenteuer = useDocs<Abenteuer>('abenteuer', abenteuer.doc.parentId);
+  const alleSitzungen = useDocs<Sitzung>('sitzung');
+  const ids = new Set(alleAbenteuer.map((a) => a.id));
+  const name = new Map(alleAbenteuer.map((a) => [a.id, a.data.name]));
+  const liste = alleSitzungen
+    .filter((s) => s.doc.parentId && ids.has(s.doc.parentId) && s.data.ende)
+    .map((s) => ({ ...s, data: normalisiere(s.data) }))
+    .sort((a, b) => a.data.start.localeCompare(b.data.start));
+  return { kampagne, name, liste };
+}
+
+/** Ein Spielabend als lesbarer Eintrag; „voll“ zeigt auch Proben, Treffer, Fäden und Transkript (Druck). */
+function ChronikEintrag({ s, abenteuerName, l, voll = false }: { s: Sitzung; abenteuerName: string; l: Lx; voll?: boolean }) {
+  const { locale } = useApp();
+  const lb = s.logbuch ?? LEER;
+  return (
+    <article className="chronik-eintrag">
+      <h3 style={{ margin: 0 }}>{s.titel || datum(s.start, locale)}</h3>
+      <p className="label" style={{ margin: '2px 0 8px' }}>{abenteuerName ? `${abenteuerName} · ` : ''}{datum(s.start, locale)}</p>
+      {lb.zusammenfassung && <p className="prose" style={{ margin: '0 0 8px' }}>{lb.zusammenfassung}</p>}
+      <ul className="chronik-ereignisse">
+        {s.ereignisse.filter((e) => voll || (e.art !== 'schaden' && e.art !== 'probe')).map((e, i) => (
+          <li key={i}>{voll && <time>{zeit(e.zeit, locale)} </time>}<span aria-hidden="true">{ICON[e.art]}</span> {e.text}</li>
+        ))}
+      </ul>
+      {lb.belohnungen && <p style={{ margin: '8px 0 0' }}><strong>{l.belohnungen}:</strong> {lb.belohnungen}</p>}
+      {voll && lb.offeneFaeden.length > 0 && (
+        <>
+          <p style={{ margin: '8px 0 0' }}><strong>{l.faeden}:</strong></p>
+          <ul className="druck-check">{lb.offeneFaeden.map((f) => <li key={f.id}>{f.erledigt ? '☑' : '☐'} {f.text}</li>)}</ul>
+        </>
+      )}
+      {voll && lb.transkript && (
+        <>
+          <p style={{ margin: '8px 0 0' }}><strong>{l.transkript}:</strong></p>
+          <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{lb.transkript.segmente.map((x) => x.text).join(' ')}</p>
+        </>
+      )}
+    </article>
+  );
+}
+
+function ChronikDruck({ abenteuer, l, onClose }: { abenteuer: Doc<Abenteuer>; l: Lx; onClose(): void }) {
+  const { kampagne, name, liste } = useChronik(abenteuer);
+  return (
+    <DruckRahmen titel={`${kampagne?.data.name ?? abenteuer.data.name} · ${l.chronik}`} onClose={onClose}>
+      <h1>{kampagne?.data.name ?? abenteuer.data.name}</h1>
+      {liste.length === 0 && <p>{l.leer}</p>}
+      {liste.map((s) => <ChronikEintrag key={s.id} s={s.data} abenteuerName={name.get(s.doc.parentId!) ?? ''} l={l} />)}
+    </DruckRahmen>
   );
 }

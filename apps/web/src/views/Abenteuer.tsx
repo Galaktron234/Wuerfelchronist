@@ -22,6 +22,7 @@ import { useApp } from '../lib/app-context';
 import { newId, removeDoc, saveData, updateData, useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
 import { store } from '../lib/store';
 import { THEMES } from '../lib/themes';
+import { AbenteuerDruck } from './Druck';
 import { ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
 
 const L = {
@@ -42,7 +43,7 @@ const L = {
     pruefen: 'Prüfen', allesGut: 'Keine Hinweise. Das Abenteuer ist vollständig verknüpft.', hinweisAnzahl: '{n} Hinweise', entscheid: 'SL-Entscheid',
     begruendung: 'Begründung', entscheiden: 'Als SL entscheiden', entschieden: 'Per SL-Entscheid erledigt', aufheben: 'Aufheben',
     theme: 'Theme dieses Abenteuers', helden: 'Helden der Gruppe', keineHelden: 'Noch keine Helden importiert (Bereich Helden).', stufen: 'Stufen der Gruppe (z. B. 3, 3, 4, 5)',
-    abenteuerLoeschen: 'Abenteuer löschen', kampagne: 'Kampagne', kapitel: 'Kapitel', keinKapitel: 'ohne Kapitel', ausgangHinzu: 'Ausgang hinzufügen',
+    abenteuerLoeschen: 'Abenteuer löschen', drucken: 'Drucken …', kampagne: 'Kampagne', kapitel: 'Kapitel', keinKapitel: 'ohne Kapitel', ausgangHinzu: 'Ausgang hinzufügen',
   },
   en: {
     titel: 'Adventure', uebersicht: 'Campaigns and adventures', leer: 'No campaign yet. Create the first one, then its first adventure.',
@@ -61,7 +62,7 @@ const L = {
     pruefen: 'Check', allesGut: 'No issues. The adventure is fully linked.', hinweisAnzahl: '{n} issues', entscheid: 'GM ruling',
     begruendung: 'Reason', entscheiden: 'Decide as GM', entschieden: 'Settled by GM ruling', aufheben: 'Undo',
     theme: 'Theme of this adventure', helden: 'Heroes of the group', keineHelden: 'No heroes imported yet (Heroes area).', stufen: 'Party levels (e.g. 3, 3, 4, 5)',
-    abenteuerLoeschen: 'Delete adventure', kampagne: 'Campaign', kapitel: 'Chapter', keinKapitel: 'no chapter', ausgangHinzu: 'Add exit',
+    abenteuerLoeschen: 'Delete adventure', drucken: 'Print …', kampagne: 'Campaign', kapitel: 'Chapter', keinKapitel: 'no chapter', ausgangHinzu: 'Add exit',
   },
 };
 type Lx = (typeof L)['de'];
@@ -164,12 +165,15 @@ function AbenteuerArbeit({ abenteuer }: { abenteuer: Doc<Abenteuer> }) {
   const l = useT(L);
   const { setAbenteuerId } = useApp();
   const [tab, setTab] = useState<Tab>('szenen');
+  const [druck, setDruck] = useState(false);
   return (
     <>
       <div className="row">
         <h1 className="grow" style={{ margin: 0 }}>{abenteuer.data.name}</h1>
+        <button type="button" onClick={() => setDruck(true)}>{l.drucken}</button>
         <button type="button" onClick={() => setAbenteuerId(null)}>{l.wechseln}</button>
       </div>
+      {druck && <AbenteuerDruck abenteuer={abenteuer} onClose={() => setDruck(false)} />}
       <div role="tablist" className="row" style={{ gap: 6 }}>
         {(['szenen', 'nscs', 'quests', 'pruefung', 'einstellungen'] as Tab[]).map((x) => (
           <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} aria-pressed={tab === x} onClick={() => setTab(x)}>{l[x]}</button>
@@ -686,7 +690,6 @@ function PruefungTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
 // ------------------------------------------------------------------ Einstellungen
 
 function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
-  const { locale } = useApp();
   const [d, change, dirty] = useAutosave(abenteuer, 400);
   const helden = useDocs<{ held: dsa5.Dsa5Held }>('held');
   const [stufenText, setStufenText] = useState(() => abenteuer.data.gruppenstufen.join(', '));

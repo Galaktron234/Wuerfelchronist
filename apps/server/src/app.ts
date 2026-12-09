@@ -3,7 +3,7 @@ import fastifyStatic from '@fastify/static';
 import { checkAll, dnd2024, dsa5, LibraryEntry, SystemId, t, type CheckResult, type Locale } from '@slz/shared';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { z } from 'zod';
 import { countUsers, createUser, login, logout, userForSession, type User } from './auth';
 import type { DB } from './db/database';
@@ -19,6 +19,8 @@ export interface AppOptions {
   webRoot?: string;
   /** Cookies nur über HTTPS (Produktion). */
   secureCookies?: boolean;
+  /** Ordner mit lokalen Sprachmodellen für die Transkription (SLZ_DATA_DIR/modelle). */
+  modelleDir?: string;
 }
 
 const COOKIE = 'slz_session';
@@ -205,10 +207,15 @@ export function buildApp(opts: AppOptions) {
     return reply.code(status).send({ error: status >= 500 ? 'serverfehler' : (err as Error).message });
   });
 
+  // Whisper-Modell für die Transkription im Browser: kommt vom eigenen Server, nie von Dritten.
+  if (opts.modelleDir) {
+    mkdirSync(opts.modelleDir, { recursive: true });
+    app.register(fastifyStatic, { root: opts.modelleDir, prefix: '/modelle/', decorateReply: false, wildcard: true, maxAge: '30d', immutable: true });
+  }
   if (opts.webRoot && existsSync(opts.webRoot)) {
     app.register(fastifyStatic, { root: opts.webRoot, wildcard: false });
     app.setNotFoundHandler((req, reply) => {
-      if (req.url.startsWith('/api/')) return reply.code(404).send({ error: 'nicht-gefunden' });
+      if (req.url.startsWith('/api/') || req.url.startsWith('/modelle/')) return reply.code(404).send({ error: 'nicht-gefunden' });
       return reply.sendFile('index.html');
     });
   }

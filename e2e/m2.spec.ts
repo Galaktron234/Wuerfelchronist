@@ -142,4 +142,20 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await page.keyboard.type('Helden haben den Boten durchschaut');
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Schnellnotiz (N)')).toHaveValue('');
+
+  // Druckansicht des Abenteuers mit Gegnerkarten
+  await nav.getByRole('button', { name: 'Abenteuer', exact: true }).click();
+  await page.getByRole('button', { name: 'Drucken …' }).click();
+  const druck = page.getByRole('dialog', { name: 'Abend 1: Die Prüfung' });
+  await expect(druck.getByRole('heading', { name: '1 · Das Lager' })).toBeVisible();
+  await expect(druck.getByText('Der Bote lügt über seinen Auftraggeber.')).toBeVisible();
+  await expect(druck.locator('.gegner-karte').getByRole('heading', { name: /Räuber/ })).toBeVisible();
+  await druck.getByLabel('Geheimes mitdrucken').uncheck();
+  await expect(druck.getByText('Der Bote lügt über seinen Auftraggeber.')).toHaveCount(0);
+  await page.emulateMedia({ media: 'print' });
+  await page.pdf({ path: 'e2e/out/m2-abenteuer-druck.pdf', format: 'A4' });
+  await page.emulateMedia({ media: 'screen' });
+  await page.screenshot({ path: 'e2e/out/m3-druckansicht.png', fullPage: false });
+  await druck.getByRole('button', { name: 'Schließen' }).click();
+  await expect(druck).toHaveCount(0);
 });

@@ -134,3 +134,20 @@ describe('Offline-Abgleich der Bibliothek', () => {
     expect(b.body.entries[0].id).not.toBe(a.body.entries[0].id);
   });
 });
+
+describe('Modelle für die Transkription', () => {
+  it('liefert Dateien aus dem Modellordner, fehlende mit 404', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const dir = mkdtempSync(resolve(tmpdir(), 'slz-modelle-'));
+    mkdirSync(resolve(dir, 'onnx-community/whisper-base'), { recursive: true });
+    writeFileSync(resolve(dir, 'onnx-community/whisper-base/config.json'), '{"model_type":"whisper"}');
+    const m = buildApp({ db: openDatabase(':memory:'), modelleDir: dir });
+    const ok = await m.inject({ method: 'GET', url: '/modelle/onnx-community/whisper-base/config.json' });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({ model_type: 'whisper' });
+    const fehlt = await m.inject({ method: 'GET', url: '/modelle/onnx-community/whisper-base/tokenizer.json' });
+    expect(fehlt.statusCode).toBe(404);
+    await m.close();
+  });
+});

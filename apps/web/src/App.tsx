@@ -8,7 +8,7 @@ import { AbenteuerView } from './views/Abenteuer';
 import { BegegnungenView } from './views/Begegnungen';
 import { SpieltischView } from './views/Spieltisch';
 import { LogbuchView } from './views/Logbuch';
-import { tr, type UiKey } from './lib/i18n';
+import { type UiKey } from './lib/i18n';
 import { store } from './lib/store';
 import { syncDocuments, syncLibrary } from './lib/sync';
 import { applyTheme, THEMES } from './lib/themes';

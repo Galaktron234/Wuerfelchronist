@@ -119,4 +119,11 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Abend in Gareth' })).toBeVisible();
   await page.getByLabel('Filtern (NSC, Ort, Quest …)').fill('drache');
   await expect(page.getByText('Nichts gefunden.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Chronik drucken …' }).click();
+  const druck = page.getByRole('dialog', { name: 'Gassen von Gareth · Kampagnen-Chronik' });
+  await expect(druck.getByRole('heading', { name: 'Abend in Gareth' })).toBeVisible();
+  await expect(druck.getByText('Die Helden jagten einen Dieb über die Dächer.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(druck).toHaveCount(0);
 });

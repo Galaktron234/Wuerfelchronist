@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "rules:import-srd": "tsx scripts/import-srd.ts",
     "rules:fetch-srd": "tsx scripts/fetch-srd.ts",
-    "user:create": "tsx scripts/create-user.ts"
+    "user:create": "tsx scripts/create-user.ts",
+    "models:fetch": "tsx scripts/fetch-whisper.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",

@@ -243,7 +243,7 @@ const ABIL: [keyof dnd2024.DndMonster['abilities'], string][] = [
   ['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA'],
 ];
 
-function DndMonsterView({ m }: { m: dnd2024.DndMonster }) {
+export function DndMonsterView({ m }: { m: dnd2024.DndMonster }) {
   const cr = m.cr === null ? '–' : m.cr === 0.125 ? '1/8' : m.cr === 0.25 ? '1/4' : m.cr === 0.5 ? '1/2' : String(m.cr);
   const speed = Object.entries(m.speed).filter(([, v]) => typeof v === 'string').map(([k, v]) => (k === 'walk' ? v : `${k} ${v}`)).join(', ');
   const block = (title: string, list: { name: string; desc: string }[]) =>
