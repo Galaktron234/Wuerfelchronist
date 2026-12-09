@@ -178,7 +178,7 @@ export type Kampf = z.infer<typeof Kampf>;
 
 export const Ereignis = z.object({
   zeit: z.string(),
-  art: z.enum(['szene', 'probe', 'kampf-start', 'kampf-ende', 'schaden', 'notiz', 'entscheid', 'quest', 'belohnung', 'aufnahme']),
+  art: z.enum(['szene', 'probe', 'wurf', 'kampf-start', 'kampf-ende', 'schaden', 'notiz', 'entscheid', 'quest', 'belohnung', 'aufnahme']),
   text: z.string(),
   ref: z.string().optional(),
 });

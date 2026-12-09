@@ -3,7 +3,7 @@ import { t as tRules, type Locale } from '@slz/shared';
 const ui = {
   de: {
     'nav.spieltisch': 'Spieltisch', 'nav.abenteuer': 'Abenteuer', 'nav.bibliothek': 'Bibliothek', 'nav.begegnungen': 'Begegnungen',
-    'nav.helden': 'Helden', 'nav.logbuch': 'Logbuch', 'nav.vorbereitung': 'Vorbereitung', 'nav.einstellungen': 'Einstellungen',
+    'nav.helden': 'Helden', 'nav.wuerfelkamera': 'Würfelkamera', 'nav.logbuch': 'Logbuch', 'nav.vorbereitung': 'Vorbereitung', 'nav.einstellungen': 'Einstellungen',
     'status.online': 'Online', 'status.offline': 'Offline', 'status.wartend': '{n} Änderungen warten auf Abgleich', 'status.synchron': 'Alles abgeglichen',
     'login.titel': 'Anmelden', 'login.name': 'Benutzername', 'login.passwort': 'Passwort', 'login.los': 'Anmelden',
     'login.falsch': 'Benutzername oder Passwort stimmt nicht.', 'login.gesperrt': 'Zu viele Fehlversuche. Bitte 15 Minuten warten.',
@@ -18,7 +18,7 @@ const ui = {
   },
   en: {
     'nav.spieltisch': 'Table', 'nav.abenteuer': 'Adventures', 'nav.bibliothek': 'Library', 'nav.begegnungen': 'Encounters',
-    'nav.helden': 'Heroes', 'nav.logbuch': 'Logbook', 'nav.vorbereitung': 'Preparation', 'nav.einstellungen': 'Settings',
+    'nav.helden': 'Heroes', 'nav.wuerfelkamera': 'Dice camera', 'nav.logbuch': 'Logbook', 'nav.vorbereitung': 'Preparation', 'nav.einstellungen': 'Settings',
     'status.online': 'Online', 'status.offline': 'Offline', 'status.wartend': '{n} changes waiting to sync', 'status.synchron': 'Everything synced',
     'login.titel': 'Sign in', 'login.name': 'Username', 'login.passwort': 'Password', 'login.los': 'Sign in',
     'login.falsch': 'Username or password is wrong.', 'login.gesperrt': 'Too many attempts. Please wait 15 minutes.',

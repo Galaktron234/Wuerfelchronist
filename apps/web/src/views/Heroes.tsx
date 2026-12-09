@@ -54,7 +54,7 @@ const TABS = {
   en: { helden: 'Heroes', kamera: 'Dice camera', bereich: 'Heroes and dice' },
 };
 
-/** Helden und Würfelkamera. Die Kamera läuft nur, solange ihr Reiter offen ist. */
+/** Helden und Würfelkamera. Die Kameralaufzeit bleibt beim Wechsel des Reiters aktiv. */
 export function HeroesView() {
   const [db] = useState(() => store);
   const { locale } = useApp();

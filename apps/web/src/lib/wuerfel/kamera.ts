@@ -1,4 +1,4 @@
-import { store } from '../store';
+import { store, type LocalStore } from '../store';
 import type { Bild } from './bild';
 import { STANDARD, type Einstellungen } from './erkennung';
 
@@ -18,17 +18,17 @@ export interface KameraEinstellungen extends Einstellungen {
 const SCHLUESSEL = 'slz.wuerfelkamera';
 const HINTERGRUND = 'wuerfelkamera.hintergrund';
 
-export function einstellungenLaden(): KameraEinstellungen {
+export function einstellungenLaden(konto?: string): KameraEinstellungen {
   try {
-    const roh = JSON.parse(localStorage.getItem(SCHLUESSEL) ?? 'null') as Partial<KameraEinstellungen> | null;
+    const roh = JSON.parse((konto ? localStorage.getItem(`${SCHLUESSEL}.${konto}`) : null) ?? localStorage.getItem(SCHLUESSEL) ?? 'null') as Partial<KameraEinstellungen> | null;
     return { ...STANDARD, geraetId: null, ...(roh ?? {}) };
   } catch {
     return { ...STANDARD, geraetId: null };
   }
 }
 
-export function einstellungenSpeichern(e: KameraEinstellungen): void {
-  localStorage.setItem(SCHLUESSEL, JSON.stringify(e));
+export function einstellungenSpeichern(e: KameraEinstellungen, konto?: string): void {
+  localStorage.setItem(konto ? `${SCHLUESSEL}.${konto}` : SCHLUESSEL, JSON.stringify(e));
 }
 
 /** Bildausschnitt und Würfelgröße gelten nur für die eingemessene Kamera. */
@@ -49,8 +49,8 @@ function ausBase64(text: string): Uint8ClampedArray {
   return daten;
 }
 
-export async function hintergrundLaden(): Promise<Bild | null> {
-  const roh = await store.getMeta<string>(HINTERGRUND, '');
+export async function hintergrundLaden(db: LocalStore = store): Promise<Bild | null> {
+  const roh = await db.getMeta<string>(HINTERGRUND, '');
   if (!roh) return null;
   try {
     const { breite, hoehe, daten } = JSON.parse(roh) as { breite: number; hoehe: number; daten: string };
@@ -60,8 +60,8 @@ export async function hintergrundLaden(): Promise<Bild | null> {
   }
 }
 
-export async function hintergrundSpeichern(bild: Bild | null): Promise<void> {
-  await store.setMeta(HINTERGRUND, bild ? JSON.stringify({ breite: bild.breite, hoehe: bild.hoehe, daten: zuBase64(bild.daten) }) : '');
+export async function hintergrundSpeichern(bild: Bild | null, db: LocalStore = store): Promise<void> {
+  await db.setMeta(HINTERGRUND, bild ? JSON.stringify({ breite: bild.breite, hoehe: bild.hoehe, daten: zuBase64(bild.daten) }) : '');
 }
 
 /** Aktuelles Videobild verkleinert als Bild für die Erkennung. */

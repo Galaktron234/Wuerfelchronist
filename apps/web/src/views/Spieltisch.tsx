@@ -33,6 +33,10 @@ import { store } from '../lib/store';
 import { ProbeWaehlen, SzeneBearbeiten, useSzenen } from './Abenteuer';
 import { ConfirmButton, fmt, LibraryPicker, LiveInput, Section, useT } from './ui';
 import { AufnahmeKnopf } from './Aufnahme';
+import { dsaWerteEinsetzen, KameraWurfAuswahl, passendeWuerfel } from './KameraWurfAuswahl';
+import { d20Wert, gueltigerWert, type WurfWert } from '../lib/wuerfel/werte';
+import { useKamera } from '../lib/wuerfel/laufzeit';
+import { KameraWurfProtokoll } from './WuerfelKamera';
 
 const L = {
   de: {
@@ -197,6 +201,7 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
         </form>
         <ConfirmButton label={l.beenden} confirm={l.wirklich} onConfirm={beenden} />
       </div>
+      <KameraAmTisch sitzungId={sitzung.id} />
       <div className="cockpit">
         <div className="cockpit-main">
           <div className="row szene-werkzeug">
@@ -216,7 +221,7 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
           ) : aktuell && bearbeiten ? (
             <SzeneBearbeiten szene={aktuell} abenteuer={abenteuer} />
           ) : aktuell ? (
-            <SzeneAmTisch szene={aktuell} nr={szenen.indexOf(aktuell) + 1} szenen={szenen} abenteuer={abenteuer} sitzung={sitzung} onWechsel={szeneWechseln} l={l} />
+            <SzeneAmTisch key={aktuell.id} szene={aktuell} nr={szenen.indexOf(aktuell) + 1} szenen={szenen} abenteuer={abenteuer} sitzung={sitzung} onWechsel={szeneWechseln} l={l} />
           ) : (
             <p className="panel muted">{l.keineSzene}</p>
           )}
@@ -227,6 +232,21 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
         </div>
       </div>
     </>
+  );
+}
+
+/** Die Kamera läuft weiter, während der SL direkt am Tisch Werte kontrolliert. */
+function KameraAmTisch({ sitzungId }: { sitzungId: string }) {
+  const { locale } = useApp();
+  const [db] = useState(() => store);
+  const kamera = useKamera();
+  const anzahl = kamera.konto === db.name ? kamera.wuerfe.filter((w) => !w.sitzungId || w.sitzungId === sitzungId).length : 0;
+  if (!anzahl) return null;
+  return (
+    <details className="panel no-print" style={{ marginBottom: 12 }}>
+      <summary>{locale === 'de' ? 'Kamerawürfe prüfen' : 'Review camera rolls'} ({anzahl})</summary>
+      <KameraWurfProtokoll sitzungId={sitzungId} />
+    </details>
   );
 }
 
@@ -260,10 +280,6 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
   const [geheim, setGeheim] = useState(true);
   const [nscName, setNscName] = useState('');
   const [nscRolle, setNscRolle] = useState('');
-  useEffect(() => {
-    setProbe(null);
-    setFrei(null);
-  }, [szene.id]);
   const nscSpontan = async () => {
     const name = nscName.trim();
     if (!name) return;
@@ -388,17 +404,20 @@ function ProbeAuswerten({ probe, abenteuer, sitzung, szeneId, l, onUebernehmen }
       <strong>{fmt(l.probeFuer, { name: probe.name })}{probe.system === 'dsa5' && probe.anwendung ? ` (${probe.anwendung})` : ''}</strong>
       {probe.url && <a href={probe.url} target="_blank" rel="noreferrer" style={{ marginLeft: 8 }}>Regel</a>}
       {onUebernehmen && <button type="button" className="mini-text" style={{ marginLeft: 8 }} onClick={onUebernehmen}>{l.inSzene}</button>}
-      {probe.system === 'dsa5' ? <Dsa5Probe probe={probe} abenteuer={abenteuer} l={l} onLog={log} /> : <DndProbe probe={probe} abenteuer={abenteuer} l={l} onLog={log} />}
+      {probe.system === 'dsa5' ? <Dsa5Probe probe={probe} abenteuer={abenteuer} sitzungId={sitzung.id} l={l} onLog={log} /> : <DndProbe probe={probe} abenteuer={abenteuer} sitzungId={sitzung.id} l={l} onLog={log} />}
       {eingetragen && <span className="ok" role="status">{l.eingetragen}</span>}
     </div>
   );
 }
 
 const zahl = (s: string): number | null => (s.trim() === '' || Number.isNaN(Number(s)) ? null : Math.trunc(Number(s)));
+const ganzeZahl = (s: string): number | null => s.trim() && Number.isInteger(Number(s)) ? Number(s) : null;
 
-function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { system: 'dsa5' }>; abenteuer: Doc<Abenteuer>; l: Lx; onLog(text: string): void }) {
+function Dsa5Probe({ probe, abenteuer, sitzungId, l, onLog }: { probe: Extract<Probe, { system: 'dsa5' }>; abenteuer: Doc<Abenteuer>; sitzungId: string; l: Lx; onLog(text: string): void }) {
+  const [db] = useState(() => store);
+  const { locale } = useApp();
   const helden = useLive(
-    async () => (await store.docs.bulkGet(abenteuer.data.heldIds)).filter((d) => d && !d.deleted).map((d) => ({ id: d!.id, held: (d!.data as unknown as { held: dsa5.Dsa5Held }).held })),
+    async () => (await db.docs.bulkGet(abenteuer.data.heldIds)).filter((d) => d && !d.deleted && d.system === 'dsa5').map((d) => ({ id: d!.id, held: (d!.data as unknown as { held: dsa5.Dsa5Held }).held })),
     [abenteuer.data.heldIds.join(',')],
     [] as { id: string; held: dsa5.Dsa5Held }[],
   );
@@ -409,6 +428,7 @@ function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { sys
   const [fwManuell, setFwManuell] = useState('');
   const [mod, setMod] = useState(String(probe.mod ?? 0));
   const [w, setW] = useState(['', '', '']);
+  const [kameraBusy, setKameraBusy] = useState(false);
   // Ersten Helden vorschlagen, aber nur einmal: „ohne Held“ muss wählbar bleiben.
   const vorgeschlagen = useRef(false);
   useEffect(() => {
@@ -421,7 +441,7 @@ function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { sys
   const talentKey = probe.talentId.split(':').pop();
   const werte = Object.fromEntries(dsa5.DSA5_EIGENSCHAFTEN.map((e) => [e, held ? held.eigenschaften[e] : (zahl(manuell[e] ?? '') ?? 0)])) as dsa5.Eigenschaftswerte;
   const fw = held ? (held.talente.find((t) => t.id === talentKey)?.fw ?? 0) : (zahl(fwManuell) ?? 0);
-  const wuerfe = w.map((x) => zahl(x));
+  const wuerfe = w.map(ganzeZahl);
   let ergebnis: dsa5.FertigkeitsprobeErgebnis | null = null;
   if (wuerfe.every((x) => x !== null && x >= 1 && x <= 20) && eig.length === 3) {
     try {
@@ -438,7 +458,7 @@ function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { sys
       <div className="row">
         <label className="field">
           {l.held}
-          <select value={heldId} onChange={(e) => setHeldId(e.target.value)}>
+          <select value={heldId} disabled={kameraBusy} onChange={(e) => setHeldId(e.target.value)}>
             {helden.map((h) => <option key={h.id} value={h.id}>{h.held.name}</option>)}
             <option value="">{l.ohneHeld}</option>
           </select>
@@ -463,7 +483,7 @@ function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { sys
       <div className="row">
         <span>{l.wuerfe}:</span>
         {w.map((x, i) => (
-          <input key={i} className="wuerfel" type="number" min={1} max={20} value={x} aria-label={`${l.wurf} ${i + 1} (${eig[i]})`}
+          <input key={i} className="wuerfel" type="number" min={1} max={20} value={x} disabled={kameraBusy} aria-label={`${l.wurf} ${i + 1} (${eig[i]})`}
             onChange={(e) => setW(w.map((y, j) => (j === i ? e.target.value : y)))} />
         ))}
         {ergebnis && (
@@ -473,6 +493,14 @@ function Dsa5Probe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { sys
         )}
         {ergebnis && <button type="button" onClick={() => onLog(`${probe.name} (${held?.name ?? '–'}): ${text}`)}>{l.eintragen}</button>}
       </div>
+      <KameraWurfAuswahl db={db} sitzungId={sitzungId} verwendung={`${probe.name} · 3W20`} heldId={heldId} heldName={held?.name} onBusyChange={setKameraBusy}
+        hinweis={locale === 'de' ? 'Ein bis drei bestätigte W20 füllen die freien Wurffelder von links nach rechts. Vorhandene Werte bleiben erhalten.' : 'One to three confirmed d20s fill empty roll fields from left to right. Existing values are kept.'}
+        pruefen={(wurf) => {
+          if (!passendeWuerfel(wurf, 'w20', 1, 3)) return locale === 'de' ? 'Für diese Probe werden ein bis drei W20 benötigt.' : 'This check requires one to three d20s.';
+          if (wurf.wuerfel.length > w.filter((x) => !x.trim()).length) return locale === 'de' ? 'Nicht genügend freie Wurffelder. Leere die zu ersetzenden Felder zuerst.' : 'Not enough empty roll fields. Clear the fields you want to replace first.';
+          return null;
+        }}
+        onUse={(wurf) => setW((alt) => dsaWerteEinsetzen(alt, wurf.wuerfel))} />
     </div>
   );
 }
@@ -489,9 +517,11 @@ function dndBonus(h: dnd2024.DndHeld, probe: Extract<Probe, { system: 'dnd2024' 
   }
 }
 
-function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { system: 'dnd2024' }>; abenteuer: Doc<Abenteuer>; l: Lx; onLog(text: string): void }) {
+function DndProbe({ probe, abenteuer, sitzungId, l, onLog }: { probe: Extract<Probe, { system: 'dnd2024' }>; abenteuer: Doc<Abenteuer>; sitzungId: string; l: Lx; onLog(text: string): void }) {
+  const [db] = useState(() => store);
+  const { locale } = useApp();
   const helden = useLive(
-    async () => (await store.docs.bulkGet(abenteuer.data.heldIds)).filter((d) => d && !d.deleted && d.system === 'dnd2024').map((d) => ({ id: d!.id, held: (d!.data as unknown as { held: dnd2024.DndHeld }).held })),
+    async () => (await db.docs.bulkGet(abenteuer.data.heldIds)).filter((d) => d && !d.deleted && d.system === 'dnd2024').map((d) => ({ id: d!.id, held: (d!.data as unknown as { held: dnd2024.DndHeld }).held })),
     [abenteuer.data.heldIds.join(',')],
     [] as { id: string; held: dnd2024.DndHeld }[],
   );
@@ -515,8 +545,9 @@ function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { syst
   const [modus, setModus] = useState<dnd2024.RollMode>('normal');
   const [sg, setSg] = useState(String(probe.sg ?? ''));
   const [w, setW] = useState(['', '']);
+  const [kameraBusy, setKameraBusy] = useState(false);
   const anzahl = modus === 'normal' ? 1 : 2;
-  const wuerfe = w.slice(0, anzahl).map((x) => zahl(x));
+  const wuerfe = w.slice(0, anzahl).map(ganzeZahl);
   let ergebnis: dnd2024.D20TestErgebnis | null = null;
   const ziel = zahl(sg);
   if (ziel !== null && wuerfe.every((x) => x !== null && x >= 1 && x <= 20)) {
@@ -533,7 +564,7 @@ function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { syst
         {helden.length > 0 && (
           <label className="field">
             {l.held}
-            <select value={heldId} onChange={(e) => waehleHeld(e.target.value)}>
+            <select value={heldId} disabled={kameraBusy} onChange={(e) => waehleHeld(e.target.value)}>
               {helden.map((h) => <option key={h.id} value={h.id}>{h.held.name}</option>)}
               <option value="">{l.ohneHeld}</option>
             </select>
@@ -543,7 +574,7 @@ function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { syst
         <label className="field" style={{ width: 90 }}>{l.sg}<input type="number" value={sg} onChange={(e) => setSg(e.target.value)} /></label>
         <label className="field">
           {l.modus}
-          <select value={modus} onChange={(e) => setModus(e.target.value as dnd2024.RollMode)}>
+          <select value={modus} disabled={kameraBusy} onChange={(e) => setModus(e.target.value as dnd2024.RollMode)}>
             <option value="normal">{l.normal}</option>
             <option value="vorteil">{l.vorteil}</option>
             <option value="nachteil">{l.nachteil}</option>
@@ -553,7 +584,7 @@ function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { syst
       <div className="row">
         <span>d20:</span>
         {Array.from({ length: anzahl }, (_, i) => (
-          <input key={i} className="wuerfel" type="number" min={1} max={20} value={w[i]} aria-label={`${l.wurf} ${i + 1}`} onChange={(e) => setW(w.map((y, j) => (j === i ? e.target.value : y)))} />
+          <input key={i} className="wuerfel" type="number" min={1} max={20} value={w[i]} disabled={kameraBusy} aria-label={`${l.wurf} ${i + 1}`} onChange={(e) => setW(w.map((y, j) => (j === i ? e.target.value : y)))} />
         ))}
         {ergebnis && (
           <span className={`probe-ergebnis ${ergebnis.erfolg ? 'gut' : 'schlecht'}`} role="status">
@@ -562,6 +593,10 @@ function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { syst
         )}
         {ergebnis && <button type="button" onClick={() => onLog(`${probe.name}${heldName ? ` (${heldName})` : ''}: ${ergebnis!.gesamt} vs. ${l.sg} ${ziel} · ${ergebnis!.erfolg ? l.erfolg : l.misserfolg}`)}>{l.eintragen}</button>}
       </div>
+      <KameraWurfAuswahl db={db} sitzungId={sitzungId} verwendung={`${probe.name} · ${l[modus]}`} heldId={heldId} heldName={heldName} onBusyChange={setKameraBusy}
+        ersetztVorhandene={w.slice(0, anzahl).some((x) => !!x.trim())}
+        pruefen={(wurf) => passendeWuerfel(wurf, 'w20', anzahl) ? null : locale === 'de' ? `Für ${l[modus]} werden genau ${anzahl} W20 benötigt.` : `${l[modus]} requires exactly ${anzahl} d20 roll(s).`}
+        onUse={(wurf) => setW([String(wurf.wuerfel[0]!.wert), wurf.wuerfel[1] ? String(wurf.wuerfel[1].wert) : ''])} />
     </div>
   );
 }
@@ -569,6 +604,7 @@ function DndProbe({ probe, abenteuer, l, onLog }: { probe: Extract<Probe, { syst
 // ------------------------------------------------------------------ Kampf-Tracker
 
 function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Doc<Abenteuer>; sitzung: Doc<Sitzung>; szeneId: string | null; l: Lx }) {
+  const [db] = useState(() => store);
   const kampf = sitzung.data.kampf;
   const system = abenteuer.data.system;
   // Begriffe des jeweiligen Systems: DSA5 LeP/RS/TP, D&D TP/RK/Schaden.
@@ -579,7 +615,10 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
   const [frei, setFrei] = useState({ name: '', lp: '', rs: '' });
 
   const setKampf = (fn: (k: Kampf) => Kampf, log?: ReturnType<typeof ereignis>) =>
-    void updateData<Sitzung>(sitzung.id, (x) => ({ ...kampfAendern(x, fn), ereignisse: log ? [...x.ereignisse, log] : x.ereignisse }));
+    void db.updateDoc(sitzung.id, (data) => {
+      const x = data as unknown as Sitzung;
+      return { ...kampfAendern(x, fn), ereignisse: log ? [...x.ereignisse, log] : x.ereignisse };
+    });
 
   if (!kampf) {
     const beginnen = async () => {
@@ -619,10 +658,11 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
       {kampf.phase === 'initiative' && <p className="muted">{l.initiativeVorbereiten}</p>}
       <ol className="kaempfer-liste">
         {order.map((k) => (
-          <KaempferZeile key={k.id} k={k} system={system} dran={amZug?.id === k.id} l={l}
+          <KaempferZeile key={k.id} k={k} system={system} sitzungId={sitzung.id} dran={amZug?.id === k.id} l={l}
             onIni={(v) => iniSetzen(k.id, v)}
             onChange={(fn) => aendern(k.id, fn)}
             onLog={(text) => setKampf((x) => x, ereignis('schaden', text))}
+            onAngriffLog={(text) => setKampf((x) => x, ereignis('probe', text))}
             onCopy={() => setKampf((x) => {
               const gleich = x.kaempfer.filter((y) => y.name.replace(/ \d+$/, '') === k.name.replace(/ \d+$/, '')).length;
               return { ...x, kaempfer: [...x.kaempfer, kaempferKopieren(k, crypto.randomUUID(), `${k.name.replace(/ \d+$/, '')} ${gleich + 1}`)] };
@@ -653,18 +693,25 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
   );
 }
 
-function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, onCopy }: {
+function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onLog, onAngriffLog, onRemove, onCopy }: {
   k: Kaempfer;
   system: SystemId;
+  sitzungId: string;
   dran: boolean;
   l: Lx;
   onIni(v: number | null): void;
   onChange(fn: (k: Kaempfer) => Kaempfer): void;
   onLog(text: string): void;
+  onAngriffLog(text: string): void;
   onRemove(): void;
   onCopy(): void;
 }) {
+  const [db] = useState(() => store);
+  const { locale } = useApp();
   const [wert, setWert] = useState('');
+  const [schadensMod, setSchadensMod] = useState('0');
+  const [schadensWuerfel, setSchadensWuerfel] = useState<WurfWert[] | null>(null);
+  const [kameraBusy, setKameraBusy] = useState(false);
   const [ohneRs, setOhneRs] = useState(false);
   const [zustand, setZustand] = useState('');
   const [runden, setRunden] = useState('');
@@ -682,6 +729,7 @@ function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, o
     setLetzter(system === 'dsa5' ? `${v} TP − RS ${ohneRs ? 0 : k.rs} → ${fmt(l.sp, { sp: r.abzug })}` : `−${r.abzug}`);
     onLog(text);
     setWert('');
+    setSchadensWuerfel(null);
   };
   const heilenKlick = () => {
     const v = zahl(wert);
@@ -689,6 +737,7 @@ function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, o
     onChange((x) => heilen(x, v));
     setLetzter(`+${v}`);
     setWert('');
+    setSchadensWuerfel(null);
   };
 
   return (
@@ -696,7 +745,7 @@ function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, o
       <div className="row" style={{ gap: 8 }}>
         <label className="ini-feld">
           <span className="sr-only">{l.ini} {k.name}</span>
-          <LiveInput type="number" value={k.ini ?? ''} placeholder="?" onCommit={(v) => onIni(zahl(v))} />
+          <LiveInput type="number" value={k.ini ?? ''} disabled={kameraBusy} placeholder="?" onCommit={(v) => onIni(zahl(v))} />
         </label>
         <div className="grow">
           <button type="button" className="kaempfer-name" aria-expanded={offen} onClick={() => setOffen(!offen)}>{k.name}</button>
@@ -725,10 +774,23 @@ function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, o
       )}
       {offen && (
         <div className="kaempfer-aktionen">
+          <KameraWurfAuswahl db={db} sitzungId={sitzungId} verwendung={`${l.ini} ${k.name}`} heldId={k.seite === 'held' ? k.ref : null} heldName={k.name} onBusyChange={setKameraBusy}
+            hinweis={locale === 'de' ? `${system === 'dsa5' ? 'Ein W6' : 'Ein W20'} wird zur Initiative-Basis ${k.iniBasis} addiert.` : `${system === 'dsa5' ? 'One d6' : 'One d20'} is added to initiative base ${k.iniBasis}.`}
+            ersetztVorhandene={k.ini !== null}
+            pruefen={(wurf) => passendeWuerfel(wurf, system === 'dsa5' ? 'w6' : 'w20', 1) ? null : locale === 'de' ? `Für Initiative wird genau ein ${system === 'dsa5' ? 'W6' : 'W20'} benötigt.` : `Initiative requires exactly one ${system === 'dsa5' ? 'd6' : 'd20'}.`}
+            onSave={async (wurf) => {
+              const doc = await db.docs.get(sitzungId);
+              if (!doc || doc.deleted || doc.type !== 'sitzung' || doc.data.ende) throw new Error(locale === 'de' ? 'Der Spielabend läuft nicht mehr.' : 'The session is no longer active.');
+              const s = doc.data as unknown as Sitzung;
+              const kaempfer = s.kampf?.kaempfer.find((x) => x.id === k.id);
+              if (!kaempfer) throw new Error(locale === 'de' ? 'Der Kämpfer ist nicht mehr im laufenden Kampf.' : 'The combatant is no longer in the current combat.');
+              await db.saveDoc({ ...doc, data: kampfAendern(s, (kampf) => initiativeSetzen(kampf, kaempfer.id, kaempfer.iniBasis + wurf.wuerfel[0]!.wert)) });
+            }} />
+          <Angriffsprobe k={k} system={system} sitzungId={sitzungId} onLog={onAngriffLog} />
           <div className="row" style={{ gap: 6 }}>
-            <input type="number" className="wuerfel" value={wert} onChange={(e) => setWert(e.target.value)} aria-label={`${l.schaden} ${k.name}`} placeholder={l.schaden} />
-            <button type="button" onClick={treffer}>{l.treffer}</button>
-            <button type="button" onClick={heilenKlick}>{l.heilung}</button>
+            <input type="number" className="wuerfel" value={wert} disabled={kameraBusy} onChange={(e) => { setWert(e.target.value); setSchadensWuerfel(null); }} aria-label={`${l.schaden} ${k.name}`} placeholder={l.schaden} />
+            <button type="button" disabled={kameraBusy} onClick={treffer}>{l.treffer}</button>
+            <button type="button" disabled={kameraBusy} onClick={heilenKlick}>{l.heilung}</button>
             {system === 'dsa5' && (
               <label className="row" style={{ gap: 4, fontSize: 13 }}>
                 <input type="checkbox" checked={ohneRs} onChange={(e) => setOhneRs(e.target.checked)} />{l.rsIgnorieren}
@@ -736,6 +798,19 @@ function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, o
             )}
             {letzter && <span className="muted" role="status">{letzter}</span>}
           </div>
+          <label className="inline-field" style={{ marginTop: 6 }}>
+            {locale === 'de' ? 'Schadensmodifikator' : 'Damage modifier'}
+            <input type="number" value={schadensMod} disabled={kameraBusy} aria-label={`${locale === 'de' ? 'Schadensmodifikator' : 'Damage modifier'} ${k.name}`} onChange={(e) => {
+              setSchadensMod(e.target.value);
+              const mod = ganzeZahl(e.target.value);
+              if (schadensWuerfel) setWert(mod === null ? '' : String(Math.max(0, schadensWuerfel.reduce((sum, w) => sum + w.wert, 0) + mod)));
+            }} style={{ width: 80 }} />
+          </label>
+          <KameraWurfAuswahl db={db} sitzungId={sitzungId} verwendung={`${l.schaden} ${k.name}`} onBusyChange={setKameraBusy}
+            hinweis={locale === 'de' ? 'Wähle die Schadenswürfel des Angreifers. Ihre Summe plus Modifikator füllt nur das Schadensfeld; „Treffer“ wendet den Schaden an.' : 'Choose the attacker’s damage dice. Their sum plus the modifier only fills the damage field; “Hit” applies the damage.'}
+            ersetztVorhandene={!!wert.trim()}
+            pruefen={(wurf) => wurf.wuerfel.length && wurf.wuerfel.every((w) => w.art !== 'w10z' && gueltigerWert(w.art, w.wert)) && ganzeZahl(schadensMod) !== null ? null : locale === 'de' ? 'Gültige Schadenswürfel und einen ganzzahligen Modifikator eintragen.' : 'Use valid damage dice and an integer modifier.'}
+            onUse={(wurf) => { setSchadensWuerfel(wurf.wuerfel); setWert(String(Math.max(0, wurf.wuerfel.reduce((sum, w) => sum + w.wert, 0) + (ganzeZahl(schadensMod) ?? 0)))); }} />
           <form className="row" style={{ gap: 6 }} onSubmit={(e) => {
             e.preventDefault();
             if (!zustand.trim()) return;
@@ -780,6 +855,79 @@ function KaempferZeile({ k, system, dran, l, onIni, onChange, onLog, onRemove, o
 }
 
 const dsa5Roman = (n: number) => ['', 'I', 'II', 'III', 'IV'][n] ?? String(n);
+
+/** Ein Angriff bleibt ein Vorschlag. Trefferpunkte werden über die separate Trefferaktion geändert. */
+function Angriffsprobe({ k, system, sitzungId, onLog }: { k: Kaempfer; system: SystemId; sitzungId: string; onLog(text: string): void }) {
+  const [db] = useState(() => store);
+  const { locale } = useApp();
+  const de = locale === 'de';
+  const [offen, setOffen] = useState(false);
+  const [w, setW] = useState(['', '']);
+  const [modus, setModus] = useState<dnd2024.RollMode>('normal');
+  const [ziel, setZiel] = useState('');
+  const [bonus, setBonus] = useState('0');
+  const [eingetragen, setEingetragen] = useState(false);
+  const [kameraBusy, setKameraBusy] = useState(false);
+  const effectiveMode = system === 'dsa5' ? 'normal' : modus;
+  const anzahl = effectiveMode === 'normal' ? 1 : 2;
+  const werte = w.slice(0, anzahl).map(ganzeZahl);
+  const z = ganzeZahl(ziel), b = ganzeZahl(bonus);
+  let text: string | null = null;
+  let gelungen = false;
+  if (z !== null && b !== null && werte.every((v): v is number => v !== null && v >= 1 && v <= 20)) {
+    const raw = d20Wert(werte, effectiveMode);
+    if (system === 'dsa5') {
+      const r = dsa5.einzelprobe(z, b, raw);
+      gelungen = r.gelungen;
+      text = `${raw} vs. AT ${z + b} · ${r.gelungen ? (de ? 'Gelungen' : 'Success') : (de ? 'Misslungen' : 'Failure')}`;
+      if (r.bestaetigungNoetig) text += de ? ` · ${r.bestaetigungNoetig === 'kritisch' ? 'Kritischer Erfolg' : 'Patzer'}: Bestätigungswurf nötig` : ` · ${r.bestaetigungNoetig === 'kritisch' ? 'Critical success' : 'Botch'}: confirmation roll required`;
+    } else {
+      const r = dnd2024.d20Test({ kind: 'angriff', wuerfe: werte, modus: effectiveMode, bonus: b, ziel: z });
+      gelungen = r.erfolg;
+      text = `${r.gesamt} vs. ${de ? 'RK' : 'AC'} ${z} · ${r.kritisch ? (de ? 'Kritischer Treffer' : 'Critical hit') : r.erfolg ? (de ? 'Treffer' : 'Hit') : (de ? 'Verfehlt' : 'Miss')}`;
+    }
+  }
+  const label = `${de ? 'Angriff' : 'Attack'} ${k.name}`;
+  return (
+    <div style={{ margin: '8px 0' }}>
+      <button type="button" className="mini-text" aria-expanded={offen} onClick={() => setOffen(!offen)}>{label}</button>
+      {offen && <fieldset style={{ margin: '8px 0', padding: 8 }}>
+        <legend>{label}</legend>
+        <div className="row" style={{ gap: 8 }}>
+          <label className="field" style={{ width: 110 }}>
+            {system === 'dsa5' ? 'AT' : de ? 'Ziel-RK' : 'Target AC'}
+            <input type="number" value={ziel} aria-label={`${system === 'dsa5' ? 'AT' : de ? 'Ziel-RK' : 'Target AC'} ${k.name}`} onChange={(e) => { setZiel(e.target.value); setEingetragen(false); }} />
+          </label>
+          <label className="field" style={{ width: 130 }}>
+            {system === 'dsa5' ? (de ? 'Modifikator' : 'Modifier') : (de ? 'Angriffsbonus' : 'Attack bonus')}
+            <input type="number" value={bonus} aria-label={`${de ? 'Angriffsmodifikator' : 'Attack modifier'} ${k.name}`} onChange={(e) => { setBonus(e.target.value); setEingetragen(false); }} />
+          </label>
+          {system === 'dnd2024' && <label className="field">
+            {de ? 'Angriffswürfe' : 'Attack rolls'}
+            <select value={modus} disabled={kameraBusy} aria-label={`${de ? 'Angriffswürfe' : 'Attack rolls'} ${k.name}`} onChange={(e) => { setModus(e.target.value as dnd2024.RollMode); setEingetragen(false); }}>
+              <option value="normal">{de ? 'normal' : 'normal'}</option>
+              <option value="vorteil">{de ? 'Vorteil' : 'advantage'}</option>
+              <option value="nachteil">{de ? 'Nachteil' : 'disadvantage'}</option>
+            </select>
+          </label>}
+          {Array.from({ length: anzahl }, (_, i) => <label key={i} className="field" style={{ width: 70 }}>
+            W20 {i + 1}
+            <input type="number" min={1} max={20} value={w[i]} disabled={kameraBusy} aria-label={`${label} W20 ${i + 1}`} onChange={(e) => { setW(w.map((x, j) => i === j ? e.target.value : x)); setEingetragen(false); }} />
+          </label>)}
+        </div>
+        <KameraWurfAuswahl db={db} sitzungId={sitzungId} verwendung={`${label} · ${effectiveMode}`} heldId={k.seite === 'held' ? k.ref : null} heldName={k.name} onBusyChange={setKameraBusy}
+          ersetztVorhandene={w.slice(0, anzahl).some((x) => !!x.trim())}
+          pruefen={(wurf) => passendeWuerfel(wurf, 'w20', anzahl) ? null : de ? `Dieser Angriff benötigt genau ${anzahl} W20.` : `This attack requires exactly ${anzahl} d20 roll(s).`}
+          onUse={(wurf) => { setW([String(wurf.wuerfel[0]!.wert), wurf.wuerfel[1] ? String(wurf.wuerfel[1].wert) : '']); setEingetragen(false); }} />
+        {text && <div className="row">
+          <span className={gelungen ? 'ok' : 'warn-text'} role="status">{text}</span>
+          <button type="button" disabled={eingetragen} onClick={() => { onLog(`${label}: ${text}`); setEingetragen(true); }}>{de ? 'Angriff protokollieren' : 'Record attack'}</button>
+        </div>}
+        <p className="muted" style={{ margin: '6px 0 0' }}>{de ? 'Werte und Modifikatoren sind frei änderbar. Schaden wird separat über „Treffer“ angewendet.' : 'Values and modifiers remain editable. Apply damage separately with “Hit”.'}</p>
+      </fieldset>}
+    </div>
+  );
+}
 
 // ------------------------------------------------------------------ Quests am Tisch
 

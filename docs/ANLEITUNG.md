@@ -62,19 +62,85 @@ Beteiligten und Vorschlägen, wie es weitergehen kann. Jede Szene ist jederzeit 
   des Spielabends oder Abmelden wird die Aufnahme gestoppt und gespeichert. Das Audio bleibt
   auf deinem Gerät.
 
-## Würfelkamera (im Aufbau)
+## Würfelkamera
 
-Unter **Helden → Würfelkamera** richtest du eine Kamera über der Würfelschale ein. Bisher erkennt die App, wann ein Wurf fertig ist, und findet und zählt die Würfel. Zahlen ablesen und Würfel den Spielern zuordnen folgen in den nächsten Schritten.
+Unter **Würfelkamera** in der Hauptnavigation (auch unter **Helden → Würfelkamera**) richtest du
+eine Kamera über der Schale ein. Die App erkennt still liegende Würfel, schlägt Spieler und Werte
+vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben überall möglich.
 
-1. **Kamera starten.** Eine externe USB-Webcam oder ein Handy, das als Webcam angeschlossen ist (Continuity Camera am Mac, Handy als Webcam unter Windows 11, DroidCam). Am besten senkrecht von oben, 30 bis 50 cm über der Schale, gleichmäßiges Licht.
-2. **Schalenbereich ziehen.** Im Kamerabild einen Rahmen um den Boden der Schale ziehen. Alles außerhalb wird ignoriert.
-3. **Leere Schale aufnehmen.** Schale leeren, Hände weg, aufnehmen. Wenn sich das Licht stark ändert, neu aufnehmen.
-4. **Einen W20 einmessen.** Genau einen W20 hineinlegen und einmessen. Daran erkennt die App, wie viele Würfel es sind, wenn sie sich berühren.
+### Einrichten und anlernen
 
-Ein Wurf wird ausgewertet, sobald die Würfel still liegen. Würfel, die vom letzten Wurf liegen geblieben sind, werden gestrichelt markiert. Ragt eine Hand in die Schale, wartet die App. Das Kamerabild verlässt das Gerät nicht; gespeichert wird nur ein kleines Bild der leeren Schale im Browser.
+1. **Kamera starten.** Externe USB-Webcam oder ein Handy als Webcam möglichst senkrecht über der
+   Schale aufstellen, mit gleichmäßigem Licht und gut lesbaren Zahlen.
+2. **Schalenbereich ziehen.** Im Kamerabild den Boden der Schale markieren. Alles außerhalb wird
+   ignoriert. Für genaue Grenzen gibt es zusätzlich Prozentfelder.
+3. **Leere Schale aufnehmen.** Schale leeren, Hände herausnehmen und aufnehmen. Nach deutlichen
+   Änderungen von Licht oder Kameraposition erneut aufnehmen.
+4. **Einen Würfel einmessen.** Genau einen Würfel hineinlegen. Weitere Größen lernt die App mit
+   den jeweiligen Würfelsätzen. Berührende oder überlappende Würfel können trotzdem unsicher sein.
+5. **Würfelsatz anlegen.** Für jeden Spieler und jede Würfelart einen eigenen Satz registrieren:
+   Spielername, optional der zugehörige Held, Art, Anzahl und Bezeichnung. Verschiedene Farben
+   helfen bei der Zuordnung. Ähnliche Farben werden ausdrücklich als unsicher angezeigt.
+6. **Anlernen.** Beim Satz *Anlernen* wählen, seine Würfel einzeln oder nebeneinander würfeln und
+   die sichtbaren Werte in den Ausschnitten eintragen. Mit *Muster übernehmen* speichern. Alle
+   Seiten und verschiedene Drehungen anlernen; die Seitenübersicht zeigt den Fortschritt.
+   Anschließend *Anlernen beenden* wählen. Trainingswürfe gelangen nicht ins Spielprotokoll.
 
-Nach einem Wechsel der Kamera müssen Schalenbereich, Hintergrund und Würfelgröße neu
-eingemessen werden.
+Unterstützt werden **W4, W6, W8, W10, W12 und W20** sowie der **W10-Zehnerwürfel** für W100.
+Beim normalen W10 wird eine aufgedruckte **0 als 10** eingetragen; beim Zehnerwürfel stehen die
+Werte **0, 10, …, 90**, wobei 0 die aufgedruckte 00 bedeutet. Beim W4 gelten je nach Bauart die
+zusammengehörigen Zahlen an Spitze oder Basis. Diese Beschriftungen besonders sorgfältig prüfen.
+Auch W6 mit Augen werden als Muster angelernt.
+
+### Würfe prüfen und bestätigen
+
+Sobald die Würfel still liegen, erscheint ihr Bild im **Wurfprotokoll**. Bereits liegende Würfel
+sind markiert und zunächst ausgelassen. Neue Würfel stehen von links nach rechts. Korrigiere bei
+Bedarf Satz, Spieler, Held, Art und Wert, dann wähle *Bestätigen* für die betreffende Spielergruppe.
+Auch ein als passend erkannter Vorschlag braucht diese Bestätigung. Sie verbessert bei einem
+passenden Satz zugleich die lokalen Muster. Unbrauchbare Würfe lassen sich verwerfen.
+
+Für **W100** genau einen Zehnerwürfel und einen normalen W10 desselben Spielers auswählen und
+*Als W100-Paar bestätigen* aktivieren. Die App kombiniert beide erst nach dieser ausdrücklichen
+Wahl: beispielsweise 30 + 7 = 37, 00 + 4 = 4 und 00 + 0 = 100. Weitere Würfel lassen sich separat
+bestätigen. Ein einzelner Zehnerwürfel kann nicht versehentlich als normaler Wurf verwendet werden.
+
+### Am Spieltisch verwenden
+
+Die Kamera läuft beim Wechsel zwischen Bereichen weiter. In der Navigation bleiben Status,
+Prüfknopf und *Kamera aus* sichtbar. Am Spieltisch kannst du ausstehende Würfe unter
+*Kamerawürfe prüfen* direkt bestätigen. In den jeweiligen Eingaben wählst du anschließend einen
+**bestätigten Wurf** aus und klickst auf *Werte übernehmen*:
+
+- **DSA-Probe:** Ein bis drei W20 füllen freie Felder von links nach rechts.
+- **D&D-Probe oder Angriff:** Normal genau ein W20, bei Vorteil oder Nachteil genau zwei.
+  Beide Einzelwerte bleiben sichtbar; die App verwendet den höheren bzw. niedrigeren.
+- **Initiative:** Ein W6 bei DSA bzw. ein W20 bei D&D wird zur Initiative-Basis addiert.
+- **Angriff:** AT und Modifikator bei DSA bzw. Angriffsbonus und Ziel-RK bei D&D bleiben editierbar.
+  Das Ergebnis lässt sich protokollieren; Schaden wird weiterhin gesondert angewendet.
+- **Schaden:** Die Würfelsumme plus Schadensmodifikator füllt zunächst das Schadensfeld.
+  Erst *Treffer* verändert die Lebenspunkte des ausgewählten Ziels.
+
+Vorhandene Eingaben werden nur nach ausdrücklicher Freigabe ersetzt. Würfe anderer oder nicht
+zugeordneter Spieler benötigen ebenfalls eine bewusste Auswahl. Jeder bestätigte Vorschlag lässt
+sich nur einmal übernehmen. Bestätigung und Verwendung erscheinen während eines Spielabends im
+Logbuch. Würfe ohne laufenden Abend werden bei der Verwendung dem gewählten Abend zugeordnet;
+Würfe aus einem anderen Abend werden nicht angeboten. Nicht benötigte bestätigte Vorschläge
+lassen sich verwerfen, ihr vorhandener Logbucheintrag bleibt erhalten.
+
+### Speicherung und Grenzen
+
+Kamerabilder werden lokal verarbeitet. Noch ungeprüfte Ausschnitte liegen nur im Arbeitsspeicher;
+*Kamera aus*, Abmelden oder Neuladen verwirft sie. Höchstens acht Würfe warten gleichzeitig auf
+Prüfung. Bestätigte Werte, Muster und Kalibrierung bleiben auf dem Gerät und sind nach Konten
+getrennt. Nur die bestätigten Textwerte im Spielprotokoll werden mit dem Server abgeglichen.
+Nach einem Neuladen startet die Kamera erst wieder auf deinen Klick.
+
+Nach einem Kamerawechsel müssen Schalenbereich, Hintergrund, Würfelgröße und die Muster für die
+neue Kamera eingerichtet werden. Für verlässliche Vorschläge braucht jeder Satz alle Seiten;
+Glanz, ähnliche Farben, Verdeckungen und kleine oder mehrdeutige Ziffern erfordern Korrekturen.
+Die automatischen Bildtests verwenden synthetische Würfel. Die tatsächliche Erkennungsqualität
+mit deiner Kamera und deinen Würfeln muss in einer Proberunde geprüft werden.
 
 ## Nach dem Spielabend
 

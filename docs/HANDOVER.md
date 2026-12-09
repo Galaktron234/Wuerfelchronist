@@ -4,8 +4,10 @@ Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst gan
 
 ## Aktueller Korrekturstand
 
-Der aktuelle Auftrag lautet, die gefundenen Fehler direkt in den Dateien zu beheben und zu pushen.
-Die Änderungen bauen auf `4c290d4112af0cacf56cec54b428d4847c516e72` auf.
+Die Fehlerkorrekturen sind in `3cbf50c` abgeschlossen und bauen auf
+`4c290d4112af0cacf56cec54b428d4847c516e72` auf. Der anschließende Auftrag „feature beenden“
+umfasst die bisher offenen Würfelkamera-Schritte 2 bis 4. Diese sind jetzt implementiert.
+Der Nutzer übernimmt den Push selbst; aus dieser Arbeitsumgebung besteht kein Zugriff auf seinen Mac.
 
 - Kontogetrennter Gerätespeicher mit sicherer Übernahme alter Dokumente, abgebrochenen Syncs beim
   Kontowechsel und an das ursprüngliche Konto gebundenen laufenden Schreibvorgängen.
@@ -28,16 +30,21 @@ ihrem Konto zugeordnet; nicht zuordenbare Offline-Entwürfe werden angezeigt und
 als Geräte-Rettungsexport sichern. Dieser Export kann Daten mehrerer früher verwendeter Konten enthalten.
 Audio bleibt lokal. Für die erstmalige Zuordnung des Altbestands ist eine Online-Anmeldung nötig.
 
-Die ausstehenden Würfelkamera-Schritte 2 bis 4 sind weiterhin unten beschrieben.
+Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardwareprüfung sind unten beschrieben.
 
 ## Nutzer und Regeln
 
-- Der Nutzer heißt Galaktron234 und schreibt Deutsch. Antworte auf Deutsch, kurz und in ganzen Sätzen.
-- Arbeitsweise: erst ein Plan, dann gibt der Nutzer jeden Schritt mit „los“ frei. Erst danach entwickeln.
+- Der Nutzer schreibt Deutsch. Antworte auf Deutsch, kurz und in ganzen Sätzen.
+- Aktueller Auftrag: „feature beenden“ autorisiert die vollständige Implementierung. Die frühere
+  schrittweise Freigabe mit „los“ war der damalige Arbeitsablauf; für diesen Auftrag wurde keine
+  erneute Freigabe verlangt.
 - Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
 - Jede Commit-Nachricht endet mit einer Co-Authored-By-Zeile für das Modell, das committet.
-- **Push:** Nach jedem Commit nach https://github.com/Galaktron234/Wuerfelchronist.git (Branch `main`) pushen. Den Zugriff in der jeweiligen Umgebung prüfen und einen fehlgeschlagenen Push ausdrücklich melden. Der frühere Übergabestand nennt `26b516d` als ersten Push.
+- **Push:** Der Nutzer hat zuletzt ausdrücklich festgelegt, dass er selbst pusht. Änderungen lokal
+  committen und einen anwendbaren Patch bereitstellen. Ziel bleibt
+  https://github.com/Galaktron234/Wuerfelchronist.git (Branch `main`). Der vorherige Pushversuch
+  scheiterte an fehlendem Git-Zugriff; die verbundenen GitHub-Zugangsdaten erreichen dieses Repository nicht.
 
 ## Wo der Code liegt
 
@@ -61,14 +68,17 @@ Die ausstehenden Würfelkamera-Schritte 2 bis 4 sind weiterhin unten beschrieben
 
 Befehle:
 
-- Unit-Tests: `pnpm -r test`. Am 09.12. nach den Korrekturen alle 170 grün: shared 76, web 59, server 35.
-- Typen prüfen: `pnpm -r typecheck`. Nach den Korrekturen erfolgreich.
-- Produktionsbuild: `pnpm -r build`. Nach den Korrekturen erfolgreich, einschließlich generiertem Offline-Cache.
+- Unit-Tests: `pnpm -r test`. Am 09.12. mit der fertigen Würfelkamera alle 231 grün:
+  shared 76, web 120, server 35. Nach der letzten Korrektur der Kamerawechsel-Reihenfolge
+  wurden die 17 betroffenen Laufzeit-/UI-Tests erneut erfolgreich ausgeführt.
+- Typen prüfen: `pnpm -r typecheck`. Erfolgreich.
+- Produktionsbuild: `pnpm -r build`. Erfolgreich, einschließlich generiertem Offline-Cache.
 - e2e:
   1. Web bauen.
   2. Server mit frischer Datenbank starten: `cd apps/server && SLZ_WEB_ROOT=../web/dist SLZ_DATA_DIR=/tmp/frisch PORT=3000 node --import tsx src/main.ts`.
   3. Warten, bis der Server antwortet. Der Start dauert etwa 7 Sekunden.
-  4. `npx playwright test -c e2e/playwright.config.ts` ausführen. Der ältere Übergabestand meldete 13 grüne Tests.
+  4. `npx playwright test -c e2e/playwright.config.ts` ausführen. Die Testentdeckung mit `--list`
+     findet jetzt 14 Tests; der ältere Übergabestand meldete 13 ausgeführte grüne Tests.
   - In der aktuellen Korrekturumgebung nicht erneut ausführbar: Chromium fehlt; der Browserdownload
     wurde mit HTTP 403 abgewiesen. Die Browserläufe scheiterten vor dem eigentlichen Testinhalt.
     `m2.spec.ts` ist auf den ausdrücklichen Beginn der ersten Runde angepasst.
@@ -84,61 +94,82 @@ Befehle:
   - Probesitzung mit der Gruppe
   - Transkription mit echtem Audio testen
 
-## Laufende Arbeit: Würfelkamera
+## Würfelkamera: Schritte 1 bis 4 implementiert
 
-Der Plan steht im Doc https://claude.ai/artifact/R2Ui43BCJt2DLGe14arF4T.
+Der ursprüngliche Plan steht im Doc https://claude.ai/artifact/R2Ui43BCJt2DLGe14arF4T.
+Die Bedienung ist in `docs/ANLEITUNG.md` beschrieben.
 
-Entscheidungen des Nutzers:
+Vorgaben des Nutzers:
 
-- Es wird nur in eine Schale gewürfelt.
-- Jeder Spieler hat Würfel in einer eigenen Farbe. Die Zuordnung per Farbe muss genau sein.
-- DSA: Pro Wurf kommen 1, 2 oder 3 W20. Die App erkennt die Anzahl und füllt Wurf 1 bis 3 der Reihe nach, von links nach rechts.
-- Jeder Wert braucht die Bestätigung des SL.
-- Kamera: eine externe Webcam oder ein Handy als Webcam.
-- Es gibt kein echtes Testmaterial. Getestet wird mit erzeugten Bildern.
+- Eine gemeinsame Schale, eigene Würfelfarbe je Spieler; unsichere Farben ausdrücklich prüfen.
+- DSA: Ein bis drei neue W20 füllen freie Felder von links nach rechts.
+- Jeder Wert braucht eine Bestätigung des SL und bleibt anschließend editierbar.
+- Externe Webcam oder Handy als Webcam, Verarbeitung ausschließlich lokal.
+- Kein echtes Kameramaterial verfügbar; Bildtests sind synthetisch.
 
-Die vier Schritte:
+### Laufzeit und Erkennung
 
-1. **Kamera und Schale.** Fertig (`37c1db3`).
-   - Code in `apps/web/src/lib/wuerfel/bild.ts` und `erkennung.ts`. Ohne OpenCV, in reinem TypeScript.
-   - Ablauf: Leere Schale als Hintergrund. Eine schattenfeste Maske trennt die Würfel ab. Komponenten werden mit k-Means geteilt, die Anzahl ergibt sich aus der eingemessenen Würfelfläche.
-   - `WurfErkenner` liefert die Ereignisse bewegung, wurf, leer und hand. Würfel, die schon lagen, markiert er mit `liegtNoch`.
-   - Oberfläche: `apps/web/src/views/WuerfelKamera.tsx`, erreichbar über Helden → Reiter „Würfelkamera“.
-   - Einstellungen liegen in localStorage `slz.wuerfelkamera`, der Hintergrund in Dexie meta.
-   - Der e2e-Test `e2e/wuerfelkamera.spec.ts` ersetzt getUserMedia durch einen Canvas.
-2. **Würfel registrieren und lesen.** Freigegeben, Logik fertig, die Oberfläche fehlt noch.
-   - `lesen.ts`:
-     - `musterAus` nimmt ein Muster von 32×32 Pixeln, gemessen als „Tinte“, also als Abweichung vom Median.
-     - `drehungen` erzeugt 40 Winkel mal 5 Verschiebungen.
-     - `lesen(gedreht, muster, seiten)` meldet „sicher“ nur, wenn alle Seiten angelernt sind, die Güte mindestens 0,75 und der Abstand mindestens 0,04 beträgt.
-     - `anlernen` behält höchstens 4 Muster je Seite.
-     - Rechenzeit: etwa 60 ms für die Drehungen und 100 ms für 120 Muster.
-   - `farbe.ts`: Lab-Werte und Abstand. Die Helligkeit zählt nur mit dem Faktor 0,6.
-   - `saetze.ts`:
-     - `WuerfelSatz` speichert Spieler, heldId, Art, Anzahl, Bezeichnung, Lab-Farbe, Fläche und Muster.
-     - `messungUebernehmen` übernimmt eine bestätigte Messung in den Satz.
-     - `zuordnen` vergleicht Farbe und Größe. Ab einem Abstand über 32 gehört der Würfel niemandem. Sicher ist die Zuordnung bei einem Abstand bis 18 und mindestens 8 Vorsprung vor dem nächsten Satz.
-     - `aehnlichePaare` warnt bei einem Farbabstand unter 15.
-   - Dexie-Tabelle `wuerfelsaetze` (eingeführt in Store-Version 3, aktuell Version 4). Sie bleibt nur auf dem Gerät.
-   - Tests: `apps/web/test/wuerfellesen.test.ts`. Der Generator in `test/wuerfelbild.ts` zeichnet 5×7-Ziffern; 6 und 9 sind unterstrichen.
-   - **Nächste Arbeit an Schritt 2:**
-     - a) In `WuerfelKamera.tsx` einen Bereich „Würfel der Spieler“ anlegen:
-       - Satz anlegen mit dem Feld Spieler (Datalist mit den Heldennamen aus den Dokumenten vom Typ `held`), dazu Art, Anzahl und Bezeichnung.
-       - Liste der Sätze mit Farbpunkt (`labZuCss`) und „Seiten bekannt x/20“.
-       - Warnungen aus `aehnlichePaare`.
-       - Entfernen.
-     - b) Anlernmodus für einen Satz:
-       - Bei jedem `wurf`-Ereignis zeigt die App die Ausschnitte mit Zahlfeldern, die mit der Lesung vorbefüllt sind.
-       - „Übernehmen“ ruft `messungUebernehmen` mit `musterAus(großesBild, w, art)` bei Winkel 0 auf.
-       - Das große Bild kommt per `getImageData` vom Video in voller Auflösung. Als Kameraauflösung besser 1920×1080 anfordern.
-     - c) Würfelprotokoll statt „Zuletzt erkannt“:
-       - Neue Würfel (`!liegtNoch`) mit `zuordnen` einem Spieler zuordnen und mit `lesen(drehungen(...), satz.muster, SEITEN[art])` ablesen.
-       - Pro Wurf nach Spieler gruppieren. Wert und Spieler sind änderbar, unsichere Angaben markiert.
-       - „Bestätigen“ lernt nach: Muster und Farbe gehen in den bestätigten Satz.
-     - d) Den e2e-Test erweitern: Die falsche Kamera muss die Zahlen gedreht zeichnen (`ctx.rotate`). Dann anlernen und ablesen prüfen.
-     - e) Den W6 vorerst ebenfalls per Muster lesen. Augenzählen ist optional.
-3. **Am Spieltisch.** Werte als Vorschlag in die Probe übernehmen: DSA Wurf 1 bis 3, dazu Initiative, Angriff und Schaden. Würfe ins Logbuch schreiben. Dafür muss die Kamera-Laufzeit aus der Seite in einen App-weiten Dienst oder Provider wandern.
-4. **Alle D&D-Würfel.** W4 bis W12 und W100, dazu Vorteil und Nachteil.
+- `apps/web/src/lib/wuerfel/laufzeit.ts` besitzt Stream, Video, Erkennung und flüchtige Vorschläge.
+  `App.tsx` initialisiert sie mit dem Kontospeicher und übergibt den aktuellen Spielabend.
+  Navigation beendet den Stream nicht; Kamera aus, Logout und Kontowechsel stoppen ihn.
+  Auch verspätete Berechtigungsantworten werden abgebrochen, ihre Tracks geschlossen.
+- Einstellungen sind pro Kontospeicher in localStorage abgelegt. Der kleine Hintergrund liegt in
+  Dexie `meta`. Auflösung und Kamerawechsel werden geprüft; neue Kameras brauchen neue Kalibrierung.
+- `bild.ts`, `erkennung.ts`, `farbe.ts`: Hintergrundabzug, Stillstand, Hände, alte/neue Würfel,
+  Zählung und Farbabstand. Eingelernte Größen helfen bei gemischten Würfelarten; mehrdeutige
+  Anzahlen bleiben unsicher. Ein erneuter Wurf am selben Ort wird als neu erkannt.
+- Bewegungsverfolgung verwendet ein kleines Bild, Lesen und Nachlernen das Originalbild.
+  Ideal werden 1920×1080 angefordert. Höchstens acht ungeprüfte Würfe liegen im Speicher.
+  Kamerabilder werden weder gespeichert noch gesendet; Ausnahmen sind der lokale Hintergrund
+  und abstrahierte Trainingsmuster. Ausschalten verwirft ungeprüfte Würfe, keine bestätigten Werte.
+
+### Sätze, Muster und Bestätigung
+
+- `WuerfelKamera.tsx`/`.css`: direkter Navigationseintrag und bisheriger Helden-Reiter,
+  Registrierung, Bearbeitung und Entfernen von Sätzen, Heldzuordnung, Farbwarnings und Seitenübersicht.
+  `KameraStatus` bleibt in der Navigation sichtbar; `KameraWurfProtokoll` ist auch am Spieltisch eingebettet.
+- `saetze.ts` speichert Spieler, Held, Art, Anzahl, Bezeichnung, Farbe, Fläche, Muster und Kamera-ID.
+  Die Dexie-Tabelle `wuerfelsaetze` bleibt lokal im jeweiligen Konto. Metadatenänderungen erhalten
+  zwischenzeitlich eingelernte Muster; ein Artwechsel setzt unpassende Muster zurück.
+- `lesen.ts` vergleicht 32×32-Tintenmuster über Drehungen und Verschiebungen. Höchstens vier Muster
+  je gültigem Wert. Ein sicherer Vorschlag setzt vollständige, gültige Seitenabdeckung voraus,
+  zusätzlich eine Güte von mindestens 0,75 und Abstand von mindestens 0,04.
+- Im Anlernmodus werden sichtbare Werte explizit eingegeben und die Muster übernommen.
+  Im normalen Betrieb sind Spieler, Held, Art und Wert korrigierbar. Bestätigung und Nachlernen
+  erfolgen gemeinsam in einer Transaktion. Trainingswürfe erscheinen nicht im Logbuch.
+- W4, W6, W8, W10, W12 und W20 sind abgedeckt. W4 verwendet einen größeren Ausschnitt mit
+  Silhouettenmaske für die Randbeschriftung; die tatsächlichen Bauformen müssen noch am Gerät
+  geprüft werden. W6-Augen werden als Muster gelernt, nicht gesondert gezählt.
+- `werte.ts`: Wertebereiche, Wurftexte, Vorteil/Nachteil und W100. Ein Zehnerwürfel (`w10z`)
+  hat Werte 0, 10, …, 90; der normale W10 hat 1–10, gedruckte 0 = 10. W100 entsteht ausschließlich
+  aus einem ausdrücklich bestätigten Paar desselben Spielers. 00 + 0 = 100. Alle 100 Kombinationen
+  werden getestet; weitere Würfel desselben Bildes können getrennt bestätigt werden.
+
+### Speicherung und Spieltisch
+
+- `wuerfe.ts` speichert bestätigte, bildfreie Werte in `meta` unter
+  `wuerfelkamera.bestaetigte.v1`, gebunden an Konto, Spieler/Held und gegebenenfalls Sitzung.
+  Höchstens 200 offene Werte; keine offene Eingabe wird still verdrängt. Bis zu 100 verbrauchte
+  Vorschläge bleiben als Gerätehistorie. Bestätigung und Verwendung sind zusätzlich Ereignisse
+  vom Typ `wurf` im Spielabend und werden mit dessen Dokument synchronisiert.
+- Bestätigungs-IDs verhindern doppelte Logs; Verbrauch ist transaktional und verhindert die
+  Mehrfachverwendung durch Doppelklick oder konkurrierende Ansichten. Andere oder beendete Sitzungen
+  werden abgewiesen. Ungebundene Würfe können einem laufenden Spielabend bewusst zugeordnet werden.
+- Die Initiative wird mit Log und Verbrauch in derselben Transaktion gespeichert. Speicherfehler
+  rollen alles zurück. Verschwindet oder wechselt das Zielformular während der Übernahme, bricht
+  ein AbortSignal die noch offene Transaktion ab, und der Wurf bleibt verfügbar.
+- `KameraWurfAuswahl.tsx` zeigt ausschließlich bestätigte, noch verfügbare Vorschläge. Fremde
+  Spieler und das Überschreiben vorhandener Eingaben benötigen eine ausdrückliche Auswahl.
+  Verwerfen lässt den bestehenden Logbucheintrag erhalten.
+- `Spieltisch.tsx`: DSA-Proben füllen freie W20-Felder, D&D verlangt einen oder zwei W20 passend
+  zu Normal/Vorteil/Nachteil. Initiative addiert W6 bzw. W20 zur Basis. Ein editierbarer
+  Angriffscheck nutzt die bestehenden DSA/D&D-Regeln. Schadenswürfel plus Modifikator füllen
+  ausschließlich das Eingabefeld; erst die vorhandene Trefferaktion ändert Lebenspunkte.
+- Automatische Tests decken gültige Werte, Rotation, Kalibrierung, Training, Bestätigung,
+  Kontogrenzen, Sitzungsgrenzen, Doppelklick und Übernahme in die Spieltischfelder ab.
+  `e2e/wuerfelkamera.spec.ts` zeichnet gedrehte Zahlen und enthält Einrichtung, Anlernen,
+  Bestätigung, Navigation und erneutes Öffnen. Browserdurchlauf und echte Webcam-Proberunde
+  stehen in dieser Umgebung weiterhin aus (siehe Befehle oben).
 
 ## Projektnotizen
 

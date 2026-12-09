@@ -1,4 +1,4 @@
-import { helligkeit, type Bild } from './bild';
+import { helligkeit, type Bereich, type Bild } from './bild';
 
 /**
  * Zahl auf der Oberseite eines Würfels ablesen, indem das Bild der Oberseite mit den
@@ -8,17 +8,28 @@ import { helligkeit, type Bild } from './bild';
  * Erkennung mit jedem Spielabend besser.
  */
 
-export type WuerfelArt = 'w4' | 'w6' | 'w8' | 'w10' | 'w12' | 'w20';
+/** w10z ist der Zehnerwürfel eines W100 mit den Aufschriften 00, 10, …, 90. */
+export const WUERFEL_ARTEN = ['w4', 'w6', 'w8', 'w10', 'w10z', 'w12', 'w20'] as const;
+export type WuerfelArt = (typeof WUERFEL_ARTEN)[number];
 
-export const SEITEN: Record<WuerfelArt, number> = { w4: 4, w6: 6, w8: 8, w10: 10, w12: 12, w20: 20 };
+export const SEITEN: Record<WuerfelArt, number> = { w4: 4, w6: 6, w8: 8, w10: 10, w10z: 10, w12: 12, w20: 20 };
+export const WERTE: Record<WuerfelArt, readonly number[]> = Object.fromEntries(WUERFEL_ARTEN.map((art) => [
+  art, Object.freeze(Array.from({ length: SEITEN[art] }, (_, i) => art === 'w10z' ? i * 10 : i + 1)),
+])) as Record<WuerfelArt, readonly number[]>;
+
+/** Zahlenargumente bleiben für ältere Aufrufer erhalten; Zehnerwürfel benötigen ihre Art. */
+export function gueltigeSeiten(art: WuerfelArt | number): readonly number[] {
+  if (typeof art === 'string') return WERTE[art] ?? [];
+  return Number.isInteger(art) && art >= 1 && art <= 100 ? Array.from({ length: art }, (_, i) => i + 1) : [];
+}
 
 /** Kantenlänge eines Musters in Pixeln. */
 export const MUSTER_GROESSE = 32;
 /** Höchstens so viele Muster je Seite; ältere fallen heraus. */
 export const MUSTER_JE_SEITE = 4;
 
-/** Welcher Anteil des Würfelradius die Zahl (bzw. die Augen) enthält. */
-const ANTEIL: Record<WuerfelArt, number> = { w4: 0.5, w6: 0.72, w8: 0.5, w10: 0.5, w12: 0.55, w20: 0.5 };
+/** W4-Beschriftungen können an Kanten/Spitze liegen; dort die ganze Silhouette lernen. */
+const ANTEIL: Record<WuerfelArt, number> = { w4: 1.4, w6: 0.72, w8: 0.5, w10: 0.5, w10z: 0.5, w12: 0.55, w20: 0.5 };
 
 export interface Muster {
   wert: number;
@@ -53,6 +64,22 @@ export interface Lage {
   mitte: { x: number; y: number };
   /** Fläche des Würfels als Anteil am Bild. */
   flaeche: number;
+  rahmen?: Bereich;
+  silhouette?: { breite: number; hoehe: number; daten: Uint8Array };
+}
+
+/** Die bereits erkannte Würfelsilhouette blendet Hintergrund und die äußere Kante aus. */
+function innen(lage: Lage, bild: Bild, x: number, y: number): boolean {
+  const { rahmen: r, silhouette: s } = lage;
+  if (!r || !s) return true;
+  const sx = Math.floor((x / bild.breite - r.x) / r.b * s.breite);
+  const sy = Math.floor((y / bild.hoehe - r.y) / r.h * s.hoehe);
+  if (sx < 1 || sy < 1 || sx >= s.breite - 1 || sy >= s.hoehe - 1) return false;
+  // Ein Pixel Abstand vermeidet, dass Bildinterpolation den Hintergrund wieder einmischt.
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (s.daten[(sy + dy) * s.breite + sx + dx] !== 1) return false;
+  }
+  return true;
 }
 
 /** Radius des Musterkreises in Pixeln des (großen) Bildes. */
@@ -69,27 +96,34 @@ export function musterAus(bild: Bild, lage: Lage, art: WuerfelArt, winkel = 0, d
   const c = Math.cos(winkel), s = Math.sin(winkel);
   const daten = new Float32Array(n * n);
   const werte = new Float32Array(MASKE.length);
+  const aktiv = new Uint8Array(MASKE.length);
   MASKE.forEach((p, i) => {
     const x = p % n, y = (p - x) / n;
     const u = ((x + 0.5) / n * 2 - 1) * r, v = ((y + 0.5) / n * 2 - 1) * r;
-    werte[i] = grauBilinear(bild, cx + c * u - s * v, cy + s * u + c * v);
+    const px = cx + c * u - s * v, py = cy + s * u + c * v;
+    if (art === 'w4' && !innen(lage, bild, px, py)) return;
+    aktiv[i] = 1;
+    werte[i] = grauBilinear(bild, px, py);
   });
   // „Tinte“: Abweichung vom typischen Ton der Fläche. So zählt vor allem die Zahl (hell auf
   // dunkel wie dunkel auf hell), kaum Schattierung und Kanten, die alle Seiten gemeinsam haben.
-  const sortiert = Float32Array.from(werte).sort();
+  const sortiert = werte.filter((_, i) => aktiv[i]).sort();
+  if (!sortiert.length) return daten;
   const median = sortiert[Math.floor(sortiert.length / 2)]!;
   let summe = 0;
   MASKE.forEach((p, i) => {
+    if (!aktiv[i]) return;
     const t = Math.abs(werte[i]! - median);
     daten[p] = t;
     summe += t;
   });
-  const mittel = summe / MASKE.length;
+  const mittel = summe / sortiert.length;
   let q = 0;
-  for (const p of MASKE) {
+  MASKE.forEach((p, i) => {
+    if (!aktiv[i]) return;
     daten[p]! -= mittel;
     q += daten[p]! * daten[p]!;
-  }
+  });
   const sd = Math.sqrt(q / MASKE.length) || 1;
   for (const p of MASKE) daten[p]! /= sd;
   return daten;
@@ -131,12 +165,15 @@ export const SCHWELLE = { guete: 0.75, abstand: 0.04 };
  * Seiten des Würfels angelernt sind; sonst könnte eine unbekannte Seite einer bekannten
  * ähneln.
  */
-export function lesen(gedreht: Float32Array[], muster: Muster[], seiten: number): Lesung {
-  if (muster.length === 0) return { wert: null, guete: 0, abstand: 0, sicher: false };
+export function lesen(gedreht: Float32Array[], muster: Muster[], art: WuerfelArt | number): Lesung {
+  const erlaubt = gueltigeSeiten(art);
+  const gueltig = muster.filter((m) => erlaubt.includes(m.wert) && musterGueltig(m.daten));
+  const bilder = gedreht.filter(musterGueltig);
+  if (!gueltig.length || !bilder.length) return { wert: null, guete: 0, abstand: 0, sicher: false };
   const best = new Map<number, number>();
-  for (const m of muster) {
+  for (const m of gueltig) {
     let b = -1;
-    for (const q of gedreht) {
+    for (const q of bilder) {
       const k = korrelation(q, m.daten);
       if (k > b) b = k;
     }
@@ -146,18 +183,27 @@ export function lesen(gedreht: Float32Array[], muster: Muster[], seiten: number)
   const [wert, guete] = sortiert[0]!;
   const zweiter = sortiert[1]?.[1] ?? -1;
   const abstand = guete - zweiter;
-  const vollstaendig = bekannteWerte(muster).size >= seiten;
+  const vollstaendig = erlaubt.every((w) => best.has(w));
   return { wert, guete, abstand, sicher: vollstaendig && guete >= SCHWELLE.guete && abstand >= SCHWELLE.abstand };
 }
 
 /** Neues Muster für einen Wert aufnehmen; je Wert bleiben die neuesten erhalten. */
-export function anlernen(muster: Muster[], wert: number, daten: Float32Array): Muster[] {
+export function anlernen(muster: Muster[], wert: number, daten: Float32Array, art?: WuerfelArt): Muster[] {
+  if (!Number.isInteger(wert) || wert < 0 || wert > 100 || (art && !gueltigeSeiten(art).includes(wert)))
+    throw new RangeError('Ungültiger Würfelwert zum Anlernen.');
+  if (!musterGueltig(daten)) throw new RangeError('Das Würfelbild enthält kein gültiges Muster.');
   const gleich = muster.filter((m) => m.wert === wert);
   const rest = muster.filter((m) => m.wert !== wert);
-  return [...rest, ...gleich.slice(-(MUSTER_JE_SEITE - 1)), { wert, daten }];
+  return [...rest, ...gleich.slice(-(MUSTER_JE_SEITE - 1)), { wert, daten: new Float32Array(daten) }];
 }
 
 /** Welche Werte schon angelernt sind. */
-export function bekannteWerte(muster: Muster[]): Set<number> {
-  return new Set(muster.map((m) => m.wert));
+export function bekannteWerte(muster: Muster[], art?: WuerfelArt | number): Set<number> {
+  const erlaubt = art === undefined ? null : gueltigeSeiten(art);
+  return new Set(muster.filter((m) => Number.isInteger(m.wert) && m.wert >= 0 && m.wert <= 100
+    && (!erlaubt || erlaubt.includes(m.wert)) && musterGueltig(m.daten)).map((m) => m.wert));
+}
+
+function musterGueltig(daten: Float32Array): boolean {
+  return daten?.length === MUSTER_GROESSE * MUSTER_GROESSE && daten.every(Number.isFinite);
 }

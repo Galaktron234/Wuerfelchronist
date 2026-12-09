@@ -19,7 +19,7 @@ export interface AppState {
   go(section: Section): void;
 }
 
-export const SECTIONS = ['spieltisch', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'logbuch', 'einstellungen'] as const;
+export const SECTIONS = ['spieltisch', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'wuerfelkamera', 'logbuch', 'einstellungen'] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export const AppContext = createContext<AppState | null>(null);

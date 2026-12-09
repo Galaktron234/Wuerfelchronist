@@ -6,6 +6,12 @@ Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am T
 (Proben, Kampf, spontane Szenen) und nachbereiten (Logbuch, Transkript). Läuft im Browser, auch
 ohne Internet, und gleicht sich mit dem eigenen Server ab.
 
+Die optionale **Würfelkamera** lernt die Würfel der Spieler, schlägt Werte vor und übernimmt sie
+nach Bestätigung in Proben, Initiative, Angriff und Schaden. Sie unterstützt W4 bis W20 und
+W100-Paare sowie Vorteil und Nachteil. Kamera und Anlernen bleiben lokal; die Kamera läuft beim
+Wechsel zum Spieltisch weiter. Einrichtung und Grenzen stehen in der
+[Anleitung zur Würfelkamera](docs/ANLEITUNG.md#würfelkamera).
+
 - **Installation auf dem Server:** [docs/INSTALLATION.md](docs/INSTALLATION.md)
 - **Anleitung für Spielleiter:** [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 

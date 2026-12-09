@@ -17,6 +17,8 @@ export interface Einstellungen {
   farbSchwelle: number;
   /** Fläche eines einzelnen Würfels als Anteil am Bild (eingemessen), sonst null. */
   wuerfelFlaeche: number | null;
+  /** Zusätzliche eingemessene Größen, z. B. W4 und W12 neben einem W20. */
+  wuerfelFlaechen?: number[];
 }
 
 export const STANDARD: Einstellungen = { bereich: { x: 0, y: 0, b: 1, h: 1 }, farbSchwelle: 30, wuerfelFlaeche: null };
@@ -31,6 +33,8 @@ export interface GefundenerWuerfel {
   flaeche: number;
   /** Lag schon beim letzten Stillstand an derselben Stelle (nicht neu gewürfelt). */
   liegtNoch: boolean;
+  /** Vordergrund innerhalb des Rahmens; nur im Arbeitsspeicher für randbeschriftete W4. */
+  silhouette?: { breite: number; hoehe: number; daten: Uint8Array };
 }
 
 export interface Auswertung {
@@ -48,9 +52,11 @@ export function auswerten(bild: Bild, hintergrund: Bild, e: Einstellungen): Ausw
   const roh = vordergrund(bild, hintergrund, px, { farbSchwelle: e.farbSchwelle });
   const maske = maskeGlaetten(roh, breite, hoehe);
   const gesamt = breite * hoehe;
-  const einzel = e.wuerfelFlaeche ? e.wuerfelFlaeche * gesamt : null;
+  const groessen = [...new Set([e.wuerfelFlaeche, ...(e.wuerfelFlaechen ?? [])]
+    .filter((f): f is number => typeof f === 'number' && Number.isFinite(f) && f > 0 && f <= 1))].map((f) => f * gesamt);
+  const einzel = groessen[0] ?? null;
   // Kleinste sinnvolle Fläche: ein Viertel eines Würfels, ohne Einmessung ein paar Pixel.
-  const minimum = einzel ? einzel * 0.25 : Math.max(12, gesamt * 0.0004);
+  const minimum = groessen.length ? Math.min(...groessen) * 0.25 : Math.max(12, gesamt * 0.0004);
   let anzahlUnsicher = false;
   let randBeruehrt = false;
   const wuerfel: GefundenerWuerfel[] = [];
@@ -61,7 +67,19 @@ export function auswerten(bild: Bild, hintergrund: Bild, e: Einstellungen): Ausw
       continue;
     }
     let n = 1;
-    if (einzel) {
+    if (groessen.length > 1) {
+      // Ein großer einzelner W12 darf nicht automatisch als zwei kleinere W20
+      // zerlegt werden. Flächen allein können große Einzelwürfel und anliegende
+      // kleine Würfel nicht immer unterscheiden: solche Fälle bleiben unsicher.
+      const kandidaten = groessen.map((flaeche) => {
+        const anzahl = Math.max(1, Math.round(k.flaeche / flaeche));
+        return { anzahl, fehler: Math.abs(k.flaeche / (flaeche * anzahl) - 1) };
+      }).sort((a, b) => a.fehler - b.fehler || a.anzahl - b.anzahl);
+      const passendEinzeln = kandidaten.filter((c) => c.anzahl === 1 && c.fehler <= 0.25);
+      const passend = passendEinzeln[0] ?? kandidaten[0]!;
+      n = passend.anzahl;
+      if (passend.fehler > 0.25 || kandidaten.some((c) => c.anzahl !== n && c.fehler <= 0.25)) anzahlUnsicher = true;
+    } else if (einzel) {
       const verh = k.flaeche / einzel;
       n = Math.max(1, Math.round(verh));
       // Zwischen zwei ganzen Zahlen: Zählung unsicher, der SL soll draufschauen.
@@ -78,12 +96,19 @@ export function auswerten(bild: Bild, hintergrund: Bild, e: Einstellungen): Ausw
         sx += x;
         sy += y;
       }
+      const rb = x1 + 1 - x0, rh = y1 + 1 - y0;
+      const silhouette = { breite: rb, hoehe: rh, daten: new Uint8Array(rb * rh) };
+      for (const p of teil) {
+        const x = p % breite, y = (p - x) / breite;
+        silhouette.daten[(y - y0) * rb + x - x0] = 1;
+      }
       wuerfel.push({
         rahmen: { x: x0 / breite, y: y0 / hoehe, b: (x1 + 1 - x0) / breite, h: (y1 + 1 - y0) / hoehe },
         mitte: { x: (sx / teil.length + 0.5) / breite, y: (sy / teil.length + 0.5) / hoehe },
         farbe: mittlereFarbe(bild, teil, maske),
         flaeche: teil.length / gesamt,
         liegtNoch: false,
+        silhouette,
       });
     }
   }

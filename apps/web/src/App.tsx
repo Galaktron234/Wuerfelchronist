@@ -1,5 +1,5 @@
 import type { Locale } from '@slz/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type User } from './lib/api';
 import { AppContext, SECTIONS, useApp, type Section } from './lib/app-context';
 import { APP_NAME, ZeichenKlein } from './marke';
@@ -21,6 +21,9 @@ import { LoginView } from './views/Login';
 import { SettingsView } from './views/Settings';
 import { HeroesView } from './views/Heroes';
 import { AufnahmeStatus } from './views/Aufnahme';
+import { KameraStatus, WuerfelKameraView } from './views/WuerfelKamera';
+import { initialisiereKamera, kameraKontext, stopKamera } from './lib/wuerfel/laufzeit';
+import { useAktiveSitzung } from './lib/kampf';
 
 
 export function App() {
@@ -28,6 +31,7 @@ export function App() {
   const [error, setError] = useState('');
   const locale: Locale = localStorage.getItem('slz.locale') === 'en' ? 'en' : 'de';
   const login = useCallback(async (next: User) => {
+    stopKamera();
     await stopRecording();
     await activateAccountStore(next.id);
     await rememberUser(JSON.stringify(next));
@@ -73,7 +77,21 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
   const [section, setSection] = useState<Section>(() => (localStorage.getItem(selectionKey) ? 'spieltisch' : 'abenteuer'));
   const [syncError, setSyncError] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
+  const [cameraError, setCameraError] = useState(false);
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
+  const sitzung = useAktiveSitzung(abenteuerId);
+  const sitzungRef = useRef<string | null>(null);
+  sitzungRef.current = sitzung?.id ?? null;
+
+  useEffect(() => {
+    let active = true;
+    void initialisiereKamera(accountStore)
+      .then(() => { if (active) kameraKontext(sitzungRef.current); })
+      .catch(() => { if (active) setCameraError(true); });
+    return () => { active = false; stopKamera(); };
+  }, [accountStore]);
+
+  useEffect(() => { kameraKontext(sitzung?.id ?? null); }, [sitzung?.id]);
 
   // Theme: das des gewählten Abenteuers, sonst die eigene Einstellung.
   const effectiveTheme = abenteuer?.data.themeId ?? themeId;
@@ -157,6 +175,7 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
     go: setSection,
     logout: () => {
       void (async () => {
+        stopKamera();
         // Final audio chunks must finish in the old account before another store is selected.
         await stopRecording();
         accountStore.pauseSync();
@@ -179,6 +198,7 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
       </div>}
       {syncError && <p className="warn" role="status">{locale === 'de' ? 'Abgleich nicht möglich. Lokale Änderungen bleiben auf diesem Gerät und werden erneut gesendet, sobald der Server erreichbar und die Anmeldung gültig ist.' : 'Sync unavailable. Local changes stay on this device and will be retried when the server is reachable and the session is valid.'}</p>}
       {logoutError && <p className="error" role="alert">{locale === 'de' ? 'Die Aufnahme konnte noch nicht vollständig gespeichert werden. Bitte vor dem Abmelden erneut stoppen.' : 'The recording could not be fully saved yet. Please stop it again before signing out.'}</p>}
+      {cameraError && <p className="error" role="alert">{locale === 'de' ? 'Die lokalen Einstellungen der Würfelkamera konnten nicht geladen werden. Bitte die Seite neu laden.' : 'Local dice-camera settings could not be loaded. Please reload the page.'}</p>}
       <Shell />
     </AppContext.Provider>
   );
@@ -217,10 +237,11 @@ function Shell() {
           <div>{pending > 0 ? t('status.wartend', { n: pending }) : t('status.synchron')}</div>
           <KonflikteKnopf />
           <AufnahmeStatus />
+          <KameraStatus />
         </div>
       </nav>
       <main className="main">
-        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'abenteuer' ? <AbenteuerView /> : section === 'begegnungen' ? <BegegnungenView /> : section === 'spieltisch' ? <SpieltischView /> : section === 'logbuch' ? <LogbuchView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
+        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'wuerfelkamera' ? <WuerfelKameraView /> : section === 'abenteuer' ? <AbenteuerView /> : section === 'begegnungen' ? <BegegnungenView /> : section === 'spieltisch' ? <SpieltischView /> : section === 'logbuch' ? <LogbuchView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
       </main>
     </div>
   );

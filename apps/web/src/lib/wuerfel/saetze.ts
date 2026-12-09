@@ -1,6 +1,6 @@
 import type { GefundenerWuerfel } from './erkennung';
 import { farbAbstand, mittelLab, zuLab, type Lab } from './farbe';
-import { anlernen, type Muster, type WuerfelArt } from './lesen';
+import { anlernen, gueltigeSeiten, WUERFEL_ARTEN, type Muster, type WuerfelArt } from './lesen';
 
 /**
  * Registrierte Würfel: Jeder Satz gehört einem Spieler, hat eine Art (W20, W6 …),
@@ -10,6 +10,8 @@ import { anlernen, type Muster, type WuerfelArt } from './lesen';
 
 export interface WuerfelSatz {
   id: string;
+  /** Kamera, unter der Farbe, Fläche und Seiten angelernt wurden. Fehlt bei Altbeständen. */
+  kameraId?: string | null;
   /** Held, dem die Würfel gehören (falls einer angelegt ist). */
   heldId: string | null;
   /** Name, unter dem der Wurf erscheint (Spieler oder Held). */
@@ -26,20 +28,32 @@ export interface WuerfelSatz {
   geaendert: string;
 }
 
-export function neuerSatz(teil: Pick<WuerfelSatz, 'spieler' | 'heldId' | 'art' | 'anzahl' | 'bezeichnung'>): WuerfelSatz {
-  return { id: crypto.randomUUID(), ...teil, farbe: null, farbProben: 0, flaeche: null, muster: [], geaendert: new Date().toISOString() };
+export function neuerSatz(teil: Pick<WuerfelSatz, 'spieler' | 'heldId' | 'art' | 'anzahl' | 'bezeichnung'> & Pick<Partial<WuerfelSatz>, 'kameraId'>): WuerfelSatz {
+  if (!teil.spieler.trim()) throw new RangeError('Bitte einen Spieler oder Helden angeben.');
+  if (!WUERFEL_ARTEN.includes(teil.art) || !Number.isInteger(teil.anzahl) || teil.anzahl < 1 || teil.anzahl > 100)
+    throw new RangeError('Bitte eine gültige Würfelart und eine Anzahl zwischen 1 und 100 angeben.');
+  return { id: crypto.randomUUID(), ...teil, spieler: teil.spieler.trim(), bezeichnung: teil.bezeichnung.trim(), kameraId: teil.kameraId ?? null,
+    farbe: null, farbProben: 0, flaeche: null, muster: [], geaendert: new Date().toISOString() };
 }
 
 /** Eine bestätigte Messung (Farbe, Größe und bei bekanntem Wert die Seite) übernehmen. */
-export function messungUebernehmen(satz: WuerfelSatz, w: GefundenerWuerfel, wert: number | null, muster: Float32Array | null): WuerfelSatz {
+export function messungUebernehmen(satz: WuerfelSatz, w: GefundenerWuerfel, wert: number | null, muster: Float32Array | null, kameraId?: string | null): WuerfelSatz {
+  if (wert !== null && !gueltigeSeiten(satz.art).includes(wert)) throw new RangeError('Dieser Wert passt nicht zur Würfelart.');
+  if (!Number.isFinite(w.flaeche) || w.flaeche <= 0 || w.flaeche > 1
+    || Object.values(w.farbe).some((c) => !Number.isFinite(c) || c < 0 || c > 255))
+    throw new RangeError('Die Messung enthält keine gültige Würfelfläche oder Farbe.');
+  // Ein neues Kamerabild darf die alten Vorlagen nicht unbemerkt weiterverwenden.
+  const neu = kameraId !== undefined && (satz.kameraId ?? null) !== kameraId;
+  const basis = neu ? { ...satz, farbe: null, farbProben: 0, flaeche: null, muster: [] } : satz;
   const lab = zuLab(w.farbe);
-  const n = satz.farbProben;
+  const n = basis.farbProben;
   return {
-    ...satz,
-    farbe: mittelLab(satz.farbe, n, lab),
+    ...basis,
+    ...(kameraId !== undefined ? { kameraId } : {}),
+    farbe: mittelLab(basis.farbe, n, lab),
     farbProben: n + 1,
-    flaeche: satz.flaeche === null ? w.flaeche : (satz.flaeche * Math.min(n, 30) + w.flaeche) / (Math.min(n, 30) + 1),
-    muster: wert !== null && muster ? anlernen(satz.muster, wert, muster) : satz.muster,
+    flaeche: basis.flaeche === null ? w.flaeche : (basis.flaeche * Math.min(n, 30) + w.flaeche) / (Math.min(n, 30) + 1),
+    muster: wert !== null && muster ? anlernen(basis.muster, wert, muster, basis.art) : basis.muster,
     geaendert: new Date().toISOString(),
   };
 }
@@ -57,7 +71,7 @@ export const FREMD = 32;
 const SICHER = { abstand: 18, vorsprung: 8 };
 
 function abstandZu(lab: Lab, flaeche: number, s: WuerfelSatz): number {
-  if (!s.farbe) return Infinity;
+  if (!s.farbe || !Number.isFinite(flaeche) || flaeche <= 0 || !Object.values(s.farbe).every(Number.isFinite)) return Infinity;
   const groesse = s.flaeche ? 40 * Math.abs(Math.log(flaeche / s.flaeche)) : 0;
   return farbAbstand(lab, s.farbe) + groesse;
 }

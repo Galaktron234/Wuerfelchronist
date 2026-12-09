@@ -16,7 +16,7 @@ const L = {
     sitzungTitel: 'Titel des Spielabends', zeitleiste: 'Zeitleiste', zusammenfassung: 'Zusammenfassung', belohnungen: 'Vergebene Belohnungen', faeden: 'Offene Fäden für nächstes Mal',
     fadenHinzu: '+ Faden', eintragHinzu: '+ Eintrag', abschliessen: 'Logbuch abschließen', wiederOeffnen: 'Wieder bearbeiten', loeschen: 'Spielabend löschen', wirklich: 'Wirklich?',
     gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …', entfernen: 'Entfernen', keineEintraege: 'Keine Ereignisse aufgezeichnet.', transkript: 'Transkript',
-    szene: 'Szene', probe: 'Probe', 'kampf-start': 'Kampf', 'kampf-ende': 'Kampfende', schaden: 'Treffer', notiz: 'Notiz', entscheid: 'SL-Entscheid', quest: 'Quest', belohnung: 'Belohnung', aufnahme: 'Aufnahme',
+    szene: 'Szene', probe: 'Probe', wurf: 'Würfelwurf', 'kampf-start': 'Kampf', 'kampf-ende': 'Kampfende', schaden: 'Treffer', notiz: 'Notiz', entscheid: 'SL-Entscheid', quest: 'Quest', belohnung: 'Belohnung', aufnahme: 'Aufnahme',
     dauer: '{von} bis {bis}', keineTreffer: 'Nichts gefunden.', sprecherN: 'Sprecher {n}', sprecherTitel: 'Wer ist wer?', sprecherHinweis: 'Die Stimmen sind anonym erkannt. Gib jeder Kennung einen Namen oder Charakter; einzelne Zeilen kannst du unten umstellen.', unbekannt: '–', sprecherFuer: 'Sprecher für {zeit}', textFuer: 'Text {zeit}', nameFuer: 'Name für {kennung}', drucken: 'Chronik drucken …', abendDrucken: 'Diesen Spielabend drucken …', erledigt: 'erledigt',
   },
   en: {
@@ -26,7 +26,7 @@ const L = {
     sitzungTitel: 'Session title', zeitleiste: 'Timeline', zusammenfassung: 'Summary', belohnungen: 'Rewards given', faeden: 'Open threads for next time',
     fadenHinzu: '+ Thread', eintragHinzu: '+ Entry', abschliessen: 'Finish logbook', wiederOeffnen: 'Edit again', loeschen: 'Delete session', wirklich: 'Really?',
     gespeichert: 'Saved automatically', speichert: 'Saving …', entfernen: 'Remove', keineEintraege: 'No events recorded.', transkript: 'Transcript',
-    szene: 'Scene', probe: 'Check', 'kampf-start': 'Combat', 'kampf-ende': 'Combat end', schaden: 'Hit', notiz: 'Note', entscheid: 'GM ruling', quest: 'Quest', belohnung: 'Reward', aufnahme: 'Recording',
+    szene: 'Scene', probe: 'Check', wurf: 'Dice roll', 'kampf-start': 'Combat', 'kampf-ende': 'Combat end', schaden: 'Hit', notiz: 'Note', entscheid: 'GM ruling', quest: 'Quest', belohnung: 'Reward', aufnahme: 'Recording',
     dauer: '{von} to {bis}', keineTreffer: 'Nothing found.', sprecherN: 'Speaker {n}', sprecherTitel: 'Who is who?', sprecherHinweis: 'Voices were detected anonymously. Give each label a name or character; you can change single lines below.', unbekannt: '–', sprecherFuer: 'Speaker for {zeit}', textFuer: 'Text {zeit}', nameFuer: 'Name for {kennung}', drucken: 'Print chronicle …', abendDrucken: 'Print this session …', erledigt: 'done',
   },
 };
@@ -95,7 +95,7 @@ function Sitzungen({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
 }
 
 const ICON: Record<Ereignis['art'], string> = {
-  szene: '◈', probe: '⚄', 'kampf-start': '⚔', 'kampf-ende': '⚑', schaden: '✦', notiz: '✎', entscheid: '⚖', quest: '❖', belohnung: '✪', aufnahme: '●',
+  szene: '◈', probe: '⚄', wurf: '⚅', 'kampf-start': '⚔', 'kampf-ende': '⚑', schaden: '✦', notiz: '✎', entscheid: '⚖', quest: '❖', belohnung: '✪', aufnahme: '●',
 };
 
 function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
