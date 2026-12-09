@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+.git
+var
+daten
+test-results
+playwright-report
+e2e/out
+apps/web/public/ort
+**/*.db
+**/*.db-*
+.env
+!.sandbox-ca.crt

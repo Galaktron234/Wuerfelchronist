@@ -1,0 +1,30 @@
+# SL-Zentrale
+
+Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
+(Proben, Kampf, spontane Szenen) und nachbereiten (Logbuch, Transkript). Läuft im Browser, auch
+ohne Internet, und gleicht sich mit dem eigenen Server ab.
+
+- **Installation auf dem Server:** [docs/INSTALLATION.md](docs/INSTALLATION.md)
+- **Anleitung für Spielleiter:** [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
+
+## Entwicklung
+
+```sh
+pnpm install
+pnpm --filter @slz/server dev      # Server auf http://127.0.0.1:3000
+pnpm --filter @slz/web dev         # Oberfläche mit Vite
+pnpm test                          # Unit-Tests
+pnpm typecheck
+```
+
+Ende-zu-Ende-Tests (Playwright) gegen einen frischen Server:
+
+```sh
+pnpm --filter @slz/web build
+SLZ_DATA_DIR=/tmp/slz SLZ_WEB_ROOT=$PWD/apps/web/dist pnpm --filter @slz/server start &
+npx playwright test -c e2e/playwright.config.ts
+# gegen die Docker-Installation: SLZ_URL=https://localhost npx playwright test -c e2e/playwright.config.ts
+```
+
+Aufbau: `packages/shared` (Datenmodell, Regeln, Parser), `apps/server` (Fastify, SQLite),
+`apps/web` (React, IndexedDB), `data/` (Regeldaten: Optolith 1.5.2, SRD 5.2.1), `e2e/`.

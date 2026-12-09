@@ -1,0 +1,11 @@
+# Caddy holt das HTTPS-Zertifikat automatisch (Let's Encrypt) und leitet an die App weiter.
+# Die Domain kommt aus der Datei .env (SLZ_DOMAIN). Mit SLZ_DOMAIN=localhost gibt es ein
+# lokales Zertifikat zum Ausprobieren.
+{$SLZ_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy app:3000
+}

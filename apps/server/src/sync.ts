@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { nextSeq, type DB } from './db/database';
+import { datenstand, nextSeq, type DB } from './db/database';
 
 /**
  * Abgleich zwischen Browser (offline) und Server.
@@ -27,6 +27,8 @@ export type SyncChange = z.infer<typeof SyncChange>;
 export const SyncRequest = z.object({
   deviceId: z.string().min(1),
   cursor: z.number().int().min(0),
+  /** Datenstand, mit dem der Browser zuletzt abgeglichen hat (fehlt beim ersten Mal). */
+  stand: z.string().optional(),
   changes: z.array(SyncChange).max(5000),
 });
 
@@ -47,6 +49,12 @@ export interface SyncResponse {
   /** Alle Dokumente, die sich seit dem Cursor geändert haben. */
   pull: ServerDoc[];
   cursor: number;
+  stand: string;
+  /**
+   * Der Server wurde auf eine Sicherung zurückgesetzt (oder ist neu): Nichts wurde übernommen.
+   * Der Browser holt alles neu und lädt danach seine neueren Fassungen wieder hoch.
+   */
+  neuAufgesetzt?: boolean;
 }
 
 interface DocRow {
@@ -75,6 +83,11 @@ const toDoc = (r: DocRow): ServerDoc => ({
 
 export function sync(db: DB, ownerId: string, req: z.infer<typeof SyncRequest>): SyncResponse {
   return db.transaction((): SyncResponse => {
+    const stand = datenstand(db);
+    const seqJetzt = (db.prepare('SELECT value FROM seq WHERE id = 1').get() as { value: number }).value;
+    if ((req.stand !== undefined && req.stand !== stand) || req.cursor > seqJetzt) {
+      return { accepted: [], conflicts: [], pull: [], cursor: req.cursor, stand, neuAufgesetzt: true };
+    }
     const accepted: SyncResponse['accepted'] = [];
     const conflicts: SyncResponse['conflicts'] = [];
     const get = db.prepare('SELECT * FROM documents WHERE id = ?');
@@ -117,6 +130,6 @@ export function sync(db: DB, ownerId: string, req: z.infer<typeof SyncRequest>):
       .prepare('SELECT * FROM documents WHERE owner_id = ? AND seq > ? ORDER BY seq')
       .all(ownerId, req.cursor) as DocRow[];
     const cursor = rows.length > 0 ? rows.at(-1)!.seq : req.cursor;
-    return { accepted, conflicts, pull: rows.map(toDoc), cursor };
+    return { accepted, conflicts, pull: rows.map(toDoc), cursor, stand };
   })();
 }

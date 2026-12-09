@@ -3,9 +3,11 @@ import fastifyStatic from '@fastify/static';
 import { checkAll, dnd2024, dsa5, LibraryEntry, SystemId, t, type CheckResult, type Locale } from '@slz/shared';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { z } from 'zod';
-import { countUsers, createUser, login, logout, userForSession, type User } from './auth';
+import { checkPassword, countUsers, createUser, listUsers, login, logout, setPassword, userForSession, type User } from './auth';
+import { sicherungAnlegen, sicherungenAuflisten } from './backup';
 import type { DB } from './db/database';
 import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
 import { dsa5Regeldaten, readOptolith } from './rules-import';
@@ -23,7 +25,30 @@ export interface AppOptions {
   fetcher?: typeof fetch;
   /** Ordner mit lokalen Sprachmodellen für die Transkription (SLZ_DATA_DIR/modelle). */
   modelleDir?: string;
+  /** Ordner für die Datensicherungen (SLZ_DATA_DIR/sicherungen). */
+  sicherungDir?: string;
+  /** Hinter einem Reverse-Proxy (Caddy): X-Forwarded-* vertrauen. */
+  trustProxy?: boolean;
 }
+
+/**
+ * Inhaltsrichtlinie: alles kommt vom eigenen Server. WebAssembly für die lokale
+ * Transkription braucht 'wasm-unsafe-eval'; Inline-Styles nutzt React für einzelne Werte.
+ */
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' blob:",
+  "connect-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 
 const COOKIE = 'slz_session';
 
@@ -60,7 +85,7 @@ export function buildApp(opts: AppOptions) {
   let optolith: dsa5.OptolithData | null = null;
   /** Optolith-Rohdaten für den Heldenimport, beim ersten Bedarf geladen. */
   const od = () => (optolith ??= readOptolith(opts.optolithDir));
-  const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024 });
+  const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024, trustProxy: opts.trustProxy ?? false });
   app.register(cookie);
   app.decorateRequest('user', null);
 
@@ -68,6 +93,12 @@ export function buildApp(opts: AppOptions) {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'DENY');
     reply.header('Referrer-Policy', 'same-origin');
+    reply.header('Content-Security-Policy', CSP);
+    // Isolierung erlaubt mehrere Threads für die Transkription (SharedArrayBuffer).
+    reply.header('Cross-Origin-Opener-Policy', 'same-origin');
+    reply.header('Cross-Origin-Embedder-Policy', 'require-corp');
+    reply.header('Cross-Origin-Resource-Policy', 'same-origin');
+    reply.header('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=()');
   });
 
   app.addHook('preHandler', async (req) => {
@@ -117,12 +148,49 @@ export function buildApp(opts: AppOptions) {
 
   app.get('/api/auth/me', { preHandler: requireUser }, async (req) => ({ user: req.user }));
 
-  app.post('/api/users', { preHandler: [requireUser, requireAdmin] }, async (req) => {
+  app.post('/api/auth/passwort', { preHandler: requireUser }, async (req, reply) => {
+    const body = z.object({ alt: z.string(), neu: z.string().min(10).max(200) }).parse(req.body);
+    if (!(await checkPassword(db, req.user!.id, body.alt))) return reply.code(403).send({ error: 'altes-passwort-falsch' });
+    await setPassword(db, req.user!.id, body.neu, req.cookies[COOKIE]);
+    return { ok: true };
+  });
+
+  // ---------- Konten (nur Admin) ----------
+  app.get('/api/users', { preHandler: [requireUser, requireAdmin] }, async () => ({ users: listUsers(db) }));
+
+  app.post('/api/users', { preHandler: [requireUser, requireAdmin] }, async (req, reply) => {
     const body = z
-      .object({ username: z.string().min(2).max(40), displayName: z.string().min(1).max(80), password: z.string().min(10).max(200) })
+      .object({ username: z.string().trim().min(2).max(40), displayName: z.string().trim().min(1).max(80), password: z.string().min(10).max(200) })
       .parse(req.body);
+    if (listUsers(db).some((u) => u.username.toLowerCase() === body.username.toLowerCase()))
+      return reply.code(409).send({ error: 'name-vergeben' });
     return { user: await createUser(db, body) };
   });
+
+  app.put('/api/users/:id/passwort', { preHandler: [requireUser, requireAdmin] }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = z.object({ passwort: z.string().min(10).max(200) }).parse(req.body);
+    if (!listUsers(db).some((u) => u.id === id)) return reply.code(404).send({ error: 'nicht-gefunden' });
+    await setPassword(db, id, body.passwort, id === req.user!.id ? req.cookies[COOKIE] : undefined);
+    return { ok: true };
+  });
+
+  // ---------- Datensicherung (nur Admin) ----------
+  if (opts.sicherungDir) {
+    const dir = opts.sicherungDir;
+    app.get('/api/admin/sicherungen', { preHandler: [requireUser, requireAdmin] }, async () => ({ sicherungen: sicherungenAuflisten(dir) }));
+    app.post('/api/admin/sicherungen', { preHandler: [requireUser, requireAdmin] }, async () => ({
+      sicherung: await sicherungAnlegen(db, dir, { vonHand: true }),
+    }));
+    app.get('/api/admin/sicherungen/:datei', { preHandler: [requireUser, requireAdmin] }, async (req, reply) => {
+      const { datei } = req.params as { datei: string };
+      const s = sicherungenAuflisten(dir).find((x) => x.datei === datei);
+      if (!s) return reply.code(404).send({ error: 'nicht-gefunden' });
+      reply.header('Content-Type', 'application/gzip');
+      reply.header('Content-Disposition', `attachment; filename="${s.datei}"`);
+      return reply.send(createReadStream(resolve(dir, s.datei)));
+    });
+  }
 
   // ---------- Bibliothek ----------
   app.get('/api/library', { preHandler: requireUser }, async (req) => {

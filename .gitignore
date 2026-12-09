@@ -10,3 +10,6 @@ coverage/
 playwright-report/
 test-results/
 apps/web/public/ort/
+daten/
+var/
+.sandbox-ca.crt

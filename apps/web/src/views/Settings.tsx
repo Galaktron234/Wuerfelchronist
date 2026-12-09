@@ -4,6 +4,7 @@ import { useApp } from '../lib/app-context';
 import { backupEinspielen, backupExportieren, dateiLesen } from '../lib/austausch';
 import { THEMES, themeContrastProblems } from '../lib/themes';
 import { fmt, useT } from './ui';
+import { Verwaltung } from './Verwaltung';
 
 const B = {
   de: {
@@ -122,6 +123,7 @@ export function SettingsView() {
         </p>
       </section>
       <Datensicherung />
+      <Verwaltung />
       <section className="panel row">
         <label className="field">
           {t('einst.sprache')}

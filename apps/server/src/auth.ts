@@ -49,6 +49,28 @@ export function getUser(db: DB, id: string): User | null {
   return r ? toUser(r) : null;
 }
 
+export function listUsers(db: DB): User[] {
+  return (db.prepare('SELECT * FROM users ORDER BY username').all() as UserRow[]).map(toUser);
+}
+
+/** Setzt ein neues Passwort und meldet alle Sitzungen dieses Kontos ab (außer `behalten`). */
+export async function setPassword(db: DB, userId: string, password: string, behalten?: string): Promise<void> {
+  if (password.length < 10) throw new Error('Passwort muss mindestens 10 Zeichen haben');
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hash(password), userId);
+  db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').run(userId, behalten ?? '');
+  db.prepare('DELETE FROM login_attempts WHERE username = (SELECT username FROM users WHERE id = ?)').run(userId);
+}
+
+export async function checkPassword(db: DB, userId: string, password: string): Promise<boolean> {
+  const r = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as { password_hash: string } | undefined;
+  return r ? verify(r.password_hash, password) : false;
+}
+
+export function findUserByName(db: DB, username: string): User | null {
+  const r = db.prepare('SELECT * FROM users WHERE username = ?').get(username) as UserRow | undefined;
+  return r ? toUser(r) : null;
+}
+
 export function countUsers(db: DB): number {
   return (db.prepare('SELECT COUNT(*) n FROM users').get() as { n: number }).n;
 }

@@ -75,7 +75,25 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (system, version)
   );
   `,
+  // 2: Kennung des Datenstands. Ändert sich beim Zurückspielen einer Sicherung, damit
+  // Browser merken, dass sie neu abgleichen müssen.
+  `
+  CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  INSERT INTO meta VALUES ('stand', lower(hex(randomblob(12))));
+  `,
 ];
+
+/** Kennung des aktuellen Datenstands (siehe Migration 2). */
+export function datenstand(db: DB): string {
+  return (db.prepare("SELECT value FROM meta WHERE key = 'stand'").get() as { value: string }).value;
+}
+
+/** Neue Kennung vergeben, z. B. nach dem Zurückspielen einer Sicherung. */
+export function neuerDatenstand(db: DB): string {
+  const v = (db.prepare('SELECT lower(hex(randomblob(12))) v').get() as { v: string }).v;
+  db.prepare("INSERT INTO meta (key, value) VALUES ('stand', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(v);
+  return v;
+}
 
 export function openDatabase(file: string): DB {
   const db = new Database(file);

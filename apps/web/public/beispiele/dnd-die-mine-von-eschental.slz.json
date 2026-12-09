@@ -1,0 +1,316 @@
+{
+ "format": "sl-zentrale",
+ "version": 1,
+ "art": "abenteuer",
+ "titel": "Die Mine von Eschental",
+ "exportiertAm": "2026-12-09T13:29:35.462Z",
+ "docs": [
+  {
+   "id": "kampagne:8c81e4ba-9087-41f1-ab5a-616cc0aa6490",
+   "type": "kampagne",
+   "system": "dnd2024",
+   "parentId": null,
+   "data": {
+    "name": "Beispiel: D&D 2024",
+    "system": "dnd2024",
+    "beschreibung": ""
+   }
+  },
+  {
+   "id": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "type": "abenteuer",
+   "system": "dnd2024",
+   "parentId": "kampagne:8c81e4ba-9087-41f1-ab5a-616cc0aa6490",
+   "data": {
+    "name": "Die Mine von Eschental",
+    "system": "dnd2024",
+    "themeId": "finsterwald",
+    "beschreibung": "",
+    "kapitel": [],
+    "heldIds": [],
+    "gruppenstufen": [],
+    "entscheide": []
+   }
+  },
+  {
+   "id": "szene:f60aaa46-a4a9-4aa6-ac73-e2c226faff8d",
+   "type": "szene",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "titel": "Der Mineneingang",
+    "kapitelId": null,
+    "nr": 3,
+    "ort": "Mineneingang",
+    "vorlesetext": "Ein Holzgerüst überspannt den Stolleneingang. Darüber kichert jemand.",
+    "wasPassiert": "Goblin-Wachen lauern auf dem Gerüst.",
+    "proben": [
+     {
+      "id": "16683647-4b28-4955-8366-671d5e5e4353",
+      "system": "dnd2024",
+      "art": "fertigkeit",
+      "key": "perception",
+      "name": "Wahrnehmung",
+      "attribut": "wis",
+      "sg": 14,
+      "url": "https://www.dndbeyond.com/srd"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "Ein lockerer Balken lässt das Gerüst einstürzen.",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:7275027f-957e-4e57-acfa-80869b541739"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:7835d163-2fb0-4072-93c4-b21495d78a4e",
+   "type": "szene",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "titel": "Der Pfad durch den Kiefernwald",
+    "kapitelId": null,
+    "nr": 2,
+    "ort": "Bergpfad",
+    "vorlesetext": "Der Pfad windet sich durch dichten Kiefernwald. Zwischen den Stämmen leuchten gelbe Augen.",
+    "wasPassiert": "@Tamsin Flinkfuß führt die Gruppe und kennt eine Abkürzung.",
+    "proben": [
+     {
+      "id": "43b98b6e-e037-47c3-aa13-baba7890a98b",
+      "system": "dnd2024",
+      "art": "fertigkeit",
+      "key": "survival",
+      "name": "Überlebenskunst",
+      "attribut": "wis",
+      "sg": 13,
+      "url": "https://www.dndbeyond.com/srd"
+     }
+    ],
+    "wennEsHaengt": "Ein Wolf heult; die Spur führt direkt zum Mineneingang.",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:f60aaa46-a4a9-4aa6-ac73-e2c226faff8d"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:7275027f-957e-4e57-acfa-80869b541739",
+   "type": "szene",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "titel": "Die Halle der Loren",
+    "kapitelId": null,
+    "nr": 4,
+    "ort": "Haupthalle",
+    "vorlesetext": "Rostige Loren stehen kreuz und quer. In der Mitte thront ein Goblin auf einem Erzhaufen.",
+    "wasPassiert": "@Krasz verhandelt, wenn er sich unterlegen fühlt.",
+    "proben": [
+     {
+      "id": "93d3a8a7-2195-4053-811d-4c5d5c83bd78",
+      "system": "dnd2024",
+      "art": "fertigkeit",
+      "key": "persuasion",
+      "name": "Überzeugen",
+      "attribut": "cha",
+      "sg": 15,
+      "url": "https://www.dndbeyond.com/srd"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:375bc44d-25f1-4b82-bb10-3ea93e37a991"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "szene:375bc44d-25f1-4b82-bb10-3ea93e37a991",
+   "type": "szene",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "titel": "Das vergessene Grab",
+    "kapitelId": null,
+    "nr": 5,
+    "ort": "Grabkammer",
+    "vorlesetext": "Kalte Luft strömt aus einer aufgebrochenen Steintür. Knochen klappern im Dunkeln.",
+    "wasPassiert": "Die Goblins haben das Grab geöffnet und die Toten geweckt.",
+    "proben": [
+     {
+      "id": "62386009-e84a-40e8-9b68-bab20a699a5b",
+      "system": "dnd2024",
+      "art": "fertigkeit",
+      "key": "religion",
+      "name": "Religion",
+      "attribut": "int",
+      "sg": 13,
+      "url": "https://www.dndbeyond.com/srd"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [],
+    "ende": true,
+    "belohnung": "200 GM vom Dorf, eine silberne Grubenlampe (leuchtet ohne Öl)."
+   }
+  },
+  {
+   "id": "szene:312cd340-be7e-4ba4-9b84-ea6133d5d148",
+   "type": "szene",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "titel": "Ein Hilferuf aus Eschental",
+    "kapitelId": null,
+    "nr": 1,
+    "ort": "Marktplatz von Eschental",
+    "vorlesetext": "Die Glocke des Dorfes läutet Sturm. Bergleute stehen mit rußigen Gesichtern um einen leeren Erzkarren.",
+    "wasPassiert": "@Bürgermeisterin Hedda bittet die Gruppe, die besetzte Mine zurückzuerobern. @Bruder Aldric erzählt von einem alten Grab tief im Berg.",
+    "proben": [
+     {
+      "id": "03b2c16a-6337-4f33-8152-d5942918342a",
+      "system": "dnd2024",
+      "art": "fertigkeit",
+      "key": "insight",
+      "name": "Motiv erkennen",
+      "attribut": "wis",
+      "sg": 12,
+      "url": "https://www.dndbeyond.com/srd"
+     }
+    ],
+    "wennEsHaengt": "",
+    "geheim": "",
+    "beteiligte": [],
+    "ausgaenge": [
+     "szene:7835d163-2fb0-4072-93c4-b21495d78a4e"
+    ],
+    "ende": false,
+    "belohnung": ""
+   }
+  },
+  {
+   "id": "nsc:c85107c3-9889-4b13-b756-653e4c861542",
+   "type": "nsc",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "name": "Bürgermeisterin Hedda",
+    "rolle": "Auftraggeberin",
+    "beschreibung": "Resolut, trägt immer einen Hammer am Gürtel.",
+    "geheim": "",
+    "libraryId": null
+   }
+  },
+  {
+   "id": "nsc:a771e476-9ef9-4c40-b8f1-b55c1d87e606",
+   "type": "nsc",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "name": "Krasz",
+    "rolle": "Anführer der Goblins",
+    "beschreibung": "Klein, laut, trägt eine viel zu große Krone.",
+    "geheim": "",
+    "libraryId": "dnd2024:srd:monster:goblin-boss"
+   }
+  },
+  {
+   "id": "nsc:a027f484-c8c5-4e04-b3ab-c9f5ee43714c",
+   "type": "nsc",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "name": "Tamsin Flinkfuß",
+    "rolle": "Halblingsführerin",
+    "beschreibung": "Kennt die alten Stollen, hat aber Angst vor der Dunkelheit.",
+    "geheim": "Sie hat den Goblins den Weg in die Mine verraten, unter Zwang.",
+    "libraryId": null
+   }
+  },
+  {
+   "id": "nsc:2f4b9d72-d989-4030-8846-d2e8822046ef",
+   "type": "nsc",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "name": "Bruder Aldric",
+    "rolle": "Priester im Dorf",
+    "beschreibung": "Heilt gegen Spenden, erzählt gern Legenden über die Mine.",
+    "geheim": "",
+    "libraryId": null
+   }
+  },
+  {
+   "id": "begegnung:d7cc4453-8b75-4e3c-ade5-ff838304f596",
+   "type": "begegnung",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "name": "Die Wächter des Grabes",
+    "szeneId": "szene:375bc44d-25f1-4b82-bb10-3ea93e37a991",
+    "gegner": [
+     {
+      "libraryId": "dnd2024:srd:monster:skeleton",
+      "name": "Skeleton",
+      "anzahl": 4
+     },
+     {
+      "libraryId": "dnd2024:srd:monster:zombie",
+      "name": "Zombie",
+      "anzahl": 1
+     }
+    ],
+    "taktik": "Die Skelette halten Abstand und schießen; der Zombie blockiert die Tür."
+   }
+  },
+  {
+   "id": "begegnung:7e78a3cc-b027-4615-936d-a93734d13bd2",
+   "type": "begegnung",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "name": "Goblins am Gerüst",
+    "szeneId": "szene:f60aaa46-a4a9-4aa6-ac73-e2c226faff8d",
+    "gegner": [
+     {
+      "libraryId": "dnd2024:srd:monster:goblin-warrior",
+      "name": "Goblin Warrior",
+      "anzahl": 4
+     }
+    ],
+    "taktik": "Zwei schießen vom Gerüst, zwei greifen an. Fliehen bei der Hälfte der Verluste."
+   }
+  },
+  {
+   "id": "begegnung:67b323bf-8ed2-4836-bf6d-3e272621fb01",
+   "type": "begegnung",
+   "system": "dnd2024",
+   "parentId": "abenteuer:045c9a88-0dc6-4831-9b13-0432124a1835",
+   "data": {
+    "name": "Wölfe am Pfad",
+    "szeneId": "szene:7835d163-2fb0-4072-93c4-b21495d78a4e",
+    "gegner": [
+     {
+      "libraryId": "dnd2024:srd:monster:wolf",
+      "name": "Wolf",
+      "anzahl": 3
+     }
+    ],
+    "taktik": "Rudeltaktik: immer zu zweit an einem Ziel."
+   }
+  }
+ ],
+ "bibliothek": []
+}

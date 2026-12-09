@@ -1,0 +1,38 @@
+# SL-Zentrale auf dem eigenen Server.
+#   cp .env.example .env    # Domain eintragen
+#   docker compose up -d --build
+# Anleitung: docs/INSTALLATION.md
+
+services:
+  app:
+    build: .
+    image: sl-zentrale:latest
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: ${SLZ_ZEITZONE:-Europe/Berlin}
+      SLZ_SICHERUNG_STUNDE: ${SLZ_SICHERUNG_STUNDE:-3}
+    volumes:
+      - ./daten:/daten:Z
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SLZ_DOMAIN: ${SLZ_DOMAIN:?SLZ_DOMAIN in .env eintragen}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy-daten:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-daten:
+  caddy-config:

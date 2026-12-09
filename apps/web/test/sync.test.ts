@@ -5,10 +5,14 @@ import { THEMES, themeContrastProblems } from '../src/lib/themes';
 
 /** Kleiner Server-Ersatz mit derselben Versionslogik wie der echte Server. */
 function fakeServer() {
-  const docs = new Map<string, any>();
+  let docs = new Map<string, any>();
   let seq = 0;
+  let stand = 'a';
   const fetcher: Fetcher = async (_url, init) => {
     const req = JSON.parse(String(init!.body));
+    if ((req.stand !== undefined && req.stand !== stand) || req.cursor > seq) {
+      return new Response(JSON.stringify({ accepted: [], conflicts: [], pull: [], cursor: req.cursor, stand, neuAufgesetzt: true }));
+    }
     const accepted: any[] = [];
     const conflicts: any[] = [];
     for (const c of req.changes) {
@@ -22,9 +26,17 @@ function fakeServer() {
       accepted.push({ id: c.id, version: d.version });
     }
     const pull = [...docs.values()].filter((d) => d.seq > req.cursor).sort((a, b) => a.seq - b.seq);
-    return new Response(JSON.stringify({ accepted, conflicts, pull, cursor: pull.at(-1)?.seq ?? req.cursor }));
+    return new Response(JSON.stringify({ accepted, conflicts, pull, cursor: pull.at(-1)?.seq ?? req.cursor, stand }));
   };
-  return { docs, fetcher };
+  /** Sicherung: Kopie des aktuellen Stands. */
+  const sichern = () => ({ docs: new Map([...docs].map(([k, v]) => [k, { ...v }])), seq });
+  /** Sicherung zurückspielen: neuer Datenstand wie beim echten Server. */
+  const zurueckspielen = (b: { docs: Map<string, any>; seq: number }) => {
+    docs = new Map([...b.docs].map(([k, v]) => [k, { ...v }]));
+    seq = b.seq;
+    stand = stand + 'x';
+  };
+  return { get docs() { return docs; }, fetcher, sichern, zurueckspielen };
 }
 
 let n = 0;
@@ -140,5 +152,41 @@ describe('Offline-Abgleich', () => {
 describe('Themes', () => {
   it('alle mitgelieferten Themes erfüllen WCAG AA', () => {
     for (const th of THEMES) expect(themeContrastProblems(th), th.name).toEqual([]);
+  });
+
+});
+
+describe('Sicherung zurückgespielt', () => {
+  it('nach dem Zurückspielen einer Sicherung geht nichts verloren', async () => {
+    const server = fakeServer();
+    const a = newStore();
+    const b = newStore();
+    await a.saveDoc({ id: 'sz1', type: 'szene', system: 'dsa5', parentId: null, data: { titel: 'Alt' }, deleted: false });
+    await syncDocuments(a, server.fetcher);
+    await syncDocuments(b, server.fetcher);
+    const sicherung = server.sichern();
+
+    // Nach der Sicherung: Gerät A ändert und legt neu an, alles wird abgeglichen.
+    const d = (await a.docs.get('sz1'))!;
+    await a.saveDoc({ ...d, data: { titel: 'Neu' } });
+    await a.saveDoc({ id: 'sz2', type: 'szene', system: 'dsa5', parentId: null, data: { titel: 'Später' }, deleted: false });
+    await syncDocuments(a, server.fetcher);
+    expect(await a.pendingCount()).toBe(0);
+
+    server.zurueckspielen(sicherung);
+    expect(server.docs.get('sz1').data.titel).toBe('Alt');
+    expect(server.docs.has('sz2')).toBe(false);
+
+    // A merkt den neuen Datenstand und lädt seine neueren Fassungen wieder hoch.
+    await syncDocuments(a, server.fetcher);
+    expect(server.docs.get('sz1').data.titel).toBe('Neu');
+    expect(server.docs.get('sz2').data.titel).toBe('Später');
+    expect(await a.pendingCount()).toBe(0);
+    expect(await a.conflicts.count()).toBe(0);
+
+    // B bekommt danach alles, obwohl sein Cursor vom alten Stand stammt.
+    await syncDocuments(b, server.fetcher);
+    expect((await b.docs.get('sz1'))!.data.titel).toBe('Neu');
+    expect((await b.docs.get('sz2'))!.data.titel).toBe('Später');
   });
 });

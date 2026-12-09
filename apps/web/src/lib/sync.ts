@@ -17,6 +17,8 @@ interface SyncResponse {
   conflicts: { id: string; server: ServerDoc | null; reason: 'version' | 'fremd' }[];
   pull: ServerDoc[];
   cursor: number;
+  stand?: string;
+  neuAufgesetzt?: boolean;
 }
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
@@ -44,15 +46,17 @@ export interface SyncOutcome {
  * Ein Abgleich: lokale Änderungen hochladen, Serveränderungen holen.
  * Lokale, noch nicht hochgeladene Änderungen werden nie still überschrieben.
  */
-export async function syncDocuments(store: LocalStore, fetcher: Fetcher = fetch): Promise<SyncOutcome> {
+export async function syncDocuments(store: LocalStore, fetcher: Fetcher = fetch, versuch = 0): Promise<SyncOutcome> {
   const dirty = await store.docs.where('dirty').equals(1).toArray();
   const cursor = await store.getMeta<number>('docCursor', 0);
+  const stand = await store.getMeta<string>('docStand', '');
   const res = await fetcher('/api/sync', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       deviceId: await store.deviceId(),
       cursor,
+      ...(stand ? { stand } : {}),
       changes: dirty.map((d) => ({
         id: d.id,
         type: d.type,
@@ -67,6 +71,11 @@ export async function syncDocuments(store: LocalStore, fetcher: Fetcher = fetch)
   });
   if (!res.ok) throw new Error(`Abgleich fehlgeschlagen: HTTP ${res.status}`);
   const body = (await res.json()) as SyncResponse;
+  if (body.neuAufgesetzt) {
+    if (versuch > 0) throw new Error('Abgleich: Server meldet erneut einen neuen Datenstand');
+    await neuAbgleichen(store, fetcher);
+    return syncDocuments(store, fetcher, versuch + 1);
+  }
 
   // Stand, der hochgeladen wurde. Wurde ein Dokument während des Abgleichs lokal
   // weiter geändert, bleibt die neuere lokale Fassung erhalten und geht beim nächsten Mal hoch.
@@ -97,8 +106,44 @@ export async function syncDocuments(store: LocalStore, fetcher: Fetcher = fetch)
       await store.docs.put(fromServer(s));
     }
     await store.setMeta('docCursor', body.cursor);
+    if (body.stand) await store.setMeta('docStand', body.stand);
   });
   return { sent: dirty.length, accepted: body.accepted.length, pulled: body.pull.length, conflicts: body.conflicts.length };
+}
+
+/**
+ * Der Server wurde auf eine Sicherung zurückgesetzt. Alles neu holen; was dieses Gerät
+ * Neueres hat (spätere Fassungen, nach der Sicherung angelegte Dokumente), wird zum
+ * Hochladen vorgemerkt, damit nichts verloren geht.
+ */
+async function neuAbgleichen(store: LocalStore, fetcher: Fetcher): Promise<void> {
+  const res = await fetcher('/api/sync', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ deviceId: await store.deviceId(), cursor: 0, changes: [] }),
+  });
+  if (!res.ok) throw new Error(`Abgleich fehlgeschlagen: HTTP ${res.status}`);
+  const body = (await res.json()) as SyncResponse;
+  const aufServer = new Map(body.pull.map((d) => [d.id, d]));
+  await store.transaction('rw', store.docs, store.meta, async () => {
+    for (const local of await store.docs.toArray()) {
+      const s = aufServer.get(local.id);
+      if (!s) {
+        // Nach der Sicherung entstanden (oder nie hochgeladen): als neu hochladen.
+        if (local.version > 0 || local.dirty === 1) await store.docs.put({ ...local, version: 0, dirty: 1 });
+        continue;
+      }
+      if (local.dirty === 1 || local.version > s.version) {
+        // Eigene Fassung ist neuer als der zurückgespielte Stand: auf dessen Version setzen und hochladen.
+        await store.docs.put({ ...local, version: s.version, dirty: 1 });
+      } else {
+        await store.docs.put(fromServer(s));
+      }
+    }
+    for (const s of body.pull) if (!(await store.docs.get(s.id))) await store.docs.put(fromServer(s));
+    await store.setMeta('docCursor', body.cursor);
+    if (body.stand) await store.setMeta('docStand', body.stand);
+  });
 }
 
 export type KonfliktWahl = 'lokal' | 'server' | 'kopie' | 'verwerfen';

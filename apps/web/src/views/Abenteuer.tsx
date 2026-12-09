@@ -46,6 +46,7 @@ const L = {
     begruendung: 'Begründung', entscheiden: 'Als SL entscheiden', entschieden: 'Per SL-Entscheid erledigt', aufheben: 'Aufheben',
     theme: 'Theme dieses Abenteuers', helden: 'Helden der Gruppe', keineHelden: 'Noch keine Helden importiert (Bereich Helden).', stufen: 'Stufen der Gruppe (z. B. 3, 3, 4, 5); nur nötig ohne zugeordnete D&D-Helden',
     abenteuerLoeschen: 'Abenteuer löschen', drucken: 'Drucken …', exportieren: 'Exportieren',
+    beispiele: 'Oder ein Beispielabenteuer laden:', beispielDsa: 'DSA5: Der Spuk von Wolfsfurt', beispielDnd: 'D&D 2024: Die Mine von Eschental', beispielFehler: 'Das Beispiel ließ sich nicht laden (offline?).',
     importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.slz.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne „{name}“ aus der Datei',
     importieren: 'Importieren', importFertig: '„{name}“ importiert: {n} Einträge angelegt.', importHelden: '{n} Held(en) waren schon vorhanden.',
     importBib: '{n} eigene Werteblöcke übernommen.', importOffline: 'Offline: {n} Werteblöcke erst lokal, beim nächsten Import mit Verbindung auf den Server.',
@@ -70,6 +71,7 @@ const L = {
     begruendung: 'Reason', entscheiden: 'Decide as GM', entschieden: 'Settled by GM ruling', aufheben: 'Undo',
     theme: 'Theme of this adventure', helden: 'Heroes of the group', keineHelden: 'No heroes imported yet (Heroes area).', stufen: 'Party levels (e.g. 3, 3, 4, 5); only needed without assigned D&D heroes',
     abenteuerLoeschen: 'Delete adventure', drucken: 'Print …', exportieren: 'Export',
+    beispiele: 'Or load a sample adventure:', beispielDsa: 'DSA5: The Haunting of Wolfsfurt (German)', beispielDnd: 'D&D 2024: The Mine of Eschental (German)', beispielFehler: 'The sample could not be loaded (offline?).',
     importTitel: 'Import adventure from file', importDatei: 'Choose file (.slz.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign “{name}” from the file',
     importieren: 'Import', importFertig: '“{name}” imported: {n} entries created.', importHelden: '{n} hero(es) already existed.',
     importBib: '{n} own stat blocks added.', importOffline: 'Offline: {n} stat blocks only local for now; import again when online to put them on the server.',
@@ -149,6 +151,16 @@ function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[];
       setMeldung({ ok: false, text: (e as Error).message === 'json' ? l.importFehlerJson : l.importFehlerFormat });
     }
   };
+  const beispiel = async (name: string) => {
+    setMeldung(null);
+    try {
+      const res = await fetch(`/beispiele/${name}`);
+      if (!res.ok) throw new Error(String(res.status));
+      await lesen(new File([await res.blob()], name, { type: 'application/json' }));
+    } catch {
+      setMeldung({ ok: false, text: l.beispielFehler });
+    }
+  };
   const importieren = async () => {
     if (!datei) return;
     setLaeuft(true);
@@ -173,6 +185,11 @@ function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[];
         {l.importDatei}
         <input type="file" accept=".json,application/json" onChange={(e) => { void lesen(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
+      <div className="row">
+        <span className="muted">{l.beispiele}</span>
+        <button type="button" onClick={() => void beispiel('dsa5-der-spuk-von-wolfsfurt.slz.json')}>{l.beispielDsa}</button>
+        <button type="button" onClick={() => void beispiel('dnd-die-mine-von-eschental.slz.json')}>{l.beispielDnd}</button>
+      </div>
       {datei && abenteuer && (
         <div className="row">
           <strong>{datei.titel}</strong>
