@@ -23,6 +23,8 @@ import { newId, removeDoc, saveData, updateData, useAuswahl, useAutosave, useDoc
 import { store } from '../lib/store';
 import { THEMES } from '../lib/themes';
 import { AbenteuerDruck } from './Druck';
+import { abenteuerExportieren, abenteuerImportieren, dateiLesen, type ImportErgebnis } from '../lib/austausch';
+import type { Austausch } from '@slz/shared';
 import { ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
 
 const L = {
@@ -43,7 +45,12 @@ const L = {
     pruefen: 'Prüfen', allesGut: 'Keine Hinweise. Das Abenteuer ist vollständig verknüpft.', hinweisAnzahl: '{n} Hinweise', entscheid: 'SL-Entscheid',
     begruendung: 'Begründung', entscheiden: 'Als SL entscheiden', entschieden: 'Per SL-Entscheid erledigt', aufheben: 'Aufheben',
     theme: 'Theme dieses Abenteuers', helden: 'Helden der Gruppe', keineHelden: 'Noch keine Helden importiert (Bereich Helden).', stufen: 'Stufen der Gruppe (z. B. 3, 3, 4, 5)',
-    abenteuerLoeschen: 'Abenteuer löschen', drucken: 'Drucken …', kampagne: 'Kampagne', kapitel: 'Kapitel', keinKapitel: 'ohne Kapitel', ausgangHinzu: 'Ausgang hinzufügen',
+    abenteuerLoeschen: 'Abenteuer löschen', drucken: 'Drucken …', exportieren: 'Exportieren',
+    importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.slz.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne „{name}“ aus der Datei',
+    importieren: 'Importieren', importFertig: '„{name}“ importiert: {n} Einträge angelegt.', importHelden: '{n} Held(en) waren schon vorhanden.',
+    importBib: '{n} eigene Werteblöcke übernommen.', importOffline: 'Offline: {n} Werteblöcke erst lokal, beim nächsten Import mit Verbindung auf den Server.',
+    importFehlerJson: 'Die Datei ist kein gültiges JSON.', importFehlerFormat: 'Das ist keine SL-Zentrale-Datei (oder eine neuere Version).', importBackup: 'Das ist ein Komplett-Backup. Bitte unter Einstellungen → Datensicherung einspielen.',
+    importSystem: 'Regelsystem der Datei: {system}', abbrechen: 'Abbrechen', kampagne: 'Kampagne', kapitel: 'Kapitel', keinKapitel: 'ohne Kapitel', ausgangHinzu: 'Ausgang hinzufügen',
   },
   en: {
     titel: 'Adventure', uebersicht: 'Campaigns and adventures', leer: 'No campaign yet. Create the first one, then its first adventure.',
@@ -62,7 +69,12 @@ const L = {
     pruefen: 'Check', allesGut: 'No issues. The adventure is fully linked.', hinweisAnzahl: '{n} issues', entscheid: 'GM ruling',
     begruendung: 'Reason', entscheiden: 'Decide as GM', entschieden: 'Settled by GM ruling', aufheben: 'Undo',
     theme: 'Theme of this adventure', helden: 'Heroes of the group', keineHelden: 'No heroes imported yet (Heroes area).', stufen: 'Party levels (e.g. 3, 3, 4, 5)',
-    abenteuerLoeschen: 'Delete adventure', drucken: 'Print …', kampagne: 'Campaign', kapitel: 'Chapter', keinKapitel: 'no chapter', ausgangHinzu: 'Add exit',
+    abenteuerLoeschen: 'Delete adventure', drucken: 'Print …', exportieren: 'Export',
+    importTitel: 'Import adventure from file', importDatei: 'Choose file (.slz.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign “{name}” from the file',
+    importieren: 'Import', importFertig: '“{name}” imported: {n} entries created.', importHelden: '{n} hero(es) already existed.',
+    importBib: '{n} own stat blocks added.', importOffline: 'Offline: {n} stat blocks only local for now; import again when online to put them on the server.',
+    importFehlerJson: 'The file is not valid JSON.', importFehlerFormat: 'This is not an SL-Zentrale file (or a newer version).', importBackup: 'This is a full backup. Please restore it under Settings → Backup.',
+    importSystem: 'Rules system of the file: {system}', abbrechen: 'Cancel', kampagne: 'Campaign', kapitel: 'Chapter', keinKapitel: 'no chapter', ausgangHinzu: 'Add exit',
   },
 };
 type Lx = (typeof L)['de'];
@@ -109,7 +121,75 @@ function Uebersicht() {
       {kampagnen.map((k) => (
         <KampagneKarte key={k.id} kampagne={k} abenteuer={alleAbenteuer.filter((a) => a.doc.parentId === k.id)} offen={abenteuerId} onOpen={setAbenteuerId} l={l} />
       ))}
+      <AbenteuerImport kampagnen={kampagnen} l={l} onOpen={setAbenteuerId} />
     </>
+  );
+}
+
+function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[]; l: Lx; onOpen(id: string): void }) {
+  const [datei, setDatei] = useState<Austausch | null>(null);
+  const [ziel, setZiel] = useState('');
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const [laeuft, setLaeuft] = useState(false);
+  const abenteuer = datei?.docs.find((d) => d.type === 'abenteuer');
+  const kampagne = datei?.docs.find((d) => d.type === 'kampagne');
+  const system = abenteuer?.system ?? null;
+  const passend = kampagnen.filter((k) => k.data.system === system);
+
+  const lesen = async (f: File | undefined) => {
+    setMeldung(null);
+    setDatei(null);
+    if (!f) return;
+    try {
+      const a = await dateiLesen(f);
+      if (a.art === 'backup') return setMeldung({ ok: false, text: l.importBackup });
+      setDatei(a);
+      setZiel('');
+    } catch (e) {
+      setMeldung({ ok: false, text: (e as Error).message === 'json' ? l.importFehlerJson : l.importFehlerFormat });
+    }
+  };
+  const importieren = async () => {
+    if (!datei) return;
+    setLaeuft(true);
+    try {
+      const r: ImportErgebnis = await abenteuerImportieren(datei, ziel || null);
+      const teile = [fmt(l.importFertig, { name: datei.titel, n: r.angelegt })];
+      if (r.uebersprungen) teile.push(fmt(l.importHelden, { n: r.uebersprungen }));
+      if (r.bibliothek) teile.push(fmt(l.importBib, { n: r.bibliothek }));
+      if (r.bibliothekNurLokal) teile.push(fmt(l.importOffline, { n: r.bibliothekNurLokal }));
+      setMeldung({ ok: true, text: teile.join(' ') });
+      setDatei(null);
+      if (r.abenteuerId) onOpen(r.abenteuerId);
+    } finally {
+      setLaeuft(false);
+    }
+  };
+
+  return (
+    <section className="panel" aria-label={l.importTitel} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2 style={{ margin: 0 }}>{l.importTitel}</h2>
+      <label className="field">
+        {l.importDatei}
+        <input type="file" accept=".json,application/json" onChange={(e) => { void lesen(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
+      {datei && abenteuer && (
+        <div className="row">
+          <strong>{datei.titel}</strong>
+          <span className="muted">{fmt(l.importSystem, { system: system === 'dnd2024' ? 'D&D 2024' : 'DSA5' })}</span>
+          <label className="field">
+            {l.importZiel}
+            <select value={ziel} onChange={(e) => setZiel(e.target.value)}>
+              <option value="">{fmt(l.neueAusDatei, { name: String(kampagne?.data.name ?? datei.titel) })}</option>
+              {passend.map((k) => <option key={k.id} value={k.id}>{k.data.name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="primary" style={{ alignSelf: 'flex-end' }} disabled={laeuft} onClick={() => void importieren()}>{l.importieren}</button>
+          <button type="button" style={{ alignSelf: 'flex-end' }} onClick={() => setDatei(null)}>{l.abbrechen}</button>
+        </div>
+      )}
+      {meldung && <p className={meldung.ok ? 'ok' : 'error'} role="status" style={{ margin: 0 }}>{meldung.text}</p>}
+    </section>
   );
 }
 
@@ -141,6 +221,7 @@ function KampagneKarte({ kampagne, abenteuer, offen, onOpen, l }: {
         {abenteuer.map((a) => (
           <li key={a.id} className="row">
             <strong className="grow">{a.data.name}</strong>
+            <button type="button" onClick={() => void abenteuerExportieren(a.id)}>{l.exportieren}</button>
             {offen === a.id ? (
               <span className="muted">{l.geoeffnet}</span>
             ) : (

@@ -158,4 +158,6 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await page.screenshot({ path: 'e2e/out/m3-druckansicht.png', fullPage: false });
   await druck.getByRole('button', { name: 'Schließen' }).click();
   await expect(druck).toHaveCount(0);
+  // Alles auf dem Server, bevor das Gerät zugeklappt wird
+  await expect(nav.getByText('Alles abgeglichen')).toBeVisible({ timeout: 30_000 });
 });
