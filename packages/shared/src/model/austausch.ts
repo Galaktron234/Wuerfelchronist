@@ -6,7 +6,7 @@ import { LibraryEntry } from './library';
  * oder ein Komplett-Backup als eine JSON-Datei. Audio bleibt immer auf dem Gerät.
  */
 
-export const AUSTAUSCH_FORMAT = 'sl-zentrale';
+export const AUSTAUSCH_FORMAT = 'wuerfelchronist';
 export const AUSTAUSCH_VERSION = 1;
 
 export const ExportDoc = z.object({
@@ -148,5 +148,5 @@ export function bibliothekSammeln(docs: ExportDoc[], eigene: LibraryEntry[]): Li
 
 export function austauschDateiname(titel: string): string {
   const slug = titel.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'export';
-  return `${slug}.slz.json`;
+  return `${slug}.wuerfelchronist.json`;
 }

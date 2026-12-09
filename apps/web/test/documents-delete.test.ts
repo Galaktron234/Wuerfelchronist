@@ -1,11 +1,11 @@
-import { afterEach, expect, it } from 'vitest';
-import { store } from '../src/lib/store';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { activateAccountStore, store } from '../src/lib/store';
 import { removeDoc } from '../src/lib/docs';
 
+beforeEach(async () => { await activateAccountStore(`test-${crypto.randomUUID()}`); });
+
 afterEach(async () => {
-  await store.docs.clear();
-  await store.audio.clear();
-  await store.conflicts.clear();
+  await store.delete();
 });
 
 it('löscht den Dokumentbaum samt Audio und Konflikten, aber keine gemeinsamen Helden', async () => {

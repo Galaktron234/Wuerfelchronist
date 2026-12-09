@@ -15,20 +15,20 @@ export interface KameraEinstellungen extends Einstellungen {
   geraetId: string | null;
 }
 
-const SCHLUESSEL = 'slz.wuerfelkamera';
+const SCHLUESSEL = 'wuerfelchronist.wuerfelkamera';
 const HINTERGRUND = 'wuerfelkamera.hintergrund';
 
 export function einstellungenLaden(konto?: string): KameraEinstellungen {
   try {
-    const roh = JSON.parse((konto ? localStorage.getItem(`${SCHLUESSEL}.${konto}`) : null) ?? localStorage.getItem(SCHLUESSEL) ?? 'null') as Partial<KameraEinstellungen> | null;
+    const roh = JSON.parse((konto ? localStorage.getItem(`${SCHLUESSEL}.${konto}`) : null) ?? 'null') as Partial<KameraEinstellungen> | null;
     return { ...STANDARD, geraetId: null, ...(roh ?? {}) };
   } catch {
     return { ...STANDARD, geraetId: null };
   }
 }
 
-export function einstellungenSpeichern(e: KameraEinstellungen, konto?: string): void {
-  localStorage.setItem(konto ? `${SCHLUESSEL}.${konto}` : SCHLUESSEL, JSON.stringify(e));
+export function einstellungenSpeichern(e: KameraEinstellungen, konto: string): void {
+  localStorage.setItem(`${SCHLUESSEL}.${konto}`, JSON.stringify(e));
 }
 
 /** Bildausschnitt und Würfelgröße gelten nur für die eingemessene Kamera. */

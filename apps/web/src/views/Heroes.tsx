@@ -1,4 +1,4 @@
-import { dnd2024, type dsa5 } from '@slz/shared';
+import { dnd2024, type dsa5 } from '@wuerfelchronist/shared';
 import { DndHeldEditor } from './DndHeld';
 import { WuerfelKameraView } from './WuerfelKamera';
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -59,9 +59,9 @@ export function HeroesView() {
   const [db] = useState(() => store);
   const { locale } = useApp();
   const t = TABS[locale];
-  const [tab, setTab] = useState<'helden' | 'kamera'>(() => (sessionStorage.getItem('slz.heldenTab') === 'kamera' ? 'kamera' : 'helden'));
+  const [tab, setTab] = useState<'helden' | 'kamera'>(() => (sessionStorage.getItem('wuerfelchronist.heldenTab') === 'kamera' ? 'kamera' : 'helden'));
   const waehle = (x: 'helden' | 'kamera') => {
-    sessionStorage.setItem('slz.heldenTab', x);
+    sessionStorage.setItem('wuerfelchronist.heldenTab', x);
     setTab(x);
   };
   return (

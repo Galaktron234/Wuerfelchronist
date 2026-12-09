@@ -23,7 +23,7 @@ import {
   type Sitzung,
   type SystemId,
   type Szene,
-} from '@slz/shared';
+} from '@wuerfelchronist/shared';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../lib/app-context';
 import { newId, saveData, updateData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';

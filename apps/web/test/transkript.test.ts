@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Sitzung } from '@slz/shared';
+import { Sitzung } from '@wuerfelchronist/shared';
 import { LocalStore } from '../src/lib/store';
 import { transkriptSpeichern } from '../src/lib/transkript';
 

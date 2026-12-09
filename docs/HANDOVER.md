@@ -4,24 +4,27 @@ Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst gan
 
 ## Aktueller Arbeitsstand
 
-Der aktuelle Auftrag ist, die Verwendung von Caddy einzuordnen und alle Projektdokumente,
-besonders die Installation, an den Betrieb auf einem **Oracle-Linux-VPS** anzugleichen.
-Der Produktname lautet **Würfelchronist**, auf Englisch **Dice Chronicler**.
+Der aktuelle Auftrag ist die Vorbereitung der ersten Veröffentlichung **Würfelchronist 1.0.0**
+für einen **Oracle-Linux-VPS**. Der Nutzer bestätigt, dass die Anwendung noch nie eingesetzt
+wurde. Es gibt keine Bestandsinstallation, daher keine projektspezifischen Legacy-Aliasse,
+keine Migration alter Entwicklungsdaten und keine abgekürzten Produktkennungen.
+Der Produktname lautet **Würfelchronist** in allen Oberflächensprachen.
 Caddy bleibt der mitgelieferte HTTPS-Reverse-Proxy. Ein vorhandener Host-nginx kann alternativ
 über die in der Installationsanleitung beschriebene Compose-Ergänzung verwendet werden.
 
 Die Fehlerkorrekturen sind in `3cbf50c` abgeschlossen und bauen auf
 `4c290d4112af0cacf56cec54b428d4847c516e72` auf. Die Würfelkamera-Schritte 2 bis 4 sind mit
-**`01cdc07`** implementiert. Die aktuelle Dokumentationsrunde baut auf diesem Stand auf.
+**`01cdc07`** implementiert. Die Oracle-Linux-Dokumentation (`9c1cfad`) und die V1-Namensumstellung bauen auf diesem Stand auf.
+Die Commit-IDs der erneut angewendeten Patches können abweichen.
 Der Nutzer übernimmt den Push selbst. Aus dieser Arbeitsumgebung besteht kein Zugriff auf seinen
 Mac oder VPS; es wurden hier keine Installation auf Oracle Linux und keine Docker-Laufzeitprüfung
 auf seiner Hardware durchgeführt.
 
-- Kontogetrennter Gerätespeicher mit sicherer Übernahme alter Dokumente, abgebrochenen Syncs beim
+- Kontogetrennter Gerätespeicher ab der ersten Anmeldung, abgebrochene Syncs beim
   Kontowechsel und an das ursprüngliche Konto gebundenen laufenden Schreibvorgängen.
 - Serialisierter Abgleich, aktuelle lokale Fassung bei Konfliktauflösung, dauerhafte Uploadwarteschlange
   für eigene Bibliothekseinträge und erneuter Bibliotheksabgleich nach Server-Wiederherstellung.
-- Atomare Ersteinrichtung des Administrators; korrigierte Befehle für Modelle, SRD-Import und erstes CLI-Konto.
+- Atomare Ersteinrichtung des Administrators; einheitlicher Verwaltungsbefehl, Modell- und SRD-Import.
 - Heldenressourcen bleiben zwischen Kämpfen erhalten. Pausierte Kämpfe behalten ihren Szenenkontext.
   Initiative wird vor der ersten Runde eingegeben; bestehende Kämpfe können nicht versehentlich ersetzt werden.
 - D&D-Monster behalten Rettungswürfe, Fertigkeiten, Immunitäten, Resistenzen und Originaldaten.
@@ -31,21 +34,19 @@ auf seiner Hardware durchgeführt.
 - Vollständiger Build-Cache für Offline-Start, geschützte Modellcaches und echte 404-Antworten für fehlende Assets.
   Erneute Würfe am selben Ort werden erkannt; ein Kameratausch verwirft die alte Kalibrierung.
 
-Upgrade: Vorhandene SRD-Regeldaten werden anhand der Importrevision einmalig neu normalisiert. Alte eigene
-Werteblöcke und Helden müssen erneut aus ihrer Quelle importiert werden, um zuvor verlorene Angaben zu ergänzen.
-Der frühere gemeinsame Browserbestand bleibt erhalten. Dokumente werden nur nach serverseitiger Prüfung
-ihrem Konto zugeordnet; nicht zuordenbare Offline-Entwürfe werden angezeigt und lassen sich ausdrücklich
-als Geräte-Rettungsexport sichern. Dieser Export kann Daten mehrerer früher verwendeter Konten enthalten.
-Audio bleibt lokal. Für die erstmalige Zuordnung des Altbestands ist eine Online-Anmeldung nötig.
+V1 startet mit einer frischen SQLite-Datenbank und einem vollständigen IndexedDB-Schema je Konto.
+Der frühere gemeinsame Browser-Datenspeicher und dessen Rettungsexport entfallen. Die
+Anmeldung für den Offline-Start liegt separat von den Kontodaten. Die Erkennung von Änderungen
+an Regeldaten, die Wiederherstellung aus Sicherungen und das versionierte Datenbankschema
+bleiben für den zukünftigen Betrieb erhalten. Audio bleibt lokal.
 
 Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardwareprüfung sind unten beschrieben.
 
 ## Nutzer und Regeln
 
 - Der Nutzer schreibt Deutsch. Antworte auf Deutsch, kurz und in ganzen Sätzen.
-- Aktueller Auftrag: Dokumentation und Installationsanleitung für Oracle Linux direkt aktualisieren.
-  Die Kameraimplementierung ist abgeschlossen. Die frühere schrittweise Freigabe mit „los“ war
-  der damalige Arbeitsablauf und ist keine zusätzliche Freigabeanforderung für diesen Auftrag.
+- Aktueller Auftrag: erste Version ohne Altnamen oder abgekürzte Produktkennungen. Alle
+  Dokumente, Installationsbefehle und technischen Namen müssen zusammenpassen.
 - Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
 - Jede Commit-Nachricht endet mit einer Co-Authored-By-Zeile für das Modell, das committet.
@@ -57,8 +58,8 @@ Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardware
 ## Wo der Code liegt
 
 - Repository: https://github.com/Galaktron234/Wuerfelchronist.git, Branch `main`.
-- Die vorliegende Korrekturrunde wurde aus dem bereitgestellten ZIP einschließlich der Git-Historie
-  wiederhergestellt. Die zuvor genannten Container- und Spiegelpfade gelten nicht für jede Umgebung.
+- Die Arbeitskopie wurde aus dem ZIP einschließlich der Git-Historie und den drei bisherigen
+  Patches wiederhergestellt. Der lokale Mac-Pfad ist in der aktuellen Umgebung nicht erreichbar.
 - Ausgangscommits:
   - `01cdc07`: Würfelkamera mit Anlernen, Bestätigung und Übernahme am Spieltisch fertiggestellt
   - `3cbf50c`: Fehlerkorrekturen zu Datenhaltung, Kontowechsel, Abgleich und Spielzuständen
@@ -83,12 +84,12 @@ Befehle:
 - Unit-Tests: `pnpm -r test`. Am 09.12.2026 mit der fertigen Würfelkamera (`01cdc07`) alle 231 grün:
   shared 76, web 120, server 35. Nach der letzten Korrektur der Kamerawechsel-Reihenfolge
   wurden die 17 betroffenen Laufzeit-/UI-Tests erneut erfolgreich ausgeführt.
-- Typen prüfen: `pnpm -r typecheck`. Erfolgreich.
-- Produktionsbuild: `pnpm -r build`. Erfolgreich, einschließlich generiertem Offline-Cache.
+- Typen prüfen: `pnpm -r typecheck`. Am Kamera-Stand erfolgreich.
+- Produktionsbuild: `pnpm -r build`. Am Kamera-Stand erfolgreich, einschließlich Offline-Cache.
 - e2e:
   1. Web bauen.
   2. Aus dem Repository mit frischer Datenbank starten:
-     `SLZ_WEB_ROOT="$PWD/apps/web/dist" SLZ_DATA_DIR="$(mktemp -d)" PORT=3000 pnpm --filter @slz/server start`.
+     `WUERFELCHRONIST_WEB_ROOT="$PWD/apps/web/dist" WUERFELCHRONIST_DATA_DIR="$(mktemp -d)" PORT=3000 pnpm --filter @wuerfelchronist/server start`.
   3. Warten, bis der Server antwortet.
   4. In einem zweiten Terminal `pnpm exec playwright test -c e2e/playwright.config.ts` ausführen.
      Die Testentdeckung mit `--list`
@@ -100,11 +101,12 @@ Befehle:
   - Die volle Reihe braucht eine frische Datenbank, weil m1 die Einrichtung testet.
   - Nach jedem Web-Build den Server neu starten. Sonst liefert er alte Dateien aus.
 
-Die anschließende Dokumentationsrunde prüft alle sechs Markdown-Dateien, 21 lokale Verweise und
-25 Shell-Beispiele auf gültige Ziele bzw. Syntax. Compose und Caddy wurden mit dem bisherigen
-Stand verglichen: Ihre ausführbare Konfiguration ist unverändert. Die Nginx-Override-Vorlage ist
-als YAML geprüft; eine Docker-/Nginx-Laufzeitprüfung war hier mangels installierter Programme
-nicht möglich. Die oben genannten 231 Anwendungstests stammen aus dem Feature-Abschluss.
+Die V1-Namensumstellung ist statisch geprüft. Der erneute Lauf von Unit-Tests, Typprüfung und
+Produktionsbuild ist in der aktuellen Umgebung blockiert: pnpm und Projektabhängigkeiten fehlen,
+und die npm-Registry konnte wegen eines DNS-Fehlers nicht erreicht werden. Die oben genannten
+231 Anwendungstests stammen aus dem Kamera-Feature-Abschluss, nicht vom umbenannten Stand.
+Vor der Veröffentlichung den vollständigen Test- und Build-Lauf wiederholen. Browser-E2E,
+Kamera-/Audio-Praxistests sowie die Docker-/Nginx-Laufzeitprüfung auf Oracle Linux bleiben offen.
 
 ## Betrieb auf Oracle Linux
 
@@ -122,11 +124,11 @@ nicht möglich. Die oben genannten 231 Anwendungstests stammen aus dem Feature-A
 - `.env.example` verwendet die reservierte Beispieldomain `wuerfelchronist.example.org`.
   Eine tatsächliche Domain ist durch den Nutzer bislang nicht bestätigt. Bestehende `.env`-Dateien
   werden beim Dokumentationsabgleich nicht überschrieben.
-- Neuinstallationen verwenden `~/Wuerfelchronist`. Bestehende Installationen behalten ihren
-  bisherigen Pfad und Compose-Projektnamen. Der relative Datenordner und benannte Caddy-Volumes
-  müssen bei einem tatsächlichen Umzug ausdrücklich mit übernommen werden.
-- Technische Kennungen wie `slz`, `SLZ_*`, `@slz/*`, Image `sl-zentrale`, SQLite-Datei
-  `sl-zentrale.db` und Austauschformat `sl-zentrale` bleiben kompatibel erhalten.
+- Neuinstallation: `~/Wuerfelchronist`, Compose-Projektname `wuerfelchronist`, Image
+  `wuerfelchronist:1.0.0`, Verwaltungsbefehl `wuerfelchronist`, Paketbereich `@wuerfelchronist/*`,
+  Umgebungsvariablen `WUERFELCHRONIST_*`, SQLite-Datei `wuerfelchronist.db` und Austauschformat
+  `wuerfelchronist` (Endung `.wuerfelchronist.json`). Die Browser-Speicher und der Session-Cookie
+  verwenden denselben Namensraum. Es gibt keine Aliasse oder Übergangspfade für Vorabstände.
 - Die Datenbanksicherung enthält serverseitige Konten, Dokumente und Bibliothek. Der Browserexport
   enthält lokale Dokumente und eigene Bibliothekseinträge. Audio, Kamerakalibrierung, Trainingsmuster
   und lokale Wurfwarteschlange gehören zu keinem dieser Backups; gespeicherte Wurftexte und
@@ -135,7 +137,7 @@ nicht möglich. Die oben genannten 231 Anwendungstests stammen aus dem Feature-A
 ## Fertige Meilensteine
 
 - M1 bis M4 sind fertig: Regeldaten, Optolith- und D&D-Beyond-Import, Abenteuer, Spieltisch, Kampf, Logbuch mit Audio und Transkription, Export und Druck, Docker und Sicherungen.
-- Der Name ist Würfelchronist. Technische Kennungen wie `sl-zentrale` und `@slz` bleiben bewusst unverändert.
+- Der erste Release ist als Version 1.0.0 vorbereitet; der erneute Test- und Build-Lauf ist vor dem Release erforderlich.
 - Noch offen beim Nutzer:
   - echte Server-Installation
   - Probesitzung mit der Gruppe

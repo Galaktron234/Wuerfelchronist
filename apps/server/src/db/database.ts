@@ -4,7 +4,8 @@ export type DB = Database.Database;
 
 /**
  * Schema-Migrationen. Jede Migration läuft genau einmal; die Nummer steht in user_version.
- * Neue Migrationen nur anhängen, nie bestehende ändern.
+ * V1 enthält das vollständige Ausgangsschema. Nach dem ersten Release neue Migrationen
+ * nur anhängen, nie bestehende ändern.
  */
 const MIGRATIONS: string[] = [
   `
@@ -74,16 +75,15 @@ const MIGRATIONS: string[] = [
     entry_count INTEGER NOT NULL,
     PRIMARY KEY (system, version)
   );
-  `,
-  // 2: Kennung des Datenstands. Ändert sich beim Zurückspielen einer Sicherung, damit
-  // Browser merken, dass sie neu abgleichen müssen.
-  `
+
+  -- Kennung des Datenstands. Ändert sich beim Zurückspielen einer Sicherung, damit
+  -- Browser merken, dass sie neu abgleichen müssen.
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   INSERT INTO meta VALUES ('stand', lower(hex(randomblob(12))));
   `,
 ];
 
-/** Kennung des aktuellen Datenstands (siehe Migration 2). */
+/** Kennung des aktuellen Datenstands. */
 export function datenstand(db: DB): string {
   return (db.prepare("SELECT value FROM meta WHERE key = 'stand'").get() as { value: string }).value;
 }

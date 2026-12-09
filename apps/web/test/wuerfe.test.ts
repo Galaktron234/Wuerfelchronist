@@ -1,4 +1,4 @@
-import { Sitzung } from '@slz/shared';
+import { Sitzung } from '@wuerfelchronist/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocalStore } from '../src/lib/store';
 import { bestaetigeWurf, leseBestaetigteWuerfe, verwerfeWurf, verwendeWurf, type WurfBestaetigung } from '../src/lib/wuerfel/wuerfe';

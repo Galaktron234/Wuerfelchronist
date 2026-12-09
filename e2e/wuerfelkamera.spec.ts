@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
  * Der Test steuert, was in der Schale liegt, und prüft die echte Erkennung im Browser.
  */
 
-const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
+const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
 
 interface W {
   x: number;

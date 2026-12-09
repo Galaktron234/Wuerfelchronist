@@ -1,6 +1,6 @@
 {
-  "name": "@slz/web",
-  "version": "0.1.0",
+  "name": "@wuerfelchronist/web",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,7 @@
     "@fontsource/inter": "^5.3.1",
     "@fontsource/uncial-antiqua": "^5.3.1",
     "@huggingface/transformers": "4.3.2",
-    "@slz/shared": "workspace:*",
+    "@wuerfelchronist/shared": "workspace:*",
     "dexie": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

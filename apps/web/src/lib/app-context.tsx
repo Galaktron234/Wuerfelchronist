@@ -1,4 +1,4 @@
-import type { Locale } from '@slz/shared';
+import type { Locale } from '@wuerfelchronist/shared';
 import { createContext, useContext } from 'react';
 import type { User } from './api';
 import { tr, type UiKey } from './i18n';

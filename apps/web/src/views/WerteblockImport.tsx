@@ -1,4 +1,4 @@
-import type { LibraryEntry, SystemId } from '@slz/shared';
+import type { LibraryEntry, SystemId } from '@wuerfelchronist/shared';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';

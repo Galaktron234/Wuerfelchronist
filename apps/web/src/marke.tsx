@@ -1,8 +1,8 @@
-import type { Locale } from '@slz/shared';
+import type { Locale } from '@wuerfelchronist/shared';
 
 /** Name, Untertitel und Zeichen der App (Würfelchronist). */
 
-export const APP_NAME: Record<Locale, string> = { de: 'Würfelchronist', en: 'Dice Chronicler' };
+export const APP_NAME: Record<Locale, string> = { de: 'Würfelchronist', en: 'Würfelchronist' };
 export const APP_UNTERTITEL: Record<Locale, string> = { de: 'Spielleiten mit echten Würfeln.', en: 'Run your table with real dice.' };
 
 const KANTEN = 'M60 32 L60 12 M60 32 L19 36 M60 32 L101 36 M85 77 L101 36 M85 77 L101 84 M85 77 L60 108 M35 77 L19 36 M35 77 L19 84 M35 77 L60 108';

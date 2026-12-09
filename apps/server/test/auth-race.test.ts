@@ -25,11 +25,11 @@ describe('Einrichtung und Kontobindung', () => {
       const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'bea', password: 'test-passwort-123' } });
       const cookie = String(login.headers['set-cookie']).split(';')[0]!;
       const payload = { deviceId: 'old-tab', cursor: 0, changes: [{ id: 'secret-a', type: 'szene', baseVersion: 0, data: { titel: 'Privat A' }, changedAt: '2026-12-09' }] };
-      const wrong = await app.inject({ method: 'POST', url: '/api/sync', headers: { cookie, 'x-slz-account': a.id }, payload });
+      const wrong = await app.inject({ method: 'POST', url: '/api/sync', headers: { cookie, 'x-wuerfelchronist-account': a.id }, payload });
       expect(wrong.statusCode).toBe(409);
       expect(wrong.json().error).toBe('konto-gewechselt');
       expect(db.prepare('SELECT COUNT(*) n FROM documents').get()).toEqual({ n: 0 });
-      const own = await app.inject({ method: 'POST', url: '/api/sync', headers: { cookie, 'x-slz-account': b.id }, payload: { deviceId: 'b', cursor: 0, changes: [] } });
+      const own = await app.inject({ method: 'POST', url: '/api/sync', headers: { cookie, 'x-wuerfelchronist-account': b.id }, payload: { deviceId: 'b', cursor: 0, changes: [] } });
       expect(own.statusCode).toBe(200);
     } finally { await app.close(); db.close(); }
   });

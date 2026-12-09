@@ -31,7 +31,7 @@ for (const path of paths) {
 if (!urls.includes('/index.html')) throw new Error('PWA-Build: index.html fehlt.');
 const version = hash.digest('hex').slice(0, 20);
 const worker = source
-  .replace(/^const CACHE = .*;$/m, `const CACHE = ${JSON.stringify(`slz-app-${version}`)};`)
+  .replace(/^const CACHE = .*;$/m, `const CACHE = ${JSON.stringify(`wuerfelchronist-app-${version}`)};`)
   .replace(/^const PRECACHE = .*;$/m, `const PRECACHE = ${JSON.stringify(urls)};`);
 await writeFile(join(dist, 'sw.js'), worker);
 console.log(`Offline-App: ${urls.length} Dateien, Build ${version}`);

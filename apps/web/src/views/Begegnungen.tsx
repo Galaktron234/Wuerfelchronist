@@ -1,4 +1,4 @@
-import { Begegnung, dnd2024, type Abenteuer, type dsa5, type LibraryEntry } from '@slz/shared';
+import { Begegnung, dnd2024, type Abenteuer, type dsa5, type LibraryEntry } from '@wuerfelchronist/shared';
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
 import { newId, removeDoc, saveData, useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';

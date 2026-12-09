@@ -1,4 +1,4 @@
-import { t as tRules, type Locale } from '@slz/shared';
+import { t as tRules, type Locale } from '@wuerfelchronist/shared';
 
 const ui = {
   de: {

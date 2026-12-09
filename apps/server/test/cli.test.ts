@@ -7,14 +7,14 @@ import { MODELLE, modelleLaden } from '../scripts/fetch-whisper';
 
 const dirs: string[] = [];
 const freshDir = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'wuerfel-cli-'));
+  const dir = mkdtempSync(join(tmpdir(), 'wuerfelchronist-cli-'));
   dirs.push(dir);
   return dir;
 };
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 describe('Verwaltungsbefehle', () => {
-  it('slz modelle verarbeitet das Unterkommando nicht als Modellnamen', () => {
+  it('wuerfelchronist modelle verarbeitet das Unterkommando nicht als Modellnamen', () => {
     const dataDir = freshDir();
     // Vorhandene Dateien verhindern Netzabhängigkeiten, der echte CLI-Ablauf bleibt erhalten.
     for (const [modell, files] of Object.entries(MODELLE)) for (const file of files) {
@@ -22,9 +22,9 @@ describe('Verwaltungsbefehle', () => {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, 'synthetic cached model');
     }
-    const result = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/slz.ts', 'modelle'], {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/wuerfelchronist.ts', 'modelle'], {
       cwd: resolve(import.meta.dirname, '..'),
-      env: { ...process.env, SLZ_DATA_DIR: dataDir },
+      env: { ...process.env, WUERFELCHRONIST_DATA_DIR: dataDir },
       encoding: 'utf8',
       timeout: 15_000,
     });
@@ -50,7 +50,7 @@ describe('Verwaltungsbefehle', () => {
   it('der SRD-Importbefehl legt eine frische Datenbank samt Regeldaten an', () => {
     const result = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/import-srd.ts'], {
       cwd: resolve(import.meta.dirname, '..'),
-      env: { ...process.env, SLZ_DATA_DIR: join(freshDir(), 'neu') },
+      env: { ...process.env, WUERFELCHRONIST_DATA_DIR: join(freshDir(), 'neu') },
       encoding: 'utf8',
       timeout: 20_000,
     });
@@ -58,10 +58,10 @@ describe('Verwaltungsbefehle', () => {
     expect(result.stdout).toMatch(/SRD eingespielt: [1-9]\d* Einträge/);
   });
 
-  it('der ältere user:create-Befehl richtet das erste Konto als Admin ein', () => {
+  it('der Verwaltungsbefehl legt das erste Konto auch in einem neuen Datenordner als Admin an', () => {
     const dataDir = join(freshDir(), 'neu');
-    const run = (name: string) => spawnSync(process.execPath, ['--import', 'tsx', 'scripts/create-user.ts', name, name, 'synthetic-cli-password'], {
-      cwd: resolve(import.meta.dirname, '..'), env: { ...process.env, SLZ_DATA_DIR: dataDir }, encoding: 'utf8', timeout: 15_000,
+    const run = (name: string) => spawnSync(process.execPath, ['--import', 'tsx', 'scripts/wuerfelchronist.ts', 'konto', name, name], {
+      cwd: resolve(import.meta.dirname, '..'), env: { ...process.env, WUERFELCHRONIST_DATA_DIR: dataDir, WUERFELCHRONIST_PASSWORT: 'synthetic-cli-password' }, encoding: 'utf8', timeout: 15_000,
     });
     const first = run('erstes-konto');
     expect(first.status, first.stderr).toBe(0);

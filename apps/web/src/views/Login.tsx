@@ -1,4 +1,4 @@
-import type { Locale } from '@slz/shared';
+import type { Locale } from '@wuerfelchronist/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, type User } from '../lib/api';
 import { tr } from '../lib/i18n';

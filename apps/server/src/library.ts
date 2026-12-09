@@ -1,4 +1,4 @@
-import { LibraryEntry, type SystemId } from '@slz/shared';
+import { LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
 import { nextSeq, type DB } from './db/database';
 
 /** Text für die Volltextsuche: Name, Schlagworte und flache Werte. */

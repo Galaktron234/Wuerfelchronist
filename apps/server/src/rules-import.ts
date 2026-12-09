@@ -1,4 +1,4 @@
-import { dnd2024, dsa5, type LibraryEntry } from '@slz/shared';
+import { dnd2024, dsa5, type LibraryEntry } from '@wuerfelchronist/shared';
 import { parse as parseYaml } from 'yaml';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

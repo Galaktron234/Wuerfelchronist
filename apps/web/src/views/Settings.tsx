@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Austausch } from '@slz/shared';
+import type { Austausch } from '@wuerfelchronist/shared';
 import { useApp } from '../lib/app-context';
 import { backupEinspielen, backupExportieren, dateiLesen } from '../lib/austausch';
 import { THEMES, themeContrastProblems } from '../lib/themes';
@@ -9,17 +9,17 @@ import { Verwaltung } from './Verwaltung';
 const B = {
   de: {
     titel: 'Datensicherung', erklaerung: 'Alle deine Kampagnen, Abenteuer, Helden, Logbücher und eigenen Werteblöcke als eine Datei. Audioaufnahmen bleiben auf diesem Gerät.',
-    herunterladen: 'Backup herunterladen', einspielen: 'Backup einspielen (.slz.json)', ueberschreiben: 'Vorhandene Einträge mit dem Stand aus dem Backup überschreiben',
+    herunterladen: 'Backup herunterladen', einspielen: 'Backup einspielen (.wuerfelchronist.json)', ueberschreiben: 'Vorhandene Einträge mit dem Stand aus dem Backup überschreiben',
     pruefen: '„{titel}“ vom {datum}: {n} Einträge.', los: 'Einspielen', abbrechen: 'Abbrechen', fertig: 'Eingespielt: {n} Einträge, {u} schon vorhanden und übersprungen.',
     fehlerJson: 'Die Datei ist kein gültiges JSON.', fehlerFormat: 'Das ist keine Würfelchronist-Datei (oder eine neuere Version).', keinBackup: 'Das ist ein einzelnes Abenteuer. Bitte im Bereich Abenteuer importieren.',
     dateiname: 'Würfelchronist Backup {datum}',
   },
   en: {
     titel: 'Backup', erklaerung: 'All your campaigns, adventures, heroes, logbooks and own stat blocks as one file. Audio recordings stay on this device.',
-    herunterladen: 'Download backup', einspielen: 'Restore backup (.slz.json)', ueberschreiben: 'Overwrite existing entries with the state from the backup',
+    herunterladen: 'Download backup', einspielen: 'Restore backup (.wuerfelchronist.json)', ueberschreiben: 'Overwrite existing entries with the state from the backup',
     pruefen: '“{titel}” from {datum}: {n} entries.', los: 'Restore', abbrechen: 'Cancel', fertig: 'Restored: {n} entries, {u} already existed and were skipped.',
-    fehlerJson: 'The file is not valid JSON.', fehlerFormat: 'This is not a Dice Chronicler file (or a newer version).', keinBackup: 'This is a single adventure. Please import it in the Adventure area.',
-    dateiname: 'Dice Chronicler backup {datum}',
+    fehlerJson: 'The file is not valid JSON.', fehlerFormat: 'This is not a Würfelchronist file (or a newer version).', keinBackup: 'This is a single adventure. Please import it in the Adventure area.',
+    dateiname: 'Würfelchronist backup {datum}',
   },
 };
 

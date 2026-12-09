@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { AutoModel, AutoModelForAudioFrameClassification, AutoProcessor, env, pipeline, type AutomaticSpeechRecognitionPipeline, type Tensor } from '@huggingface/transformers';
-import { abschnitteAusFenster, sprecherZuordnen, stimmenGruppieren, type LokalerAbschnitt } from '@slz/shared';
+import { abschnitteAusFenster, sprecherZuordnen, stimmenGruppieren, type LokalerAbschnitt } from '@wuerfelchronist/shared';
 
 /**
  * Transkription im Browser (Whisper über ONNX/WebAssembly). Läuft vollständig auf

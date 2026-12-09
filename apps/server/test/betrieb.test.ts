@@ -8,13 +8,14 @@ import { aufraeumen, msBis, sicherungAnlegen, sicherungEinspielen, sicherungenAu
 import { datenstand, openDatabase } from '../src/db/database';
 import { sync } from '../src/sync';
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'slz-betrieb-'));
+const tmp = () => mkdtempSync(join(tmpdir(), 'wuerfelchronist-betrieb-'));
 
 describe('Datensicherung', () => {
   it('legt eine lesbare, komprimierte Sicherung an und spielt sie zurück', async () => {
     const dir = tmp();
-    const dbDatei = join(dir, 'sl-zentrale.db');
+    const dbDatei = join(dir, 'wuerfelchronist.db');
     const db = openDatabase(dbDatei);
+    expect(db.pragma('user_version', { simple: true })).toBe(1);
     db.prepare("INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES ('u1','anna','Anna','x','2026')").run();
     const s = await sicherungAnlegen(db, join(dir, 'sicherungen'), { now: new Date(2026, 11, 9, 3) });
     expect(s.datei).toBe('wuerfelchronist-2026-12-09.db.gz');
@@ -42,7 +43,7 @@ describe('Datensicherung', () => {
   it('behält die Sicherungen der letzten 14 Tage', () => {
     const dir = tmp();
     for (let d = 1; d <= 20; d++) {
-      const f = join(dir, `sl-zentrale-2026-11-${String(d).padStart(2, '0')}.db.gz`);
+      const f = join(dir, `wuerfelchronist-2026-11-${String(d).padStart(2, '0')}.db.gz`);
       writeFileSync(f, 'x');
       utimesSync(f, new Date(), new Date());
     }
@@ -56,7 +57,7 @@ describe('Datensicherung', () => {
 
   it('Zurückspielen vergibt einen neuen Datenstand; Browser mit altem Stand gleichen neu ab', async () => {
     const dir = tmp();
-    const dbDatei = join(dir, 'sl-zentrale.db');
+    const dbDatei = join(dir, 'wuerfelchronist.db');
     const db = openDatabase(dbDatei);
     db.prepare("INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES ('u1','anna','Anna','x','2026')").run();
     const alt = datenstand(db);
@@ -131,7 +132,7 @@ describe('Konten und Sicherheit', () => {
     const dl = await app.inject({ method: 'GET', url: `/api/admin/sicherungen/${s.body.sicherung.datei}`, headers: { cookie: admin } });
     expect(dl.statusCode).toBe(200);
     expect(dl.headers['content-type']).toBe('application/gzip');
-    expect((await req('GET', '/api/admin/sicherungen/..%2Fsl-zentrale.db', undefined, admin)).status).toBe(404);
+    expect((await req('GET', '/api/admin/sicherungen/..%2Fwuerfelchronist.db', undefined, admin)).status).toBe(404);
   });
 
   it('eigenes Passwort ändern verlangt das alte Passwort und hält die eigene Sitzung', async () => {

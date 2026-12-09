@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Dexie from 'dexie';
-import { Abenteuer, Kaempfer, Kampf, Sitzung, Szene, type SystemId } from '@slz/shared';
+import { Abenteuer, Kaempfer, Kampf, Sitzung, Szene, type SystemId } from '@wuerfelchronist/shared';
 import { AppContext, type AppState } from '../src/lib/app-context';
 import { activateAccountStore, type LocalStore } from '../src/lib/store';
 import { bestaetigeWurf, leseBestaetigteWuerfe, type BestaetigterWurf } from '../src/lib/wuerfel/wuerfe';
@@ -10,8 +10,7 @@ import { SpieltischView } from '../src/views/Spieltisch';
 import { dsaWerteEinsetzen, KameraWurfAuswahl, passendeWuerfel } from '../src/views/KameraWurfAuswahl';
 
 const opened: LocalStore[] = [];
-const owner: typeof fetch = async () => new Response(JSON.stringify({ pull: [] }));
-const account = async () => { const db = await activateAccountStore(crypto.randomUUID(), owner); opened.push(db); return db; };
+const account = async () => { const db = await activateAccountStore(crypto.randomUUID()); opened.push(db); return db; };
 const context = { locale: 'de', abenteuerId: 'abenteuer:test', go: vi.fn() } as unknown as AppState;
 afterEach(async () => { cleanup(); vi.restoreAllMocks(); for (const db of opened.splice(0)) await db.delete(); });
 

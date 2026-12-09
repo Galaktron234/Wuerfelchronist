@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Sitzung } from '@slz/shared';
+import { Sitzung } from '@wuerfelchronist/shared';
 import { AppContext, type AppState } from '../src/lib/app-context';
 import { activateAccountStore, LocalStore } from '../src/lib/store';
 import { auswerten, STANDARD } from '../src/lib/wuerfel/erkennung';
@@ -36,7 +36,7 @@ const stream = () => {
 let capture: ReturnType<typeof stream>;
 const fresh = () => { const db = new LocalStore(`kamera-${crypto.randomUUID()}`); opened.push(db); return db; };
 const account = async () => {
-  const db = await activateAccountStore(crypto.randomUUID(), async () => new Response(JSON.stringify({ pull: [] })));
+  const db = await activateAccountStore(crypto.randomUUID());
   opened.push(db); return db;
 };
 const deferred = <T,>() => {

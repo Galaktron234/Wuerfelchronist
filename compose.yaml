@@ -1,17 +1,18 @@
-# Würfelchronist (Dice Chronicler) auf dem eigenen Oracle-Linux-VPS.
+# Würfelchronist auf dem eigenen Oracle-Linux-VPS.
 # .env einrichten, App bauen/starten, erstes Konto per CLI anlegen, dann Caddy starten.
-# Bestehende Datenpfade und Compose-Projektnamen beim Aktualisieren beibehalten.
 # Schrittfolge und Alternative mit vorhandenem Nginx: docs/INSTALLATION.md
+
+name: wuerfelchronist
 
 services:
   app:
     build: .
-    image: sl-zentrale:latest
+    image: wuerfelchronist:1.0.0
     restart: unless-stopped
     init: true
     environment:
-      TZ: ${SLZ_ZEITZONE:-Europe/Berlin}
-      SLZ_SICHERUNG_STUNDE: ${SLZ_SICHERUNG_STUNDE:-3}
+      TZ: ${WUERFELCHRONIST_ZEITZONE:-Europe/Berlin}
+      WUERFELCHRONIST_SICHERUNG_STUNDE: ${WUERFELCHRONIST_SICHERUNG_STUNDE:-3}
     volumes:
       - ./daten:/daten:Z
     expose:
@@ -27,7 +28,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      SLZ_DOMAIN: ${SLZ_DOMAIN:?SLZ_DOMAIN in .env eintragen}
+      WUERFELCHRONIST_DOMAIN: ${WUERFELCHRONIST_DOMAIN:?WUERFELCHRONIST_DOMAIN in .env eintragen}
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro,Z
       - caddy-daten:/data

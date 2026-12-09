@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import { Sitzung } from '@slz/shared';
+import { Sitzung } from '@wuerfelchronist/shared';
 import { AppContext, type AppState } from '../src/lib/app-context';
 import { getRecordingState, startRecording, stopRecording } from '../src/lib/aufnahme';
-import { store } from '../src/lib/store';
+import { activateAccountStore, store } from '../src/lib/store';
 import { AufnahmeKnopf } from '../src/views/Aufnahme';
 
 class Recorder {
@@ -28,6 +28,7 @@ const stream = { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStr
 const getUserMedia = vi.fn();
 
 beforeEach(async () => {
+  await activateAccountStore(`test-${crypto.randomUUID()}`);
   Recorder.instances = [];
   trackStop.mockClear();
   getUserMedia.mockReset().mockResolvedValue(stream);
@@ -38,8 +39,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { await stopRecording().catch(() => undefined); });
   cleanup();
-  await store.audio.clear();
-  await store.docs.clear();
+  await store.delete();
   vi.unstubAllGlobals();
 });
 

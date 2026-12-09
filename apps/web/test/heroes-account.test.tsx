@@ -1,13 +1,12 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dnd2024 } from '@slz/shared';
+import { dnd2024 } from '@wuerfelchronist/shared';
 import { AppContext, type AppState } from '../src/lib/app-context';
 import { activateAccountStore, type LocalStore } from '../src/lib/store';
 import { HeroesView } from '../src/views/Heroes';
 
 const opened: LocalStore[] = [];
-const ownership: typeof fetch = async () => new Response(JSON.stringify({ pull: [] }));
-const account = async () => { const s = await activateAccountStore(crypto.randomUUID(), ownership); opened.push(s); return s; };
+const account = async () => { const s = await activateAccountStore(crypto.randomUUID()); opened.push(s); return s; };
 const renderHeroes = () => render(<AppContext.Provider value={{ locale: 'de', online: true } as AppState}><HeroesView /></AppContext.Provider>);
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); for (const s of opened.splice(0)) await s.delete(); });
 
@@ -16,7 +15,7 @@ describe('Laufende Heldenimporte beim Kontowechsel', () => {
     const a = await account();
     let reply!: (r: Response) => void;
     const fetcher = vi.fn((_url: string, init?: RequestInit) => {
-      expect(new Headers(init?.headers).get('x-slz-account')).toBe(a.accountId);
+      expect(new Headers(init?.headers).get('x-wuerfelchronist-account')).toBe(a.accountId);
       return new Promise<Response>((resolve) => { reply = resolve; });
     });
     vi.stubGlobal('fetch', fetcher);
@@ -37,7 +36,7 @@ describe('Laufende Heldenimporte beim Kontowechsel', () => {
     let finishRead!: (value: string) => void;
     const text = vi.fn(() => new Promise<string>((resolve) => { finishRead = resolve; }));
     const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
-      expect(new Headers(init?.headers).get('x-slz-account')).toBe(a.accountId);
+      expect(new Headers(init?.headers).get('x-wuerfelchronist-account')).toBe(a.accountId);
       return new Response(JSON.stringify({ held: { name: 'Optolith A', optolithId: 'source-a' } }));
     });
     vi.stubGlobal('fetch', fetcher);

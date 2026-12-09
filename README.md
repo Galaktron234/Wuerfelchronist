@@ -1,8 +1,8 @@
 # Würfelchronist
 
-*Spielleiten mit echten Würfeln.* (englisch: Dice Chronicler)
+*Spielleiten mit echten Würfeln.*
 
-Dokumentationsstand: **09.12.2026** · Repository:
+Version **1.0.0** · Dokumentationsstand: **09.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -27,10 +27,9 @@ Einrichtungsaufwand für diesen einzelnen Dienst klein. **nginx ist ebenfalls m�
 Anwendung benötigt keinen bestimmten Reverse-Proxy. Voraussetzungen, Ports, SELinux,
 Ersteinrichtung, Sicherungen und Updates beschreibt die [Installationsanleitung](docs/INSTALLATION.md).
 
-Für Neuinstallationen verwendet die Anleitung `~/Wuerfelchronist`. Bestehende Installationen
-behalten ihren bisherigen Pfad, Compose-Projektnamen und Datenbestand. Ein neuer Checkout enthält
-den bisherigen Datenordner nicht automatisch; ein anderer Compose-Projektname verwendet außerdem
-andere benannte Volumes.
+Version **1.0.0** ist die erste Veröffentlichung und für eine frische Installation in
+`~/Wuerfelchronist` vorgesehen. Compose verwendet fest `wuerfelchronist` als Projektnamen.
+Die Anwendungsdaten liegen unter `daten/`.
 
 ## Entwicklung
 
@@ -47,8 +46,8 @@ pnpm install --frozen-lockfile
 Server und Oberfläche in **zwei Terminals** starten:
 
 ```sh
-pnpm --filter @slz/server dev      # Terminal 1: http://127.0.0.1:3000
-pnpm --filter @slz/web dev         # Terminal 2: Vite, URL steht in der Ausgabe
+pnpm --filter @wuerfelchronist/server dev      # Terminal 1: http://127.0.0.1:3000
+pnpm --filter @wuerfelchronist/web dev         # Terminal 2: Vite, URL steht in der Ausgabe
 ```
 
 Prüfungen und Produktionsbuild:
@@ -68,8 +67,8 @@ bei jedem Lauf eine frische Datenbank, weil der erste Test die Administrator-Ers
 Terminal 1, aus dem Repository:
 
 ```sh
-pnpm --filter @slz/web build
-SLZ_DATA_DIR="$(mktemp -d)" SLZ_WEB_ROOT="$PWD/apps/web/dist" pnpm --filter @slz/server start
+pnpm --filter @wuerfelchronist/web build
+WUERFELCHRONIST_DATA_DIR="$(mktemp -d)" WUERFELCHRONIST_WEB_ROOT="$PWD/apps/web/dist" pnpm --filter @wuerfelchronist/server start
 ```
 
 Terminal 2, sobald der Server erreichbar ist:
@@ -78,17 +77,22 @@ Terminal 2, sobald der Server erreichbar ist:
 pnpm exec playwright test -c e2e/playwright.config.ts
 ```
 
-Für eine separate Testinstallation lässt sich das Ziel mit `SLZ_URL=https://deine-testdomain`
+Für eine separate Testinstallation lässt sich das Ziel mit `WUERFELCHRONIST_URL=https://deine-testdomain`
 ändern. Nach einem neuen Web-Build den Testserver neu starten.
 
 Am Stand `01cdc07` sind **231 automatisierte Tests**, Typprüfung und Produktionsbuild erfolgreich.
 Playwright entdeckt **14 E2E-Tests**; ein vollständiger Browserlauf und die Prüfung mit echter
-Kamera-/Audiohardware stehen in der bisherigen Arbeitsumgebung noch aus.
+Kamera-/Audiohardware stehen noch aus. Nach der V1-Umbenennung müssen Tests, Typprüfung und
+Build erneut ausgeführt werden: In der aktuellen Prüfumgebung konnte pnpm wegen eines DNS-Fehlers
+nicht bezogen werden.
 
 ## Aufbau und technische Kennungen
 
-Früherer Arbeitsname: SL-Zentrale. Technische Kennungen wie `slz`, `SLZ_*`, Paketnamen `@slz/…`,
-das Image `sl-zentrale` sowie Datenbank- und Exportformat bleiben aus Kompatibilitätsgründen erhalten.
+Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
+lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
+beginnen mit `WUERFELCHRONIST_`. Das Image heißt `wuerfelchronist:1.0.0`, die Datenbank
+`daten/wuerfelchronist.db`, Austauschdateien enden auf `.wuerfelchronist.json`.
+Version 1 setzt eine Neuinstallation voraus; frühere Entwicklungsstände werden nicht migriert.
 
 Aufbau: `packages/shared` (Datenmodell, Regeln, Parser), `apps/server` (Fastify, SQLite),
 `apps/web` (React, IndexedDB), `data/` (Regeldaten: Optolith 1.5.2, SRD 5.2.1), `e2e/`.

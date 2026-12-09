@@ -1,4 +1,4 @@
-import type { Ereignis, Sitzung } from '@slz/shared';
+import type { Ereignis, Sitzung } from '@wuerfelchronist/shared';
 import type { LocalDoc, LocalStore } from '../store';
 import { gueltigerWert, wurfText, type WurfWert } from './werte';
 

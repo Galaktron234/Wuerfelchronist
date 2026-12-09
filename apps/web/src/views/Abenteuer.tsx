@@ -16,7 +16,7 @@ import {
   type LibraryEntry,
   type Probe,
   type SystemId,
-} from '@slz/shared';
+} from '@wuerfelchronist/shared';
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
 import { newId, removeDoc, saveData, updateData, useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
@@ -24,7 +24,7 @@ import { store } from '../lib/store';
 import { THEMES } from '../lib/themes';
 import { AbenteuerDruck } from './Druck';
 import { abenteuerExportieren, abenteuerImportieren, dateiLesen, type ImportErgebnis } from '../lib/austausch';
-import type { Austausch } from '@slz/shared';
+import type { Austausch } from '@wuerfelchronist/shared';
 import { ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
 
 const L = {
@@ -47,7 +47,7 @@ const L = {
     theme: 'Theme dieses Abenteuers', helden: 'Helden der Gruppe', keineHelden: 'Noch keine Helden importiert (Bereich Helden).', stufen: 'Stufen der Gruppe (z. B. 3, 3, 4, 5); nur nötig ohne zugeordnete D&D-Helden',
     abenteuerLoeschen: 'Abenteuer löschen', drucken: 'Drucken …', exportieren: 'Exportieren',
     beispiele: 'Oder ein Beispielabenteuer laden:', beispielDsa: 'DSA5: Der Spuk von Wolfsfurt', beispielDnd: 'D&D 2024: Die Mine von Eschental', beispielFehler: 'Das Beispiel ließ sich nicht laden (offline?).',
-    importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.slz.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne „{name}“ aus der Datei',
+    importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.wuerfelchronist.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne „{name}“ aus der Datei',
     importieren: 'Importieren', importFertig: '„{name}“ importiert: {n} Einträge angelegt.', importHelden: '{n} Held(en) waren schon vorhanden.',
     importBib: '{n} eigene Werteblöcke übernommen.', importOffline: 'Offline: {n} Werteblöcke erst lokal, beim nächsten Import mit Verbindung auf den Server.',
     importFehlerJson: 'Die Datei ist kein gültiges JSON.', importFehlerFormat: 'Das ist keine Würfelchronist-Datei (oder eine neuere Version).', importBackup: 'Das ist ein Komplett-Backup. Bitte unter Einstellungen → Datensicherung einspielen.',
@@ -72,10 +72,10 @@ const L = {
     theme: 'Theme of this adventure', helden: 'Heroes of the group', keineHelden: 'No heroes imported yet (Heroes area).', stufen: 'Party levels (e.g. 3, 3, 4, 5); only needed without assigned D&D heroes',
     abenteuerLoeschen: 'Delete adventure', drucken: 'Print …', exportieren: 'Export',
     beispiele: 'Or load a sample adventure:', beispielDsa: 'DSA5: The Haunting of Wolfsfurt (German)', beispielDnd: 'D&D 2024: The Mine of Eschental (German)', beispielFehler: 'The sample could not be loaded (offline?).',
-    importTitel: 'Import adventure from file', importDatei: 'Choose file (.slz.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign “{name}” from the file',
+    importTitel: 'Import adventure from file', importDatei: 'Choose file (.wuerfelchronist.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign “{name}” from the file',
     importieren: 'Import', importFertig: '“{name}” imported: {n} entries created.', importHelden: '{n} hero(es) already existed.',
     importBib: '{n} own stat blocks added.', importOffline: 'Offline: {n} stat blocks only local for now; import again when online to put them on the server.',
-    importFehlerJson: 'The file is not valid JSON.', importFehlerFormat: 'This is not a Dice Chronicler file (or a newer version).', importBackup: 'This is a full backup. Please restore it under Settings → Backup.',
+    importFehlerJson: 'The file is not valid JSON.', importFehlerFormat: 'This is not a Würfelchronist file (or a newer version).', importBackup: 'This is a full backup. Please restore it under Settings → Backup.',
     importSystem: 'Rules system of the file: {system}', abbrechen: 'Cancel', kampagne: 'Campaign', kapitel: 'Chapter', keinKapitel: 'no chapter', ausgangHinzu: 'Add exit',
   },
 };
@@ -187,8 +187,8 @@ function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[];
       </label>
       <div className="row">
         <span className="muted">{l.beispiele}</span>
-        <button type="button" onClick={() => void beispiel('dsa5-der-spuk-von-wolfsfurt.slz.json')}>{l.beispielDsa}</button>
-        <button type="button" onClick={() => void beispiel('dnd-die-mine-von-eschental.slz.json')}>{l.beispielDnd}</button>
+        <button type="button" onClick={() => void beispiel('dsa5-der-spuk-von-wolfsfurt.wuerfelchronist.json')}>{l.beispielDsa}</button>
+        <button type="button" onClick={() => void beispiel('dnd-die-mine-von-eschental.wuerfelchronist.json')}>{l.beispielDnd}</button>
       </div>
       {datei && abenteuer && (
         <div className="row">

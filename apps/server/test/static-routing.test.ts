@@ -7,7 +7,7 @@ import { openDatabase } from '../src/db/database';
 
 describe('SPA-Navigation und fehlende Dateien', () => {
   it('liefert HTML nur für Navigation und niemals als erfolgreichen Asset-Ersatz', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'slz-static-'));
+    const root = mkdtempSync(join(tmpdir(), 'wuerfelchronist-static-'));
     writeFileSync(join(root, 'index.html'), '<html><body>Würfelchronist</body></html>');
     const db = openDatabase(':memory:');
     const app = buildApp({ db, webRoot: root });

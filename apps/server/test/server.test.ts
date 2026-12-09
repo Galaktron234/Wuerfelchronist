@@ -139,7 +139,7 @@ describe('Modelle für die Transkription', () => {
   it('liefert Dateien aus dem Modellordner, fehlende mit 404', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
-    const dir = mkdtempSync(resolve(tmpdir(), 'slz-modelle-'));
+    const dir = mkdtempSync(resolve(tmpdir(), 'wuerfelchronist-modelle-'));
     mkdirSync(resolve(dir, 'onnx-community/whisper-base'), { recursive: true });
     writeFileSync(resolve(dir, 'onnx-community/whisper-base/config.json'), '{"model_type":"whisper"}');
     const m = buildApp({ db: openDatabase(':memory:'), modelleDir: dir });

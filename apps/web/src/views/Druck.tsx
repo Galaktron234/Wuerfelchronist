@@ -1,4 +1,4 @@
-import { dsa5, type Abenteuer, type Begegnung, type dnd2024, type LibraryEntry, type Nsc, type Quest, type Szene } from '@slz/shared';
+import { dsa5, type Abenteuer, type Begegnung, type dnd2024, type LibraryEntry, type Nsc, type Quest, type Szene } from '@wuerfelchronist/shared';
 import { APP_NAME, ZeichenSiegel } from '../marke';
 import { useApp } from '../lib/app-context';
 import { useEffect, useRef, useState, type ReactNode } from 'react';

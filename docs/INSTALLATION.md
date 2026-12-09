@@ -1,6 +1,6 @@
 # Würfelchronist auf einem Oracle-Linux-VPS installieren
 
-**Dokumentationsstand: 09.12.2026.** Repository:
+**Version 1.0.0 · Dokumentationsstand: 09.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 `x86_64` oder `aarch64`/ARM64. Docker führt diese Varianten in seiner
@@ -31,22 +31,16 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-Technische Namen wie `slz`, `SLZ_*`, `@slz/*`, das Image `sl-zentrale:latest` und die Datenbank
-`sl-zentrale.db` bleiben aus Kompatibilitätsgründen bestehen. Der Produktname ist **Würfelchronist**
-(englisch **Dice Chronicler**).
+**Würfelchronist 1.0.0** wird neu installiert. Alle technischen Kennungen verwenden den
+vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.0.0`, der Verwaltungsbefehl `wuerfelchronist`,
+die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
+`WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
-### Wenn bereits eine Installation existiert
-
-Die folgenden neuen Installationsbeispiele verwenden `~/Wuerfelchronist`. Eine bestehende
-Installation in `~/sl-zentrale` oder einem anderen Ordner aktualisierst du **in ihrem bisherigen
-Ordner**. Behalte auch deren `.env`, Datenordner und Compose-Projektnamen.
-
-Compose leitet seinen Projektnamen standardmäßig aus dem Verzeichnis ab. Ein anderer Projektname
-kann neue Caddy-Volumes auswählen; ein neuer Checkout enthält auch nicht automatisch den alten
-Ordner `daten/`. Benenne die bestehende Installation daher nicht allein wegen des Produktnamens
-um. `docker compose ls` zeigt vorhandene Projekte. Falls schon `COMPOSE_PROJECT_NAME` oder `-p`
-verwendet wird, behalte diesen Wert bei. Siehe
-[Compose-Projektnamen](https://docs.docker.com/compose/how-tos/project-name/).
+Die Anleitung verwendet `~/Wuerfelchronist` als Installationsordner. Die Compose-Datei
+legt den Projektnamen explizit fest, unabhängig vom Verzeichnisnamen. Benannte Caddy-Volumes
+heißen standardmäßig `wuerfelchronist_caddy-daten` und `wuerfelchronist_caddy-config`.
+Bei späteren Updates oder Umzügen muss der Datenordner `daten/` erhalten bleiben.
 
 ## 1. Voraussetzungen prüfen
 
@@ -126,12 +120,12 @@ Im folgenden Beispiel `public` durch diese Zone ersetzen. Nicht einfach eine vor
 Firewall-Konfiguration austauschen oder SSH-Regeln löschen.
 
 ```sh
-SLZ_FW_ZONE=public
-sudo firewall-cmd --permanent --zone="$SLZ_FW_ZONE" --add-service=http
-sudo firewall-cmd --permanent --zone="$SLZ_FW_ZONE" --add-service=https
-sudo firewall-cmd --permanent --zone="$SLZ_FW_ZONE" --add-port=443/udp
+WUERFELCHRONIST_FIREWALL_ZONE=public
+sudo firewall-cmd --permanent --zone="$WUERFELCHRONIST_FIREWALL_ZONE" --add-service=http
+sudo firewall-cmd --permanent --zone="$WUERFELCHRONIST_FIREWALL_ZONE" --add-service=https
+sudo firewall-cmd --permanent --zone="$WUERFELCHRONIST_FIREWALL_ZONE" --add-port=443/udp
 sudo firewall-cmd --reload
-sudo firewall-cmd --zone="$SLZ_FW_ZONE" --list-all
+sudo firewall-cmd --zone="$WUERFELCHRONIST_FIREWALL_ZONE" --list-all
 ```
 
 Läuft `firewalld` nicht, gelten die Regeln des bereits verwendeten Firewall-Systems; eine zweite
@@ -179,12 +173,12 @@ vi .env
 Die tatsächlich ausgewerteten Einstellungen in `.env` sind:
 
 ```dotenv
-SLZ_DOMAIN=wuerfelchronist.example.org
-SLZ_ZEITZONE=Europe/Berlin
-SLZ_SICHERUNG_STUNDE=3
+WUERFELCHRONIST_DOMAIN=wuerfelchronist.example.org
+WUERFELCHRONIST_ZEITZONE=Europe/Berlin
+WUERFELCHRONIST_SICHERUNG_STUNDE=3
 ```
 
-Trage bei `SLZ_DOMAIN` deine eigene Domain **ohne `https://` und ohne Pfad** ein. Mit der Zeitzone
+Trage bei `WUERFELCHRONIST_DOMAIN` deine eigene Domain **ohne `https://` und ohne Pfad** ein. Mit der Zeitzone
 und der Stunde von 0 bis 23 legst du den täglichen Sicherungszeitpunkt fest. Die obigen Werte
 bedeuten 03:00 Uhr deutscher Ortszeit, einschließlich Sommer-/Winterzeit.
 
@@ -202,8 +196,8 @@ und Caddy läuft bei dieser Neuinstallation noch nicht:
 
 ```sh
 docker compose up -d --wait --wait-timeout 180 app
-docker compose exec -it app slz konto admin "Spielleitung"
-docker compose exec app slz konten
+docker compose exec -it app wuerfelchronist konto admin "Spielleitung"
+docker compose exec app wuerfelchronist konten
 ```
 
 Das Passwort wird verdeckt abgefragt; mindestens zehn Zeichen. **Das erste Konto wird automatisch
@@ -245,7 +239,7 @@ Webcam angeschlossen werden.
 ## 7. Modelle für Transkription laden (optional)
 
 ```sh
-docker compose exec app slz modelle
+docker compose exec app wuerfelchronist modelle
 ```
 
 Der Befehl lädt die drei konfigurierten Modelle von Hugging Face nach `daten/modelle/` auf den
@@ -261,9 +255,9 @@ heruntergeladenen Sprachmodelle.
 
 ## Daten, SELinux und Sicherungen
 
-| Speicherort | Inhalt | Durch `slz sichern` enthalten? |
+| Speicherort | Inhalt | Durch `wuerfelchronist sichern` enthalten? |
 | --- | --- | --- |
-| `daten/sl-zentrale.db` | Konten, synchronisierte Dokumente, Bibliothek und Regeldaten | Ja |
+| `daten/wuerfelchronist.db` | Konten, synchronisierte Dokumente, Bibliothek und Regeldaten | Ja |
 | `daten/sicherungen/` | Komprimierte Datenbankkopien | Hier werden neue Sicherungen abgelegt |
 | `daten/modelle/` | Heruntergeladene Modelle | Nein; separat kopieren oder erneut laden |
 | `.env` | Domain, Zeitzone und Betriebswerte | Nein |
@@ -287,8 +281,8 @@ Behalten werden **14 unterschiedliche Sicherungstage**, jeweils einschließlich 
 Dateien dieser Tage. Das entspricht bei Ausfalltagen nicht zwingend 14 Kalendertagen.
 
 ```sh
-docker compose exec app slz sichern
-docker compose exec app slz sicherungen
+docker compose exec app wuerfelchronist sichern
+docker compose exec app wuerfelchronist sicherungen
 ```
 
 Admins können Sicherungen auch unter **Einstellungen → Sicherungen auf dem Server** anlegen und
@@ -303,15 +297,15 @@ protokollierte Würfelwerte gehören dagegen zu den synchronisierten Dokumenten.
 
 ### Wiederherstellen
 
-Dateinamen aus `slz sicherungen` auswählen und die Beispieldatei im folgenden Befehl ersetzen.
+Dateinamen aus `wuerfelchronist sicherungen` auswählen und die Beispieldatei im folgenden Befehl ersetzen.
 Eine extern abgelegte Sicherung vorher in `daten/sicherungen/` kopieren. Im **bestehenden
 Installationsordner** arbeiten:
 
 ```sh
-docker compose exec app slz sichern
+docker compose exec app wuerfelchronist sichern
 docker compose stop app
-docker compose run --rm --no-deps app slz sicherungen
-docker compose run --rm --no-deps app slz wiederherstellen wuerfelchronist-2026-12-09.db.gz
+docker compose run --rm --no-deps app wuerfelchronist sicherungen
+docker compose run --rm --no-deps app wuerfelchronist wiederherstellen wuerfelchronist-2026-12-09.db.gz
 docker compose up -d --wait --wait-timeout 180 app
 ```
 
@@ -319,7 +313,7 @@ Erst nach erfolgreichem Wiederherstellen weitergehen. Falls die App bereits ausg
 kann die zusätzliche Sicherung im ersten Schritt entfallen. Während die App steht, liefert der
 Proxy vorübergehend keinen nutzbaren Backenddienst.
 
-Die bisherige Datenbank bleibt unter `daten/sl-zentrale.db.vor-wiederherstellung-…` erhalten.
+Die bisherige Datenbank bleibt unter `daten/wuerfelchronist.db.vor-wiederherstellung-…` erhalten.
 Der Server setzt eine neue Datenstandskennung; Browser gleichen Dokumente und Bibliothek erneut
 ab. Lokale, noch ausstehende Änderungen werden dabei wieder zur Synchronisierung angeboten;
 bei Konflikten entscheidet der Nutzer. Browserlokales Audio und Kameramuster werden durch diese
@@ -327,21 +321,21 @@ Server-Wiederherstellung nicht wiederhergestellt.
 
 ## Verwaltung im Terminal
 
-Alle Befehle im Installationsordner mit `docker compose exec app slz …` ausführen. Für die
-Passworteingabe `docker compose exec -it app slz …` benutzen.
+Alle Befehle im Installationsordner mit `docker compose exec app wuerfelchronist …` ausführen. Für die
+Passworteingabe `docker compose exec -it app wuerfelchronist …` benutzen.
 
 | Befehl | Wirkung |
 | --- | --- |
-| `slz konto BENUTZERNAME "Anzeigename" [--admin]` | Konto anlegen; das erste wird Administrator |
-| `slz passwort BENUTZERNAME` | Passwort setzen, Login-Sperre aufheben und bestehende Sitzungen abmelden |
-| `slz konten` | Konten auflisten |
-| `slz sichern` | Konsistente Datenbanksicherung anlegen |
-| `slz sicherungen` | Vorhandene Sicherungen anzeigen |
-| `slz wiederherstellen DATEI` | Sicherung einspielen, ausschließlich bei gestoppter App |
-| `slz modelle` | Modelle auf den Server laden |
+| `wuerfelchronist konto BENUTZERNAME "Anzeigename" [--admin]` | Konto anlegen; das erste wird Administrator |
+| `wuerfelchronist passwort BENUTZERNAME` | Passwort setzen, Login-Sperre aufheben und bestehende Sitzungen abmelden |
+| `wuerfelchronist konten` | Konten auflisten |
+| `wuerfelchronist sichern` | Konsistente Datenbanksicherung anlegen |
+| `wuerfelchronist sicherungen` | Vorhandene Sicherungen anzeigen |
+| `wuerfelchronist wiederherstellen DATEI` | Sicherung einspielen, ausschließlich bei gestoppter App |
+| `wuerfelchronist modelle` | Modelle auf den Server laden |
 
 Nach fünf falschen Passwörtern ist ein Konto 15 Minuten gesperrt. Ein Admin bzw. der CLI-Befehl
-`slz passwort` kann die Sperre durch ein neues Passwort aufheben.
+`wuerfelchronist passwort` kann die Sperre durch ein neues Passwort aufheben.
 
 ## Aktualisieren
 
@@ -349,7 +343,7 @@ Im **bisherigen Installationsordner und Compose-Projekt** ausführen:
 
 ```sh
 git status --short
-docker compose exec app slz sichern
+docker compose exec app wuerfelchronist sichern
 git pull --ff-only origin main
 docker compose build --pull app
 docker compose pull caddy
@@ -374,7 +368,7 @@ in Text umwandeln und diesen synchronisieren; **„Alles abgeglichen“ übertr�
 keine Kameramuster und keine Gerätewarteschlange**. Der Browser speichert diese Daten pro Origin
 und Konto, daher stehen sie auf einer neuen Domain nicht automatisch bereit.
 
-Dann DNS für die neue Domain einrichten, `SLZ_DOMAIN` in der bestehenden `.env` ändern und mit
+Dann DNS für die neue Domain einrichten, `WUERFELCHRONIST_DOMAIN` in der bestehenden `.env` ändern und mit
 `docker compose up -d caddy` den Caddy-Dienst aktualisieren. Bei eigenem Nginx stattdessen dessen
 Domain- und Zertifikatskonfiguration anpassen. Auf der neuen Adresse anmelden, Dokumente laden,
 Kamera neu einrichten und benötigte Modelle im Browser laden. Die alte Adresse erst aufgeben,
@@ -454,7 +448,7 @@ Caddy-Container. Hintergrund:
 ## Lokal ausprobieren
 
 Für lokale Entwicklung sind die Befehle im [README](../README.md#entwicklung) vorgesehen.
-Für das Docker-Setup kannst du auf dem **lokalen Rechner** `SLZ_DOMAIN=localhost` setzen und
+Für das Docker-Setup kannst du auf dem **lokalen Rechner** `WUERFELCHRONIST_DOMAIN=localhost` setzen und
 zuerst App und Konto, danach Caddy wie oben starten.
 
 Caddy verwendet dann eine lokale CA. Deren öffentliches Stammzertifikat lässt sich exportieren:
@@ -481,8 +475,8 @@ beschreibt die jeweiligen Vertrauensspeicher.
 | 502 / App nicht gesund | `docker compose logs --tail=100 app`; Regeldatenimport, RAM, freier Speicher, Datenrechte |
 | Build wird beendet | RAM/Swap und freien Platz prüfen; das Image gegebenenfalls auf einem anderen Build-System erstellen |
 | SELinux-/Dateirechtefehler | `ls -Zd daten docker/Caddyfile`, Mountoptionen `:Z`/`:ro,Z` und konkrete AVC-Meldung prüfen |
-| Passwort vergessen | `docker compose exec -it app slz passwort BENUTZERNAME` |
-| Modelle fehlen | `docker compose exec app slz modelle`, danach den Download im jeweiligen Browsergerät abschließen |
+| Passwort vergessen | `docker compose exec -it app wuerfelchronist passwort BENUTZERNAME` |
+| Modelle fehlen | `docker compose exec app wuerfelchronist modelle`, danach den Download im jeweiligen Browsergerät abschließen |
 | Kamera/Mikrofon fehlt | Gültiges HTTPS und Browserfreigabe auf dem Endgerät prüfen; die Webcam gehört zum Browsergerät |
 | Login über HTTP funktioniert nicht | HTTPS verwenden; Produktions-Cookies sind absichtlich `Secure` |
 | 413 bei Nginx-Import | `client_max_body_size 20m`; auch die App begrenzt Requests auf 20 MiB |

@@ -8,8 +8,8 @@ import { mkdirSync } from 'node:fs';
  * App mit einem Klick laden.
  */
 
-const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
-const ZIEL = process.env.SLZ_BEISPIELE ?? 'e2e/out/beispiele';
+const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
+const ZIEL = process.env.WUERFELCHRONIST_BEISPIELE ?? 'e2e/out/beispiele';
 
 async function anmelden(page: Page) {
   await page.goto(BASE);
@@ -201,7 +201,7 @@ test('M4: Testabenteuer DSA5 über die Oberfläche anlegen', async ({ page }) =>
     { name: 'Überfall im Hohlweg', szene: '4 · Der Hohlweg', gegner: [['Wegelagerer', 3]], taktik: 'Zwei halten den Weg, einer schießt von der Böschung. Sie ergeben sich, wenn Grimwald es befiehlt.' },
     { name: 'Die Spinne in der Tiefe', szene: '5 · Die Höhle unter der Eiche', gegner: [['Höhlenspinne', 1], ['Wegelagerer', 1]], taktik: 'Die Spinne lässt sich von der Decke fallen. Ein Wegelagerer läuft schreiend davon.' },
   ]);
-  await pruefenUndExportieren(page, K, T, 'dsa5-der-spuk-von-wolfsfurt.slz.json');
+  await pruefenUndExportieren(page, K, T, 'dsa5-der-spuk-von-wolfsfurt.wuerfelchronist.json');
 });
 
 test('M4: Testabenteuer D&D 2024 über die Oberfläche anlegen', async ({ page }) => {
@@ -253,5 +253,5 @@ test('M4: Testabenteuer D&D 2024 über die Oberfläche anlegen', async ({ page }
     { name: 'Goblins am Gerüst', szene: '3 · Der Mineneingang', gegner: [['Goblin Warrior', 4]], taktik: 'Zwei schießen vom Gerüst, zwei greifen an. Fliehen bei der Hälfte der Verluste.' },
     { name: 'Die Wächter des Grabes', szene: '5 · Das vergessene Grab', gegner: [['Skeleton', 4], ['Zombie', 1]], taktik: 'Die Skelette halten Abstand und schießen; der Zombie blockiert die Tür.' },
   ]);
-  await pruefenUndExportieren(page, K, T, 'dnd-die-mine-von-eschental.slz.json');
+  await pruefenUndExportieren(page, K, T, 'dnd-die-mine-von-eschental.wuerfelchronist.json');
 });

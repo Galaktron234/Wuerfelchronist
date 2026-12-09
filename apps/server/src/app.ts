@@ -1,6 +1,6 @@
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import { checkAll, dnd2024, dsa5, LibraryEntry, SystemId, t, type CheckResult, type Locale } from '@slz/shared';
+import { checkAll, dnd2024, dsa5, LibraryEntry, SystemId, t, type CheckResult, type Locale } from '@wuerfelchronist/shared';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync } from 'node:fs';
@@ -23,9 +23,9 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** Für Tests: Ersatz für fetch beim D&D-Beyond-Abruf. */
   fetcher?: typeof fetch;
-  /** Ordner mit lokalen Sprachmodellen für die Transkription (SLZ_DATA_DIR/modelle). */
+  /** Ordner mit lokalen Sprachmodellen für die Transkription (WUERFELCHRONIST_DATA_DIR/modelle). */
   modelleDir?: string;
-  /** Ordner für die Datensicherungen (SLZ_DATA_DIR/sicherungen). */
+  /** Ordner für die Datensicherungen (WUERFELCHRONIST_DATA_DIR/sicherungen). */
   sicherungDir?: string;
   /** Hinter einem Reverse-Proxy (Caddy): X-Forwarded-* vertrauen. */
   trustProxy?: boolean;
@@ -50,7 +50,7 @@ export const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-const COOKIE = 'slz_session';
+const COOKIE = 'wuerfelchronist_session';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -104,7 +104,7 @@ export function buildApp(opts: AppOptions) {
   app.addHook('preHandler', async (req, reply) => {
     req.user = userForSession(db, req.cookies[COOKIE]);
     // A cookie can change in another tab while a previous account still has work queued.
-    const expectedAccount = req.headers['x-slz-account'];
+    const expectedAccount = req.headers['x-wuerfelchronist-account'];
     if (expectedAccount && req.user && expectedAccount !== req.user.id)
       return reply.code(409).send({ error: 'konto-gewechselt' });
   });

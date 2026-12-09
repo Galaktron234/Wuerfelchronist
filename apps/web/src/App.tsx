@@ -1,18 +1,17 @@
-import type { Locale } from '@slz/shared';
+import type { Locale } from '@wuerfelchronist/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type User } from './lib/api';
 import { AppContext, SECTIONS, useApp, type Section } from './lib/app-context';
 import { APP_NAME, ZeichenKlein } from './marke';
 import { useDoc, useLive } from './lib/docs';
-import type { Abenteuer, Kampagne } from '@slz/shared';
+import type { Abenteuer, Kampagne } from '@wuerfelchronist/shared';
 import { AbenteuerView } from './views/Abenteuer';
 import { KonflikteKnopf } from './views/Konflikte';
 import { BegegnungenView } from './views/Begegnungen';
 import { SpieltischView } from './views/Spieltisch';
 import { LogbuchView } from './views/Logbuch';
 import { type UiKey } from './lib/i18n';
-import { activateAccountStore, legacyRecoveryCount, rememberUser, rememberedUser, store } from './lib/store';
-import { legacyExportieren } from './lib/austausch';
+import { activateAccountStore, rememberUser, rememberedUser, store } from './lib/store';
 import { stopRecording } from './lib/aufnahme';
 import { syncDocuments, syncLibrary } from './lib/sync';
 import { applyTheme, THEMES } from './lib/themes';
@@ -29,7 +28,7 @@ import { useAktiveSitzung } from './lib/kampf';
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [error, setError] = useState('');
-  const locale: Locale = localStorage.getItem('slz.locale') === 'en' ? 'en' : 'de';
+  const locale: Locale = localStorage.getItem('wuerfelchronist.locale') === 'en' ? 'en' : 'de';
   const login = useCallback(async (next: User) => {
     stopKamera();
     await stopRecording();
@@ -67,12 +66,11 @@ export function App() {
 
 function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
   const [accountStore] = useState(() => store);
-  const selectionKey = `slz.${user.id}.abenteuer`;
-  const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem('slz.locale') === 'en' ? 'en' : 'de'));
-  const [themeId, setThemeIdState] = useState(() => localStorage.getItem('slz.theme') ?? 'aventurien');
+  const selectionKey = `wuerfelchronist.${user.id}.abenteuer`;
+  const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem('wuerfelchronist.locale') === 'en' ? 'en' : 'de'));
+  const [themeId, setThemeIdState] = useState(() => localStorage.getItem('wuerfelchronist.theme') ?? 'aventurien');
   const [online, setOnline] = useState(navigator.onLine);
   const pending = useLive(() => accountStore.pendingCount(), [accountStore.name], 0);
-  const legacyCount = useLive(legacyRecoveryCount, [accountStore.name], 0);
   const [abenteuerId, setAbenteuerIdState] = useState<string | null>(() => localStorage.getItem(selectionKey));
   const [section, setSection] = useState<Section>(() => (localStorage.getItem(selectionKey) ? 'spieltisch' : 'abenteuer'));
   const [syncError, setSyncError] = useState(false);
@@ -145,7 +143,6 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
 
   useEffect(() => {
     if (!user) return;
-    void accountStore.setMeta('user', JSON.stringify(user));
     void runSync();
     const timer = setInterval(() => void runSync(), 60_000);
     return () => clearInterval(timer);
@@ -155,12 +152,12 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
     user,
     locale,
     setLocale: (l: Locale) => {
-      localStorage.setItem('slz.locale', l);
+      localStorage.setItem('wuerfelchronist.locale', l);
       setLocaleState(l);
     },
     themeId,
     setThemeId: (id: string) => {
-      localStorage.setItem('slz.theme', id);
+      localStorage.setItem('wuerfelchronist.theme', id);
       setThemeIdState(id);
     },
     online,
@@ -187,15 +184,6 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
   };
   return (
     <AppContext.Provider value={ctx}>
-      {legacyCount > 0 && <div className="warn" role="status">
-        <p>{locale === 'de'
-          ? `${legacyCount} ältere lokale Dokumente konnten keinem Konto sicher zugeordnet werden. Sie bleiben unverändert auf diesem Gerät und werden nicht automatisch hochgeladen.`
-          : `${legacyCount} older local documents could not be assigned to an account safely. They remain unchanged on this device and will not be uploaded automatically.`}</p>
-        {user.isAdmin ? <>
-          <p>{locale === 'de' ? 'Der Geräte-Rettungsexport kann Altbestände mehrerer hier verwendeter Konten enthalten. Er enthält Dokumente und eigene Werteblöcke; Audioaufnahmen bleiben unverändert lokal.' : 'The device recovery export may contain older data from several accounts used here. It contains documents and own stat blocks; audio recordings remain unchanged on this device.'}</p>
-          <button type="button" onClick={() => void legacyExportieren()}>{locale === 'de' ? 'Geräte-Rettungsexport herunterladen' : 'Download device recovery export'}</button>
-        </> : <p>{locale === 'de' ? 'Ein Administrator kann auf diesem Gerät einen Rettungsexport herunterladen.' : 'An administrator can download a recovery export on this device.'}</p>}
-      </div>}
       {syncError && <p className="warn" role="status">{locale === 'de' ? 'Abgleich nicht möglich. Lokale Änderungen bleiben auf diesem Gerät und werden erneut gesendet, sobald der Server erreichbar und die Anmeldung gültig ist.' : 'Sync unavailable. Local changes stay on this device and will be retried when the server is reachable and the session is valid.'}</p>}
       {logoutError && <p className="error" role="alert">{locale === 'de' ? 'Die Aufnahme konnte noch nicht vollständig gespeichert werden. Bitte vor dem Abmelden erneut stoppen.' : 'The recording could not be fully saved yet. Please stop it again before signing out.'}</p>}
       {cameraError && <p className="error" role="alert">{locale === 'de' ? 'Die lokalen Einstellungen der Würfelkamera konnten nicht geladen werden. Bitte die Seite neu laden.' : 'Local dice-camera settings could not be loaded. Please reload the page.'}</p>}

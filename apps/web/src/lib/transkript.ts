@@ -1,4 +1,4 @@
-import type { Logbuch, Sitzung } from '@slz/shared';
+import type { Logbuch, Sitzung } from '@wuerfelchronist/shared';
 import type { LocalStore } from './store';
 
 /** Transkript und Löschung ausschließlich seiner Quellstücke werden gemeinsam committed. */

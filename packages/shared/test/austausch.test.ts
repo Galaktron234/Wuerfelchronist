@@ -13,7 +13,7 @@ const docs: ExportDoc[] = [
   { id: 'szene:9', type: 'szene', system: 'dsa5', parentId: 'abenteuer:2', data: { titel: 'Fremd' } },
 ];
 
-const datei = (d: ExportDoc[]): Austausch => Austausch.parse({ format: 'sl-zentrale', version: 1, art: 'abenteuer', titel: 'Die Prüfung', exportiertAm: '2026-12-09T12:00:00Z', docs: d });
+const datei = (d: ExportDoc[]): Austausch => Austausch.parse({ format: 'wuerfelchronist', version: 1, art: 'abenteuer', titel: 'Die Prüfung', exportiertAm: '2026-12-09T12:00:00Z', docs: d });
 
 describe('Abenteuer exportieren und importieren', () => {
   it('behält feldbezogene SL-Entscheide nach Import als Kopie wirksam', () => {
@@ -74,6 +74,6 @@ describe('Abenteuer exportieren und importieren', () => {
 
   it('lehnt fremde Dateien ab und baut lesbare Dateinamen', () => {
     expect(Austausch.safeParse({ format: 'foundry', docs: [] }).success).toBe(false);
-    expect(austauschDateiname('Abend 1: Die Prüfung über Gareth')).toBe('abend-1-die-prufung-uber-gareth.slz.json');
+    expect(austauschDateiname('Abend 1: Die Prüfung über Gareth')).toBe('abend-1-die-prufung-uber-gareth.wuerfelchronist.json');
   });
 });

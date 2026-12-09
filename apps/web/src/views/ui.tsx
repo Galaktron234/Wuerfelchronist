@@ -1,4 +1,4 @@
-import type { LibraryEntry, SystemId } from '@slz/shared';
+import type { LibraryEntry, SystemId } from '@wuerfelchronist/shared';
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { useApp } from '../lib/app-context';
 import { useLive } from '../lib/docs';

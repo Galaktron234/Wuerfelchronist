@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { Abenteuer, Begegnung, dnd2024, kampfAbschliessen, kampfAendern, LibraryEntry, schadenAnwenden, Szene, type Sitzung } from '@slz/shared';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Abenteuer, Begegnung, dnd2024, kampfAbschliessen, kampfAendern, LibraryEntry, schadenAnwenden, Szene, type Sitzung } from '@wuerfelchronist/shared';
 import { saveData, updateData, type Doc } from '../src/lib/docs';
 import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungBeenden, sitzungStarten } from '../src/lib/kampf';
-import { LocalStore, store } from '../src/lib/store';
+import { activateAccountStore, LocalStore, store } from '../src/lib/store';
 
-beforeEach(async () => { await store.docs.clear(); });
+beforeEach(async () => { await activateAccountStore(`test-${crypto.randomUUID()}`); });
+afterEach(async () => { await store.delete(); });
 
 async function setup(db: LocalStore = store): Promise<Doc<Abenteuer>> {
   const held = { ...dnd2024.neuerDndHeld('Mira'), tpMax: 30 };

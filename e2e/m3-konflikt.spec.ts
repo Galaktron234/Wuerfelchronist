@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
+const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
 
 async function anmelden(page: Page) {
   await page.goto(BASE);

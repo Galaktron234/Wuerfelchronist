@@ -1,4 +1,4 @@
-import { dnd2024, type CheckedIssue, type LibraryEntry, type SystemId } from '@slz/shared';
+import { dnd2024, type CheckedIssue, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';

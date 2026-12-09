@@ -1,4 +1,4 @@
-import { dsa5, type LibraryEntry } from '@slz/shared';
+import { dsa5, type LibraryEntry } from '@wuerfelchronist/shared';
 import { describe, expect, it } from 'vitest';
 import { openDatabase } from '../src/db/database';
 import { getEntry, recordRuleset, upsertEntry } from '../src/library';

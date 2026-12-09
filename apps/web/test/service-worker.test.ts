@@ -12,7 +12,7 @@ const script = fileURLToPath(new URL('../scripts/precache.mjs', import.meta.url)
 const template = fileURLToPath(new URL('../public/sw.js', import.meta.url));
 
 function build() {
-  const dir = mkdtempSync(join(tmpdir(), 'slz-pwa-'));
+  const dir = mkdtempSync(join(tmpdir(), 'wuerfelchronist-pwa-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'assets'));
   mkdirSync(join(dir, 'ort'));
@@ -42,7 +42,7 @@ describe('vollständiger und isolierter Offline-Appcache', () => {
 
   it('liefert JS bereits nach Erstinstallation offline und bewahrt fremde Modellcaches', async () => {
     const { source } = build();
-    const origin = 'https://slz.test';
+    const origin = 'https://wuerfelchronist.test';
     const buckets = new Map<string, Map<string, Response>>();
     let offline = false;
     const path = (request: Request | string) => new URL(typeof request === 'string' ? request : request.url, origin).pathname;
@@ -76,12 +76,12 @@ describe('vollständiger und isolierter Offline-Appcache', () => {
     let ready: Promise<unknown> | undefined;
     handlers.get('install')!({ waitUntil(promise) { ready = promise; } });
     await ready;
-    buckets.set('slz-app-old', new Map());
+    buckets.set('wuerfelchronist-app-old', new Map());
     buckets.set('transformers-cache', new Map());
     handlers.get('activate')!({ waitUntil(promise) { ready = promise; } });
     await ready;
     expect(buckets.has('transformers-cache')).toBe(true);
-    expect(buckets.has('slz-app-old')).toBe(false);
+    expect(buckets.has('wuerfelchronist-app-old')).toBe(false);
     offline = true;
     async function get(url: string) {
       let response: Promise<Response> | undefined;

@@ -11,10 +11,10 @@ import {
   type ImportPlan,
   type LibraryEntry,
   zeichenketten,
-} from '@slz/shared';
+} from '@wuerfelchronist/shared';
 import { api } from './api';
 import { newId } from './docs';
-import { legacyRecoveryData, store, type LocalStore } from './store';
+import { store, type LocalStore } from './store';
 import { syncLibrary } from './sync';
 
 /** Export und Import als Datei. Läuft vollständig im Browser und damit auch offline. */
@@ -69,13 +69,6 @@ export async function backupExportieren(titel: string): Promise<void> {
     format: AUSTAUSCH_FORMAT, version: AUSTAUSCH_VERSION, art: 'backup', titel, exportiertAm: new Date().toISOString(),
     docs, bibliothek: await eigeneBibliothek(target),
   });
-}
-
-/** Administrator-triggered rescue of unassigned data from an older shared device store. */
-export async function legacyExportieren(): Promise<void> {
-  const data = await legacyRecoveryData();
-  herunterladen({ format: AUSTAUSCH_FORMAT, version: AUSTAUSCH_VERSION, art: 'backup',
-    titel: 'Würfelchronist Geräte-Rettung', exportiertAm: new Date().toISOString(), ...data });
 }
 
 export class DateiFehler extends Error {}

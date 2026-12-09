@@ -1,8 +1,8 @@
 {
-  "name": "sl-zentrale",
+  "name": "wuerfelchronist",
   "private": true,
-  "version": "0.1.0",
-  "description": "Würfelchronist (Dice Chronicler): Spielleiter-Werkzeug für DSA5 und D&D 2024",
+  "version": "1.0.0",
+  "description": "Würfelchronist: Spielleiter-Werkzeug für DSA5 und D&D 2024",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"

@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Stand: **09.12.2026** · Englischer Produktname: **Dice Chronicler**.
+Version **1.0.0** · Stand: **09.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
@@ -175,10 +175,10 @@ lokalen Daten der Würfelkamera bleiben auf dem jeweiligen Gerät.
 
 ## Daten sichern und weitergeben
 
-- *Abenteuer → Exportieren* speichert ein Abenteuer als `.slz.json`, inklusive eigener Gegner. Beim
+- *Abenteuer → Exportieren* speichert ein Abenteuer als `.wuerfelchronist.json`, inklusive eigener Gegner. Beim
   Import entsteht eine Kopie, wahlweise in einer vorhandenen Kampagne.
 - *Einstellungen → Datensicherung* lädt deine lokal vorhandenen Kampagnen, Abenteuer, Helden,
-  Logbücher und eigenen Bibliothekseinträge als `.slz.json` herunter. Vor einem vollständigen
+  Logbücher und eigenen Bibliothekseinträge als `.wuerfelchronist.json` herunter. Vor einem vollständigen
   Export den Abgleich abschließen lassen.
 - Der Server sichert zusätzlich seine SQLite-Datenbank. Standardmäßig geschieht das täglich um
   03:00 Uhr in der konfigurierten Zeitzone, in der mitgelieferten Konfiguration `Europe/Berlin`.

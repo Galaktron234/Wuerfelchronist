@@ -1,4 +1,4 @@
-import { Sitzung, sprecherName, type Abenteuer, type Ereignis, type Kampagne, type Logbuch as LogbuchT } from '@slz/shared';
+import { Sitzung, sprecherName, type Abenteuer, type Ereignis, type Kampagne, type Logbuch as LogbuchT } from '@wuerfelchronist/shared';
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
 import { useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';

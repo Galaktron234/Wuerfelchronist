@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
+const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
 
 async function anmelden(page: Page) {
   await page.goto(BASE);
@@ -112,7 +112,9 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
 
   // Transkript mit anonym erkannten Sprechern (wie es die lokale Erkennung liefert) einspielen
   await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((ok, err) => { const r = indexedDB.open('sl-zentrale'); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
+    const { user } = await fetch('/api/auth/me').then((r) => r.json());
+    const name = `wuerfelchronist-konto-${encodeURIComponent(user.id)}`;
+    const db: IDBDatabase = await new Promise((ok, err) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
     const tx = db.transaction('docs', 'readwrite');
     const st = tx.objectStore('docs');
     const alle: { id: string; type: string; data: { titel: string; logbuch: Record<string, unknown> } }[] = await new Promise((ok) => { const r = st.getAll(); r.onsuccess = () => ok(r.result); });
@@ -128,6 +130,7 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
     };
     st.put(s);
     await new Promise((ok) => { tx.oncomplete = ok; });
+    db.close();
   });
   await page.reload();
   await nav.getByRole('button', { name: 'Logbuch' }).click();

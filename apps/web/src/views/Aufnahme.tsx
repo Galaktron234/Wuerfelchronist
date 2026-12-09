@@ -1,4 +1,4 @@
-import type { Sitzung } from '@slz/shared';
+import type { Sitzung } from '@wuerfelchronist/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLive, type Doc } from '../lib/docs';
 import { getRecordingState, startRecording, stopRecording, subscribeRecording } from '../lib/aufnahme';

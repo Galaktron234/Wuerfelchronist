@@ -1,4 +1,4 @@
-import type { Sitzung } from '@slz/shared';
+import type { Sitzung } from '@wuerfelchronist/shared';
 import { store, type LocalStore } from './store';
 
 /** Die Aufnahme gehört zum Spielabend, nicht zur gerade sichtbaren Seite. */

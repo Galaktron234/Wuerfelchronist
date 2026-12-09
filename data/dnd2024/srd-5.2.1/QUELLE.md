@@ -1,6 +1,6 @@
 # SRD 5.2.1 (D&D, Regeln 2024)
 
-Regeldaten für **Würfelchronist / Dice Chronicler**. Dokumentationsstand: **09.12.2026**.
+Regeldaten für **Würfelchronist**. Dokumentationsstand: **09.12.2026**.
 Der Datenstand und das folgende historische Abrufdatum werden dadurch nicht verändert.
 
 Quelle der Dateien: https://github.com/5e-bits/5e-database, Ordner `src/2024/en` (abgerufen am 08.12.2026).
@@ -12,7 +12,7 @@ Creative Commons Attribution 4.0 International License, https://creativecommons.
 Aktualisieren, aus dem Wurzelverzeichnis des Repositorys:
 
 ```sh
-pnpm --filter @slz/server rules:fetch-srd
+pnpm --filter @wuerfelchronist/server rules:fetch-srd
 ```
 
 Der Befehl lädt den im [Fetch-Skript](../../../apps/server/scripts/fetch-srd.ts) festgelegten

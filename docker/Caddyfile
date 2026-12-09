@@ -1,8 +1,8 @@
 # Würfelchronist: automatisches HTTPS über Caddys ACME-Anbieter und Proxy zur App.
-# Die Domain kommt aus .env (SLZ_DOMAIN). Zertifikate/Zustand bleiben im Caddy-Datenvolume.
+# Die Domain kommt aus .env (WUERFELCHRONIST_DOMAIN). Zertifikate/Zustand bleiben im Caddy-Datenvolume.
 # localhost nutzt eine lokale CA; das Browsergerät muss ihr ausdrücklich vertrauen.
 # Oracle-Linux-Installation und Alternative mit vorhandenem Nginx: docs/INSTALLATION.md.
-{$SLZ_DOMAIN} {
+{$WUERFELCHRONIST_DOMAIN} {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"

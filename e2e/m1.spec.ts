@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const BASE = process.env.SLZ_URL ?? 'http://127.0.0.1:3000';
+const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
 
 test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({ page }) => {
   await page.goto(BASE);

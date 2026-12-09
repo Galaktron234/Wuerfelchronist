@@ -32,7 +32,7 @@ importers:
       '@node-rs/argon2':
         specifier: ^2.0.2
         version: 2.2.2
-      '@slz/shared':
+      '@wuerfelchronist/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       better-sqlite3:
@@ -81,7 +81,7 @@ importers:
       '@huggingface/transformers':
         specifier: 4.3.2
         version: 4.3.2(@types/node@22.20.7)
-      '@slz/shared':
+      '@wuerfelchronist/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       dexie:

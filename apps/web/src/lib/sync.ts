@@ -1,4 +1,4 @@
-import type { LibraryEntry } from '@slz/shared';
+import type { LibraryEntry } from '@wuerfelchronist/shared';
 import type { Conflict, LocalDoc, LocalStore } from './store';
 
 interface ServerDoc {
@@ -31,7 +31,7 @@ function serial<T>(store: LocalStore, work: () => Promise<T>): Promise<T> {
   void current.finally(() => { if (inFlight.get(store) === current) inFlight.delete(store); }).catch(() => undefined);
   return current;
 }
-const headers = (store: LocalStore) => ({ 'content-type': 'application/json', ...(store.accountId ? { 'x-slz-account': store.accountId } : {}) });
+const headers = (store: LocalStore) => ({ 'content-type': 'application/json', ...(store.accountId ? { 'x-wuerfelchronist-account': store.accountId } : {}) });
 const stillActive = (signal: AbortSignal) => signal.throwIfAborted();
 
 const fromServer = (d: ServerDoc): LocalDoc => ({

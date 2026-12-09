@@ -1,4 +1,4 @@
-import { dnd2024, dsa5, heldenZustaendeSichern, kaempferMitZustand, Kampf, Sitzung, type Abenteuer, type Begegnung, type Ereignis, type Kaempfer, type LibraryEntry } from '@slz/shared';
+import { dnd2024, dsa5, heldenZustaendeSichern, kaempferMitZustand, Kampf, Sitzung, type Abenteuer, type Begegnung, type Ereignis, type Kaempfer, type LibraryEntry } from '@wuerfelchronist/shared';
 import { newId, useDocs, type Doc } from './docs';
 import { store, type LocalStore } from './store';
 

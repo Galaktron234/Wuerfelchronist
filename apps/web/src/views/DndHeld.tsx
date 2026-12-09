@@ -1,4 +1,4 @@
-import { dnd2024, DND_ABILITY_NAMES, DND_SKILLS } from '@slz/shared';
+import { dnd2024, DND_ABILITY_NAMES, DND_SKILLS } from '@wuerfelchronist/shared';
 import { useApp } from '../lib/app-context';
 import { useAutosave, useDoc } from '../lib/docs';
 import { ConfirmButton, LiveInput, Section, TextBlock, useT } from './ui';

@@ -1,9 +1,9 @@
 /**
- * Lädt das Whisper-Modell für die lokale Transkription nach SLZ_DATA_DIR/modelle.
+ * Lädt das Whisper-Modell für die lokale Transkription nach WUERFELCHRONIST_DATA_DIR/modelle.
  * Einmalig auf dem Server ausführen; danach holt der Browser das Modell nur noch
  * vom eigenen Server (Audio verlässt nie das SL-Gerät).
  *
- *   SLZ_DATA_DIR=/pfad/zu/var pnpm --filter @slz/server models:fetch [modell]
+ *   WUERFELCHRONIST_DATA_DIR=/pfad/zu/var pnpm --filter @wuerfelchronist/server models:fetch [modell]
  *
  * Standard: alle Modelle (Whisper base ca. 80 MB, Sprechererkennung ca. 33 MB).
  */
@@ -28,7 +28,7 @@ export const MODELLE: Record<string, string[]> = {
 
 /** Wiederverwendbar: der Verwaltungsbefehl übergibt nur seine eigenen Argumente. */
 export async function modelleLaden(modellName?: string, opts: { dataDir?: string; fetcher?: typeof fetch; log?: (text: string) => void } = {}): Promise<void> {
-  const dataDir = opts.dataDir ?? process.env.SLZ_DATA_DIR ?? resolve(import.meta.dirname, '../../../var');
+  const dataDir = opts.dataDir ?? process.env.WUERFELCHRONIST_DATA_DIR ?? resolve(import.meta.dirname, '../../../var');
   const fetcher = opts.fetcher ?? fetch;
   const log = opts.log ?? console.log;
   const auswahl = modellName ? [modellName] : Object.keys(MODELLE);

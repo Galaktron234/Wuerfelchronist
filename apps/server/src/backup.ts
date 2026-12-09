@@ -12,8 +12,8 @@ import { neuerDatenstand, openDatabase, type DB } from './db/database';
  */
 
 export const AUFBEWAHRUNG_TAGE = 14;
-/** Neue Sicherungen heißen wuerfelchronist-…; ältere (sl-zentrale-…) werden weiter erkannt. */
-const MUSTER = /^(?:wuerfelchronist|sl-zentrale)-(\d{4}-\d{2}-\d{2})(?:-(\d{6}))?\.db\.gz$/;
+/** Dateinamenskonvention für Würfelchronist-Datenbanksicherungen. */
+const MUSTER = /^wuerfelchronist-(\d{4}-\d{2}-\d{2})(?:-(\d{6}))?\.db\.gz$/;
 
 export interface Sicherung {
   datei: string;
@@ -81,7 +81,7 @@ export function aufraeumen(dir: string, tage = AUFBEWAHRUNG_TAGE): string[] {
 
 /**
  * Spielt eine Sicherung zurück. Nur bei angehaltenem Server aufrufen. Die bisherige
- * Datenbank bleibt als sl-zentrale.db.vor-wiederherstellung-<zeit> liegen.
+ * Datenbank bleibt als wuerfelchronist.db.vor-wiederherstellung-<zeit> liegen.
  */
 export async function sicherungEinspielen(sicherung: string, dbDatei: string): Promise<string> {
   if (!existsSync(sicherung)) throw new Error(`Sicherung nicht gefunden: ${sicherung}`);
