@@ -1,39 +1,907 @@
 {
+ "id": 0,
+ "success": true,
+ "message": "Character successfully received.",
+ "data": {
   "id": 174490214,
-  "success": true,
-  "message": "Character successfully received.",
-  "data": {
-    "id": 174490214,
-    "username": "spieler",
-    "name": "Bobby",
-    "baseHitPoints": 12,
-    "bonusHitPoints": null,
-    "overrideHitPoints": null,
-    "stats": [{ "id": 1, "value": 14 }, { "id": 2, "value": 14 }, { "id": 3, "value": 14 }, { "id": 4, "value": 10 }, { "id": 5, "value": 9 }, { "id": 6, "value": 11 }],
-    "bonusStats": [{ "id": 1, "value": null }, { "id": 2, "value": null }, { "id": 3, "value": null }, { "id": 4, "value": null }, { "id": 5, "value": null }, { "id": 6, "value": null }],
-    "overrideStats": [{ "id": 1, "value": null }, { "id": 2, "value": null }, { "id": 3, "value": null }, { "id": 4, "value": null }, { "id": 5, "value": null }, { "id": 6, "value": null }],
-    "race": { "fullName": "Human", "baseName": "Human", "weightSpeeds": { "normal": { "walk": 30 } } },
-    "background": { "definition": { "name": "Farmer" } },
-    "classes": [{ "level": 1, "definition": { "name": "Barbarian" }, "subclassDefinition": null }],
-    "inventory": [{ "equipped": true, "definition": { "id": 9001, "name": "Greataxe", "armorClass": null, "armorTypeId": null } }],
-    "modifiers": {
-      "race": [],
-      "background": [
-        { "type": "bonus", "subType": "strength-score", "value": 2 },
-        { "type": "bonus", "subType": "constitution-score", "value": 1 },
-        { "type": "proficiency", "subType": "animal-handling" },
-        { "type": "proficiency", "subType": "nature" }
-      ],
-      "class": [
-        { "type": "proficiency", "subType": "strength-saving-throws" },
-        { "type": "proficiency", "subType": "constitution-saving-throws" },
-        { "type": "proficiency", "subType": "athletics" },
-        { "type": "proficiency", "subType": "intimidation" },
-        { "type": "set", "subType": "unarmored-armor-class", "statId": 3, "value": null }
-      ],
-      "item": [{ "type": "bonus", "subType": "armor-class", "value": 1, "componentId": 1234 }],
-      "feat": [],
-      "condition": []
+  "name": "Bobby",
+  "baseHitPoints": 12,
+  "bonusHitPoints": null,
+  "overrideHitPoints": null,
+  "removedHitPoints": 0,
+  "temporaryHitPoints": 0,
+  "stats": [
+   {
+    "id": 1,
+    "name": null,
+    "value": 14
+   },
+   {
+    "id": 2,
+    "name": null,
+    "value": 14
+   },
+   {
+    "id": 3,
+    "name": null,
+    "value": 14
+   },
+   {
+    "id": 4,
+    "name": null,
+    "value": 10
+   },
+   {
+    "id": 5,
+    "name": null,
+    "value": 9
+   },
+   {
+    "id": 6,
+    "name": null,
+    "value": 11
+   }
+  ],
+  "bonusStats": [
+   {
+    "id": 1,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 2,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 3,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 4,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 5,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 6,
+    "name": null,
+    "value": null
+   }
+  ],
+  "overrideStats": [
+   {
+    "id": 1,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 2,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 3,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 4,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 5,
+    "name": null,
+    "value": null
+   },
+   {
+    "id": 6,
+    "name": null,
+    "value": null
+   }
+  ],
+  "modifiers": {
+   "race": [
+    {
+     "fixedValue": null,
+     "id": "62628353",
+     "entityId": 3,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "acrobatics",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Acrobatics",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 237,
+     "componentId": 13856144,
+     "componentTypeId": 1960452172,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62628355",
+     "entityId": 4,
+     "entityTypeId": 127108918,
+     "type": "size",
+     "subType": "medium",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Size",
+     "friendlySubtypeName": "Medium",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 41,
+     "modifierSubTypeId": 1808,
+     "componentId": 13856147,
+     "componentTypeId": 1960452172,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62628362",
+     "entityId": 1,
+     "entityTypeId": 906033267,
+     "type": "language",
+     "subType": "common",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Language",
+     "friendlySubtypeName": "Common",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 11,
+     "modifierSubTypeId": 357,
+     "componentId": 13856150,
+     "componentTypeId": 1960452172,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62628363",
+     "entityId": 11,
+     "entityTypeId": 906033267,
+     "type": "language",
+     "subType": "draconic",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Language",
+     "friendlySubtypeName": "Draconic",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 11,
+     "modifierSubTypeId": 367,
+     "componentId": 13856150,
+     "componentTypeId": 1960452172,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62628364",
+     "entityId": 3,
+     "entityTypeId": 906033267,
+     "type": "language",
+     "subType": "elvish",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Language",
+     "friendlySubtypeName": "Elvish",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 11,
+     "modifierSubTypeId": 359,
+     "componentId": 13856150,
+     "componentTypeId": 1960452172,
+     "tagConstraints": []
     }
-  }
+   ],
+   "class": [
+    {
+     "fixedValue": null,
+     "id": "62627566",
+     "entityId": null,
+     "entityTypeId": null,
+     "type": "set",
+     "subType": "unarmored-armor-class",
+     "dice": null,
+     "restriction": "",
+     "statId": 3,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Set",
+     "friendlySubtypeName": "Unarmored Armor Class",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 9,
+     "modifierSubTypeId": 1006,
+     "componentId": 10292151,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627592",
+     "entityId": 2,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "athletics",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Athletics",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": false,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 236,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627593",
+     "entityId": 14,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "perception",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Perception",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": false,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 248,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627594",
+     "entityId": null,
+     "entityTypeId": null,
+     "type": "proficiency",
+     "subType": "strength-saving-throws",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Strength Saving Throws",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": false,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 223,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627595",
+     "entityId": null,
+     "entityTypeId": null,
+     "type": "proficiency",
+     "subType": "constitution-saving-throws",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Constitution Saving Throws",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": false,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 225,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627596",
+     "entityId": 1,
+     "entityTypeId": 660121713,
+     "type": "proficiency",
+     "subType": "simple-weapons",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Simple Weapons",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": false,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 395,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627597",
+     "entityId": 2,
+     "entityTypeId": 660121713,
+     "type": "proficiency",
+     "subType": "martial-weapons",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Martial Weapons",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 394,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627598",
+     "entityId": 1,
+     "entityTypeId": 174869515,
+     "type": "proficiency",
+     "subType": "light-armor",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Light Armor",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": false,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 396,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627599",
+     "entityId": 2,
+     "entityTypeId": 174869515,
+     "type": "proficiency",
+     "subType": "medium-armor",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Medium Armor",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": false,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 397,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627604",
+     "entityId": 4,
+     "entityTypeId": 174869515,
+     "type": "proficiency",
+     "subType": "shields",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Shields",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 694,
+     "componentId": 10292173,
+     "componentTypeId": 12168134,
+     "tagConstraints": []
+    }
+   ],
+   "background": [
+    {
+     "fixedValue": null,
+     "id": "62627527",
+     "entityId": 11,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "animal-handling",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Animal Handling",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 245,
+     "componentId": 406479,
+     "componentTypeId": 1669830167,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627528",
+     "entityId": 9,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "nature",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Nature",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 243,
+     "componentId": 406479,
+     "componentTypeId": 1669830167,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627529",
+     "entityId": 105,
+     "entityTypeId": 2103445194,
+     "type": "proficiency",
+     "subType": "carpenters-tools",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Carpenter's Tools",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 323,
+     "componentId": 406479,
+     "componentTypeId": 1669830167,
+     "tagConstraints": []
+    }
+   ],
+   "item": [
+    {
+     "fixedValue": 2,
+     "id": "62627295",
+     "entityId": null,
+     "entityTypeId": null,
+     "type": "bonus",
+     "subType": "hit-points",
+     "dice": {
+      "diceCount": 2,
+      "diceValue": 4,
+      "diceMultiplier": null,
+      "fixedValue": 2,
+      "diceString": "2d4 + 2"
+     },
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Bonus",
+     "friendlySubtypeName": "Hit Points",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 1,
+     "modifierSubTypeId": 192,
+     "componentId": 8960641,
+     "componentTypeId": 112130694,
+     "tagConstraints": []
+    }
+   ],
+   "feat": [
+    {
+     "fixedValue": null,
+     "id": "62627473",
+     "entityId": 5,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "stealth",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Stealth",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 239,
+     "componentId": 1789190,
+     "componentTypeId": 1088085227,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627474",
+     "entityId": 17,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "intimidation",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Intimidation",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 251,
+     "componentId": 1789190,
+     "componentTypeId": 1088085227,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": null,
+     "id": "62627475",
+     "entityId": 19,
+     "entityTypeId": 1958004211,
+     "type": "proficiency",
+     "subType": "persuasion",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Proficiency",
+     "friendlySubtypeName": "Persuasion",
+     "isGranted": false,
+     "bonusTypes": [],
+     "value": null,
+     "availableToMulticlass": true,
+     "modifierTypeId": 10,
+     "modifierSubTypeId": 253,
+     "componentId": 1789190,
+     "componentTypeId": 1088085227,
+     "tagConstraints": []
+    },
+    {
+     "fixedValue": 2,
+     "id": "62627503",
+     "entityId": null,
+     "entityTypeId": null,
+     "type": "bonus",
+     "subType": "hit-points-per-level",
+     "dice": null,
+     "restriction": "",
+     "statId": null,
+     "requiresAttunement": false,
+     "duration": null,
+     "friendlyTypeName": "Bonus",
+     "friendlySubtypeName": "Hit Points per Level",
+     "isGranted": true,
+     "bonusTypes": [],
+     "value": 2,
+     "availableToMulticlass": true,
+     "modifierTypeId": 1,
+     "modifierSubTypeId": 752,
+     "componentId": 1789206,
+     "componentTypeId": 1088085227,
+     "tagConstraints": []
+    }
+   ],
+   "condition": []
+  },
+  "username": "spieler",
+  "race": {
+   "fullName": "Human",
+   "baseName": "Human",
+   "weightSpeeds": {
+    "normal": {
+     "walk": 30,
+     "fly": 0,
+     "burrow": 0,
+     "swim": 0,
+     "climb": 0
+    },
+    "encumbered": null,
+    "heavilyEncumbered": null,
+    "pushDragLift": null,
+    "override": null
+   }
+  },
+  "background": {
+   "hasCustomBackground": false,
+   "definition": {
+    "name": "Farmer"
+   },
+   "customBackground": null
+  },
+  "classes": [
+   {
+    "level": 1,
+    "definition": {
+     "name": "Barbarian"
+    },
+    "subclassDefinition": null
+   }
+  ],
+  "inventory": [
+   {
+    "id": 1133825326,
+    "equipped": false,
+    "definition": {
+     "id": 8960641,
+     "name": "Potion of Healing",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825327,
+    "equipped": false,
+    "definition": {
+     "id": 7,
+     "name": "Handaxe",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825328,
+    "equipped": false,
+    "definition": {
+     "id": 7,
+     "name": "Handaxe",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825329,
+    "equipped": false,
+    "definition": {
+     "id": 7,
+     "name": "Handaxe",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825330,
+    "equipped": true,
+    "definition": {
+     "id": 7,
+     "name": "Handaxe",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825331,
+    "equipped": true,
+    "definition": {
+     "id": 21,
+     "name": "Greataxe",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825332,
+    "equipped": true,
+    "definition": {
+     "id": 399,
+     "name": "Backpack",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825333,
+    "equipped": true,
+    "definition": {
+     "id": 2731322,
+     "name": "Eugene's Manual of the Reluctant Learner",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825334,
+    "equipped": true,
+    "definition": {
+     "id": 2731661,
+     "name": "Diviner's Bane Candle",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825335,
+    "equipped": true,
+    "definition": {
+     "id": 3702349,
+     "name": "Timzizic's Crypto Chest",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825336,
+    "equipped": false,
+    "definition": {
+     "id": 43,
+     "name": "Crowbar",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825337,
+    "equipped": false,
+    "definition": {
+     "id": 67,
+     "name": "Piton",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825338,
+    "equipped": false,
+    "definition": {
+     "id": 393,
+     "name": "Oil",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825339,
+    "equipped": false,
+    "definition": {
+     "id": 411,
+     "name": "Rations",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825340,
+    "equipped": false,
+    "definition": {
+     "id": 415,
+     "name": "Rope",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825341,
+    "equipped": false,
+    "definition": {
+     "id": 420,
+     "name": "Bedroll",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825342,
+    "equipped": false,
+    "definition": {
+     "id": 434,
+     "name": "Tinderbox",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825343,
+    "equipped": false,
+    "definition": {
+     "id": 437,
+     "name": "Torch",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   },
+   {
+    "id": 1133825344,
+    "equipped": false,
+    "definition": {
+     "id": 442,
+     "name": "Waterskin",
+     "armorClass": null,
+     "armorTypeId": null
+    }
+   }
+  ]
+ }
 }

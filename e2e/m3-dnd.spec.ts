@@ -31,7 +31,7 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   await page.getByLabel('oder JSON-Datei von D&D Beyond').setInputFiles('e2e/fixtures/dndbeyond-bobby.json');
   await expect(page.getByText(/„Bobby“ importiert\. Bitte RK mit D&D Beyond vergleichen/)).toBeVisible();
   const bobby = page.getByRole('article', { name: 'Bobby' });
-  await expect(bobby.getByText('Stufe 1 · Übungsbonus +2 · Initiative +2 · Passive Wahrnehmung 9')).toBeVisible();
+  await expect(bobby.getByText('Stufe 1 · Übungsbonus +2 · Initiative +2 · Passive Wahrnehmung 11')).toBeVisible();
 
   // Held von Hand
   await page.getByRole('button', { name: '+ D&D-Held anlegen' }).click();
@@ -86,6 +86,6 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   const kampf = page.locator('aside.kampf');
   await kampf.getByRole('button', { name: 'Kampf beginnen' }).click();
   await expect(kampf.getByText('TP 38/38 · RK 15')).toBeVisible();
-  await expect(kampf.getByText('TP 14/14 · RK 14')).toBeVisible();
+  await expect(kampf.getByText('TP 16/16 · RK 14')).toBeVisible();
   await page.screenshot({ path: 'e2e/out/m3-dnd-spieltisch.png', fullPage: true });
 });
