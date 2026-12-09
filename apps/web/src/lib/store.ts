@@ -1,5 +1,6 @@
 import type { LibraryEntry, SystemId } from '@slz/shared';
 import Dexie, { type Table } from 'dexie';
+import type { WuerfelSatz } from './wuerfel/saetze';
 
 /**
  * Lokaler Speicher im Browser. Alles, was der SL am Tisch braucht, liegt hier,
@@ -58,6 +59,8 @@ export class LocalStore extends Dexie {
   library!: Table<LocalLibraryEntry, string>;
   meta!: Table<Meta, string>;
   audio!: Table<AudioTeil, number>;
+  /** Registrierte Würfel mit angelernten Seiten; nur auf diesem Gerät. */
+  wuerfelsaetze!: Table<WuerfelSatz, string>;
 
   constructor(name = 'sl-zentrale') {
     super(name);
@@ -68,6 +71,7 @@ export class LocalStore extends Dexie {
       meta: 'key',
     });
     this.version(2).stores({ audio: '++id, sitzungId, aufnahmeId' });
+    this.version(3).stores({ wuerfelsaetze: 'id, heldId' });
   }
 
   async getMeta<T extends string | number>(key: string, fallback: T): Promise<T> {
