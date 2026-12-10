@@ -1,7 +1,9 @@
 import { liveQuery } from 'dexie';
 import { useSyncExternalStore } from 'react';
 import type { LocalStore } from '../store';
-import { mitteln, type Bild } from './bild';
+import { inPixel, mitteln, type Bereich, type Bild } from './bild';
+import { DiceReaderClient, type ModellStatus } from './diecamera-client';
+import { modellZuordnen, schalenBild, type ModellLesung } from './diecamera-inferenz';
 import { auswerten, lichtPruefen, WurfErkenner, type Auswertung, type GefundenerWuerfel, type Lichthinweis } from './erkennung';
 import { bildAusVideo, einstellungenLaden, einstellungenSpeichern, hintergrundLaden, hintergrundSpeichern, kameraWechsel, type KameraEinstellungen } from './kamera';
 import { drehungen, lesen, musterAus, globalesMerkmal, type WuerfelArt } from './lesen';
@@ -25,7 +27,7 @@ export interface KameraWuerfel {
   wert: number | null;
   sicher: boolean;
   guete: number;
-  quelle?: 'global' | 'lokal';
+  quelle?: 'global' | 'lokal' | 'modell';
   auslassen: boolean;
   erledigt: boolean;
 }
@@ -60,9 +62,11 @@ export interface KameraSnapshot {
   meldung: KameraMeldung;
   anzahl: number;
   fehler: string | null;
+  modellStatus: ModellStatus;
+  modellFehler: string | null;
 }
 
-const leer = (): KameraSnapshot => ({ konto: null, e: einstellungenLaden(), stream: null, video: null, geraete: [], status: 'aus', hintergrund: null, licht: null, rahmen: [], saetze: [], wuerfe: [], anlernenSatzId: null, sammelt: false, meldung: null, anzahl: 0, fehler: null });
+const leer = (): KameraSnapshot => ({ konto: null, e: einstellungenLaden(), stream: null, video: null, geraete: [], status: 'aus', hintergrund: null, licht: null, rahmen: [], saetze: [], wuerfe: [], anlernenSatzId: null, sammelt: false, meldung: null, anzahl: 0, fehler: null, modellStatus: 'wartet', modellFehler: null });
 let state = leer();
 let db: LocalStore | null = null;
 let init: Promise<void> = Promise.resolve();
@@ -81,6 +85,64 @@ const listeners = new Set<() => void>();
 const inArbeit = new Set<string>();
 const bestaetigungsIds = new Map<string, string>();
 const MAX_WUERFE = 8;
+let modellClient: DiceReaderClient | null = null;
+let modellEpoch = 0;
+let modellQueue: {wurf: KameraWurf; bereich: Bereich}[] = [];
+let modellLaufend = false;
+
+function stopModell() {
+  modellEpoch++;
+  modellClient?.close(); modellClient = null;
+  modellQueue = []; modellLaufend = false;
+  publish({ modellStatus: 'wartet', modellFehler: null });
+}
+export function modellNeuVersuchen() { stopModell(); }
+
+/** Only unedited rows of the exact captured roll can receive asynchronous suggestions. */
+function modellUebernehmen(wurf: KameraWurf, lesungen: ModellLesung[]) {
+  if (inArbeit.has(wurf.id) || wurf.abenteuerId !== abenteuerId || wurf.sitzungId !== sitzungId || wurf.kameraId !== state.e.geraetId) return;
+  const aktuell = state.wuerfe.find((w) => w.id === wurf.id);
+  if (!aktuell) return;
+  const zuordnung = modellZuordnen(wurf.wuerfel.map((w) => w.gefunden.rahmen), lesungen);
+  let changed = false;
+  const wuerfel = aktuell.wuerfel.map((w) => {
+    const index = wurf.wuerfel.indexOf(w); // identity changes on every manual edit or confirmation
+    const m = zuordnung.get(index);
+    if (!m || w.erledigt || w.auslassen || w.sicher) return w;
+    if (w.satzId && w.art !== m.art) return w; // never change a private set/type assignment
+    const wert = m.wert !== null && gueltigerWert(m.art, m.wert) ? m.wert : null;
+    const global = wert === null && (!w.satzId || w.wert === null) ? globalLesen(wurf.original, w.gefunden, m.art) : null;
+    if (wert === null && !global && w.art === m.art && w.wert !== null) return w;
+    changed = true;
+    return { ...w, art: m.art, wert: wert ?? global?.wert ?? null, guete: global?.guete ?? m.guete, sicher: false, quelle: global ? 'global' as const : 'modell' as const };
+  });
+  if (changed) publish({wuerfe: state.wuerfe.map((w) => w.id === aktuell.id ? {...aktuell, wuerfel} : w)});
+}
+
+/** Reuse one model worker per active camera. Queue existing roll references, not extra image copies. */
+async function modellWarteschlange() {
+  if (modellLaufend || state.e.modellAus || state.modellStatus === 'nicht-verfuegbar') return;
+  const epoch = modellEpoch;
+  modellLaufend = true;
+  try {
+    while (modellQueue.length && epoch === modellEpoch && state.stream) {
+      const {wurf, bereich} = modellQueue.shift()!;
+      if (!state.wuerfe.some((w) => w.id === wurf.id) || wurf.abenteuerId !== abenteuerId || wurf.sitzungId !== sitzungId) continue;
+      modellClient ??= new DiceReaderClient(() => new Worker(new URL('./diecamera.worker.ts', import.meta.url), {type: 'module'}), (modellStatus, fehler) => {
+        if (epoch === modellEpoch) publish({modellStatus, modellFehler: fehler ?? null});
+      });
+      const original = wurf.original;
+      const p = inPixel(bereich, original.breite, original.hoehe);
+      const roi = {x: p.x0 / original.breite, y: p.y0 / original.hoehe, b: (p.x1 - p.x0) / original.breite, h: (p.y1 - p.y0) / original.hoehe};
+      const lesungen = await modellClient.lesen(schalenBild(original, bereich));
+      if (epoch !== modellEpoch || !state.stream) return;
+      if (!lesungen) { modellQueue = []; break; }
+      modellUebernehmen(wurf, lesungen.map((m) => ({...m, rahmen: { x: roi.x + m.rahmen.x * roi.b, y: roi.y + m.rahmen.y * roi.h, b: m.rahmen.b * roi.b, h: m.rahmen.h * roi.h }})));
+    }
+  } catch (error) {
+    if (epoch === modellEpoch) { stopModell(); publish({modellStatus: 'nicht-verfuegbar', modellFehler: String(error)}); }
+  } finally { if (epoch === modellEpoch) modellLaufend = false; }
+}
 
 function publish(next: Partial<KameraSnapshot>) {
   state = { ...state, ...next };
@@ -90,10 +152,12 @@ export const getKameraSnapshot = () => state;
 export const subscribeKamera = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useKamera = () => useSyncExternalStore(subscribeKamera, getKameraSnapshot, getKameraSnapshot);
 export const kameraKontext = (id: string | null, heldenIds?: readonly string[], abenteuer?: string) => {
+  const kontextGewechselt = sitzungId !== id || abenteuerId !== abenteuer;
   sitzungId = id;
   abenteuerId = abenteuer;
   const next = heldenIds === undefined ? null : new Set(heldenIds);
   const gleich = next === null ? passendeHelden === null : passendeHelden !== null && next.size === passendeHelden.size && [...next].every((held) => passendeHelden!.has(held));
+  if (kontextGewechselt || !gleich) stopModell();
   if (!gleich) {
     passendeHelden = next;
     if (state.anlernenSatzId && !kontextSaetze().some((satz) => satz.id === state.anlernenSatzId)) publish({ anlernenSatzId: null });
@@ -145,6 +209,7 @@ export function initialisiereKamera(target: LocalStore): Promise<void> {
 /** Beendet auch eine ausstehende Berechtigungsanfrage, sobald sie verspätet antwortet. */
 export function stopKamera(): void {
   anfrage++;
+  stopModell();
   globaleAktualisierungBeenden?.(); globaleAktualisierungBeenden = null;
   if (timer) clearInterval(timer);
   timer = null;
@@ -257,12 +322,14 @@ export async function starteKamera(geraetId: string | null = state.e.geraetId): 
 export function kameraEinstellen(e: KameraEinstellungen): void {
   if (!db) return;
   einstellungenSpeichern(e, db.name);
+  if (e.modellAus !== state.e.modellAus || JSON.stringify(e.bereich) !== JSON.stringify(state.e.bereich)) stopModell();
   publish({ e });
   aktuellerErkenner();
 }
 
 export function leereSchaleAufnehmen(): void {
   if (!state.stream) return;
+  stopModell();
   sammlung = [];
   publish({ sammelt: true, meldung: null, rahmen: [], wuerfe: [] });
 }
@@ -280,6 +347,7 @@ export function wuerfelEinmessen(): void {
 
 export function anlernSatzWaehlen(id: string | null): void {
   if (id && !kontextSaetze().some((satz) => satz.id === id)) return;
+  stopModell();
   publish({ anlernenSatzId: id });
   aktuellerErkenner(true);
 }
@@ -331,6 +399,10 @@ export function empfangeKameraWurf(a: Auswertung, original: Bild): void {
   const wurf: KameraWurf = { id: crypto.randomUUID(), zeit: new Date().toISOString(), sitzungId, abenteuerId, kameraId: state.e.geraetId,
     anlernenSatzId: training?.id ?? null, unsicher: a.anzahlUnsicher || zuViele.size > 0, original, wuerfel };
   publish({ wuerfe: [wurf, ...state.wuerfe], meldung: null });
+  if (!training && !state.e.modellAus && state.modellStatus !== 'nicht-verfuegbar' && wuerfel.some((w) => !w.auslassen && !w.sicher) && modellQueue.length < MAX_WUERFE) {
+    modellQueue.push({wurf, bereich: {...state.e.bereich}});
+    void modellWarteschlange();
+  }
 }
 
 export function korrigiereKameraWuerfel(wurfId: string, id: string, change: Partial<Pick<KameraWuerfel, 'satzId' | 'spieler' | 'heldId' | 'art' | 'wert' | 'auslassen'>>): void {

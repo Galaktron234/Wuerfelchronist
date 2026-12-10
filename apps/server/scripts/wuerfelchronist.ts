@@ -7,7 +7,7 @@
  *   wuerfelchronist sichern                                         Sicherung jetzt anlegen
  *   wuerfelchronist sicherungen                                     Sicherungen auflisten
  *   wuerfelchronist wiederherstellen <datei>                        Sicherung einspielen (nur bei gestopptem Server!)
- *   wuerfelchronist modelle                                         Sprachmodelle für die Transkription laden
+ *   wuerfelchronist modelle                                         Sprach- und Würfelmodelle laden
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -112,7 +112,7 @@ switch (befehl) {
   wuerfelchronist sichern                                         Sicherung jetzt anlegen
   wuerfelchronist sicherungen                                     Sicherungen auflisten
   wuerfelchronist wiederherstellen <datei>                        Sicherung einspielen (Server vorher stoppen!)
-  wuerfelchronist modelle                                         Sprachmodelle für die Transkription laden (ca. 110 MB)
+  wuerfelchronist modelle                                         Sprach- und Würfelmodelle laden; optional: sprache | wuerfel
 
 Daten: ${dataDir}`);
     if (befehl && befehl !== 'hilfe' && befehl !== '--help') process.exit(1);

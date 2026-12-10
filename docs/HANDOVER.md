@@ -1,8 +1,30 @@
 # Übergabe: Würfelchronist (Stand 10.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.2.0**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.3.0 (Release-Kandidat)**. Bitte zuerst ganz lesen.
 
-## Aktueller Arbeitsstand
+## Aktueller Arbeitsstand 1.3.0
+
+Ausgangspunkt ist der globale Bibliotheksstand 1.2.0 (lokaler Baum `dd7402737894487d583e3d3269e033ed29d3727c`),
+aufgebaut auf dem exakten Remote-Stand 1.1.0 `f18ecc74`. 1.2.0 war bei der Prüfung noch nicht
+auf Remote-main übernommen. Der Gesamtpatch enthält deshalb beide Stufen; alternativ den
+Einzelpatch auf bereits angewendetes 1.2.0 anwenden. Kein Push oder VPS-Zugriff durch die Arbeitsumgebung.
+
+Die vortrainierte dieCamera-Erkennung nutzt die drei Originalmodelle aus der fixierten Revision
+`35480b8` mit dem dokumentierten dreistufigen Vertrag. Keine eigenen Trainingsdaten erforderlich.
+Der Upstream-Anwendungscode war nicht erreichbar; die Adapterlogik ist nach dem Modellvertrag
+implementiert, nicht aus diesem Code übernommen. `modelle wuerfel` installiert Gewichte und Klassenlisten
+geprüft, `modelle` installiert beide Modellgruppen. Browser verwenden einen lokalen WASM-Worker
+und einen gemeinsamen, integritätsgeprüften Modellcache. Keine Übertragung von Bildern oder
+Spieler-/Kontodaten an die Inferenz. Kalibrierung, manuelle Bestätigung und bisherige Muster bleiben erhalten.
+
+21 isolierte neue Node-Tests bestanden einschließlich Mehrfach-Downloads, Korruptionsfällen,
+Worker-Isolation, Abbruch, legaler Werte und Koordinaten. Vollständiges pnpm, echte Gewichte und
+Browserlauf waren durch DNS/Browser-Richtlinie blockiert; weitere Vitest-Kameratests und ein echter
+Modell-Workflow (Chromium, optional Firefox/WebKit) sind hinzugefügt, aber hier noch nicht ausgeführt.
+Der Release-Workflow veröffentlicht nur, wenn der echte Modelltest bestanden ist. Prüfe zusätzlich
+Lizenzpflichten und reale Hardware. Siehe [WUERFELMODELLE.md](WUERFELMODELLE.md).
+
+## Historischer Arbeitsstand 1.2.0
 
 Ausgangspunkt für 1.2.0 ist der veröffentlichte Repository-Baum `f18ecc74f85685ddec55ce2241b05bd6a39a0324`
 (1.1.0; Baum `04765c15825fb77d251932ad2d07398b79075531`). Die neue Funktion ist die globale,
@@ -228,7 +250,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.2.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.3.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
   Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Erst danach auf dem VPS updaten.
 
 ## Würfelkamera: Schritte 1 bis 4 implementiert

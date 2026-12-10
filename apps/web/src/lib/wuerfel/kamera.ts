@@ -13,6 +13,8 @@ export const ARBEITS_BREITE = 320;
 
 export interface KameraEinstellungen extends Einstellungen {
   geraetId: string | null;
+  /** Optional switch for low-memory or unsupported devices. Defaults to enabled. */
+  modellAus?: boolean;
 }
 
 const SCHLUESSEL = 'wuerfelchronist.wuerfelkamera';

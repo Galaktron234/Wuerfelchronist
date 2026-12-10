@@ -22,7 +22,7 @@ describe('Verwaltungsbefehle', () => {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, 'synthetic cached model');
     }
-    const result = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/wuerfelchronist.ts', 'modelle'], {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/wuerfelchronist.ts', 'modelle', 'sprache'], {
       cwd: resolve(import.meta.dirname, '..'),
       env: { ...process.env, WUERFELCHRONIST_DATA_DIR: dataDir },
       encoding: 'utf8',

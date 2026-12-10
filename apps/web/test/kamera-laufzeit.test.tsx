@@ -159,6 +159,68 @@ describe('Kontogebundener Kameradienst', () => {
   });
 });
 
+describe('Vortrainierte Erkennung – isolierte Kamerasitzungen', () => {
+  function workers() {
+    const instances: FakeWorker[] = [];
+    class FakeWorker {
+      onmessage: ((ev: {data: unknown}) => void) | null = null;
+      onerror: ((ev: {message: string}) => void) | null = null;
+      onmessageerror: (() => void) | null = null;
+      postMessage = vi.fn();
+      terminate = vi.fn();
+      constructor() { instances.push(this); }
+      reply(wurf: ReturnType<typeof receive>, wert: number) {
+        const id = this.postMessage.mock.calls.at(-1)?.[0].id;
+        this.onmessage?.({data:{id,lesungen: [{rahmen: wurf.wuerfel[0]!.gefunden.rahmen, art:'w6',wert,guete:.9}]}});
+      }
+    }
+    vi.stubGlobal('Worker', FakeWorker);
+    return instances;
+  }
+  it('übernimmt einen Modellvorschlag ohne Anlernen, aber nie als bestätigten Spielwurf', async () => {
+    const instances=workers(), db=await start(), wurf=receive();
+    expect(instances).toHaveLength(1);
+    instances[0]!.reply(wurf,3);
+    await waitFor(()=>expect(getKameraSnapshot().wuerfe[0]!.wuerfel[0]).toMatchObject({art:'w6',wert:3,quelle:'modell',sicher:false,spieler:'',satzId:null}));
+    expect(await leseBestaetigteWuerfe(db)).toEqual([]);
+  });
+  it('überschreibt keine manuelle Korrektur durch eine verspätete Modellausgabe', async () => {
+    const instances=workers(); await start(); const wurf=receive();
+    correct(wurf.id,0,'w6',5);
+    instances[0]!.reply(wurf,3);
+    await waitFor(()=>expect(getKameraSnapshot().modellStatus).toBe('bereit'));
+    expect(getKameraSnapshot().wuerfe[0]!.wuerfel[0]).toMatchObject({art:'w6',wert:5,spieler:'Mira'});
+  });
+  it('verarbeitet zwei Würfe seriell im selben Worker, ohne sie zu vertauschen', async () => {
+    const instances=workers(); await start(); const a=receive([2]), b=receive([4]);
+    expect(instances).toHaveLength(1); expect(instances[0]!.postMessage).toHaveBeenCalledTimes(1);
+    instances[0]!.reply(a,2);
+    await waitFor(()=>expect(instances[0]!.postMessage).toHaveBeenCalledTimes(2));
+    instances[0]!.reply(b,4);
+    await waitFor(()=>expect(getKameraSnapshot().wuerfe.map(w=>w.wuerfel[0]!.wert)).toEqual([4,2]));
+  });
+  it('verwirft alte Ergebnisse beim Konto- und Abenteuerwechsel', async () => {
+    const instances=workers(); await start(); const a=receive();
+    const old=instances[0]!, late=old.onmessage;
+    await start(fresh()); const b=receive();
+    expect(old.terminate).toHaveBeenCalledOnce(); expect(instances).toHaveLength(2);
+    late?.({data:{id:1,lesungen:[{rahmen:a.wuerfel[0]!.gefunden.rahmen,art:'w6',wert:6,guete:.99}]}});
+    expect(getKameraSnapshot().wuerfe.map(w=>w.id)).toEqual([b.id]);
+    const current=instances[1]!; kameraKontext('new-session',[],'new-adventure');
+    expect(current.terminate).toHaveBeenCalledOnce();
+    expect(getKameraSnapshot().modellStatus).toBe('wartet');
+  });
+  it('fehlende Gewichte beenden nur den Modellworker und lassen manuelle Würfe zu', async () => {
+    const instances=workers(), db=await start(), wurf=receive();
+    instances[0]!.onmessage?.({data:{id:1,fehler:'HTTP 404'}});
+    expect(getKameraSnapshot().modellStatus).toBe('nicht-verfuegbar');
+    expect(getKameraSnapshot().stream).not.toBeNull();
+    const id=correct(wurf.id,0,'w6',5);
+    await uebernehmeKameraGruppe(wurf.id,[id],false);
+    expect((await leseBestaetigteWuerfe(db))[0]!.wuerfel).toEqual([{art:'w6',wert:5}]);
+  });
+});
+
 describe('Prüfen, Anlernen und Bestätigen', () => {
   it('lernt gültige Werte aus dem ursprünglichen Bild ohne Spielwurf oder Log', async () => {
     const db = await start(), satz = await set(db);

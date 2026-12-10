@@ -14,7 +14,7 @@ Würfelchronist – Verwaltung
   backup [--list]              Datenbanksicherung erstellen/auflisten
   restore DATEI               Datenbank bei gestopptem Dienst wiederherstellen
   update [VERSION | ARCHIV]   Offizielles Release oder geprüftes lokales Archiv installieren
-  konto NAME "Anzeigename" [--admin] | passwort NAME | konten | modelle [MODELL]
+  konto NAME "Anzeigename" [--admin] | passwort NAME | konten | modelle [sprache | wuerfel | MODELL]
 Konfiguration: ~/wuerfelchronist/configuration/environment
 HELP
     exit;;

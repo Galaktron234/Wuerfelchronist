@@ -15,7 +15,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  // Modelle für die Transkription cacht die Bibliothek selbst (Cache API); hier nicht doppelt.
+  // Sprach- und Würfelmodelle verwenden eigene Modellcaches; hier nicht doppelt speichern.
   if (e.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/modelle/')) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

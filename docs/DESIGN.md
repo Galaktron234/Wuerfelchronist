@@ -1,6 +1,6 @@
 # Würfelchronist: Gestaltung und Bedienkonzept
 
-Arbeitsstand **1.2.0** · **10.12.2026**.
+Arbeitsstand **1.3.0** · **10.12.2026**.
 
 Die Oberfläche verbindet die Klarheit eines Arbeitswerkzeugs mit der Ruhe eines gesetzten
 Spielleiterbuchs. Linear, Stripe und Braun dienen als Referenzen für Hierarchie und Präzision.
@@ -89,3 +89,9 @@ Die Beitragsaktion erscheint nur an einem einzelnen geeigneten Würfel mit gült
 nach der Vorschau folgt der zweite, ausdrückliche Schritt zum Teilen. Keine Änderung an der
 primären Wurfbestätigung. Die Moderation steht getrennt unter den allgemeinen Einstellungen und
 zeigt kompakte Vorschau, Würfelart, Wert und Entscheidung als Zeile, statt eines weiteren Grids.
+
+## Vortrainierte Erkennung (1.3.0)
+
+Ein Schalter und ein Status in der Würfelkamera zeigen Download, Initialisierung, laufende
+Inferenz und Fehler. Modellvorschläge werden direkt bei der betreffenden Zahl gekennzeichnet.
+Manuelles Korrigieren und Bestätigen bleiben auch während eines Downloads möglich.

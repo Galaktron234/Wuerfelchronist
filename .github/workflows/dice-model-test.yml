@@ -1,0 +1,53 @@
+name: Würfelmodelle – echte Inferenz
+on:
+  workflow_call:
+    inputs:
+      all_browsers:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      all_browsers:
+        description: Auch Firefox und WebKit prüfen (emulierte Geräte)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  real-models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      WUERFELCHRONIST_DATA_DIR: ${{ runner.temp }}/dice-smoke
+      WUERFELCHRONIST_DICE_ALL_BROWSERS: ${{ inputs.all_browsers && '1' || '0' }}
+      WUERFELCHRONIST_SICHERUNG: aus
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm --filter @wuerfelchronist/server models:fetch wuerfel
+      - name: Browser installieren
+        run: |
+          if [[ "$WUERFELCHRONIST_DICE_ALL_BROWSERS" == 1 ]]; then
+            pnpm exec playwright install --with-deps chromium firefox webkit
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
+      - name: Reale Modellgewichte in Browsern prüfen
+        run: |
+          set -euo pipefail
+          pnpm --filter @wuerfelchronist/server start > "$RUNNER_TEMP/dice-server.log" 2>&1 &
+          backend=$!
+          pnpm --filter @wuerfelchronist/web dev --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/dice-vite.log" 2>&1 &
+          frontend=$!
+          trap 'kill "$backend" "$frontend" 2>/dev/null || true; cat "$RUNNER_TEMP/dice-server.log" "$RUNNER_TEMP/dice-vite.log"' EXIT
+          for i in {1..120}; do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/api/health && curl -fsS -o /dev/null http://127.0.0.1:5173/test/diecamera-real.html; then break; fi
+            sleep 1
+          done
+          pnpm exec playwright test -c e2e/diecamera-real.config.ts

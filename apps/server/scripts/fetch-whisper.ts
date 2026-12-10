@@ -1,15 +1,16 @@
 /**
- * Lädt das Whisper-Modell für die lokale Transkription nach WUERFELCHRONIST_DATA_DIR/modelle.
+ * Lädt die Modelle für lokale Transkription und Würfelerkennung nach WUERFELCHRONIST_DATA_DIR/modelle.
  * Einmalig auf dem Server ausführen; danach holt der Browser das Modell nur noch
  * vom eigenen Server (Audio verlässt nie das SL-Gerät).
  *
  *   WUERFELCHRONIST_DATA_DIR=/pfad/zu/var pnpm --filter @wuerfelchronist/server models:fetch [modell]
  *
- * Standard: alle Modelle (Whisper base ca. 80 MB, Sprechererkennung ca. 33 MB).
+ * Standard: Sprach-/Sprechererkennung und dieCamera. Auswahl: sprache | wuerfel | einzelnes Sprachmodell.
  */
 import { mkdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { wuerfelmodelleLaden } from './fetch-dice';
 
 /** Modelle für Transkription (Whisper) und Sprechererkennung (pyannote-Segmentierung, WeSpeaker-Stimmabdruck). */
 export const MODELLE: Record<string, string[]> = {
@@ -31,10 +32,10 @@ export async function modelleLaden(modellName?: string, opts: { dataDir?: string
   const dataDir = opts.dataDir ?? process.env.WUERFELCHRONIST_DATA_DIR ?? resolve(import.meta.dirname, '../../../var');
   const fetcher = opts.fetcher ?? fetch;
   const log = opts.log ?? console.log;
-  const auswahl = modellName ? [modellName] : Object.keys(MODELLE);
+  const auswahl = modellName === 'wuerfel' ? [] : !modellName || modellName === 'sprache' ? Object.keys(MODELLE) : [modellName];
   for (const modell of auswahl) {
     const dateien = Object.hasOwn(MODELLE, modell) ? MODELLE[modell] : undefined;
-    if (!dateien) throw new Error(`Unbekanntes Modell: ${modell}. Bekannt: ${Object.keys(MODELLE).join(', ')}`);
+    if (!dateien) throw new Error(`Unbekanntes Modell: ${modell}. Bekannt: sprache, wuerfel, ${Object.keys(MODELLE).join(', ')}`);
     const ziel = resolve(dataDir, 'modelle', modell);
     for (const f of dateien) {
       const datei = resolve(ziel, f);
@@ -52,6 +53,7 @@ export async function modelleLaden(modellName?: string, opts: { dataDir?: string
     }
     log(`Fertig: ${ziel}`);
   }
+  if (!modellName || modellName === 'wuerfel') await wuerfelmodelleLaden(dataDir, fetcher, log);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

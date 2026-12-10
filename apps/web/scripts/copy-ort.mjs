@@ -3,9 +3,8 @@
 import { copyFileSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-// pnpm legt Abhängigkeiten als Links ab: transformers → node_modules/onnxruntime-web daneben.
-const transformers = realpathSync(resolve(import.meta.dirname, '../node_modules/@huggingface/transformers'));
-const src = join(realpathSync(join(transformers, '..', '..', 'onnxruntime-web')), 'dist');
+// Both speech and dice inference use the exact same pinned runtime.
+const src = join(realpathSync(resolve(import.meta.dirname, '../node_modules/onnxruntime-web')), 'dist');
 const dest = resolve(import.meta.dirname, '../public/ort');
 mkdirSync(dest, { recursive: true });
 let n = 0;

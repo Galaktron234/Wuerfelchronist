@@ -1,6 +1,6 @@
 # Globale Würfelbibliothek – Architektur und Ausbauplan
 
-Würfelchronist 1.2.0 · Merkmalsformat 1 · Stand 10.12.2026
+Würfelchronist 1.3.0 (Bibliothek seit 1.2.0) · Merkmalsformat 1 · Stand 10.12.2026
 
 ## Ziel und Architektur
 
@@ -78,26 +78,15 @@ der beste Kosinuswert mindestens 0,82 beträgt und der Vorsprung zum zweitbesten
 sind nie als sicher markiert und müssen vor Verwendung bestätigt werden. Der Vergleich findet
 nur bei erkanntem Stillstand bzw. ausdrücklicher Nachfrage statt, nicht auf jedem Videoframe.
 
-## Ausbau zu einem hybriden ONNX-Modell
+## Hybride Erkennung seit 1.3.0
 
-Nicht Bestandteil von 1.2.0: Es gibt keine verifizierten vortrainierten Gewichte und keinen realen
-validierten Datensatz für alle benötigten Würfelarten im Repository. Die gemeinsame Bibliothek
-ist zunächst eine musterbasierte, inkrementell wachsende Lösung. Für ein lernendes neuronales Modell:
-
-1. Separaten, rechtmäßig erhobenen und ausdrücklich für Training freigegebenen Datensatz aufbauen.
-   Die 16 × 16-Merkmale allein reichen nicht für zuverlässige Objektlokalisierung oder universelle OCR.
-   Wenn dafür Fotos nötig werden, neues Opt-in und eigener Daten-/Löschprozess; keine stillschweigende
-   Umwidmung bisheriger Merkmale. Abdeckung von Form, Augen/Ziffern, Farben, Glanz, Schatten, Drehung,
-   W4-Beschriftung und W10-Nullen; reale Aufnahmegeräte und Würfelsätze trennen.
-2. Training/Validierung nach physischem Würfelsatz und Gerät trennen (kein Frame-Leakage).
-   Pro Würfelart und Wert Präzision, Recall, Fehlklassifikationen, Ablehnungsrate sowie Latenz und
-   RAM auf Zielgeräten messen. Unsichere oder unbekannte Würfel ablehnen statt Werte erzwingen.
-3. Versioniertes ONNX-Artefakt mit Lizenz, Format, Prüfsumme, reproduzierbarer Trainingskonfiguration
-   und Evaluationsbericht veröffentlichen. Erst nach bestandener Freigabe zentral auf dem Server
-   bereitstellen, im Browser lokal und optional ausführen. Die bestehende klassische Pipeline und
-   manuelle Bestätigung bleiben Fallback.
-4. Regressionstests mit realen, separat erhobenen Bildsätzen und Browser-Benchmarks vor jedem
-   Modellwechsel; Rücknahme schlechter Modellversionen ohne Änderung der privaten Spielstände.
+Die bisherige Planung eines eigenen Trainings wird durch Wiederverwendung der vortrainierten
+dieCamera-Modelle ersetzt. Die globale Bibliothek dient als ergänzende, optionale Rückfalllösung;
+es werden keine Beiträge zum neuronalen Training vorausgesetzt. Architektur, Modelle, Lizenz und
+Freigabetests sind in [WUERFELMODELLE.md](WUERFELMODELLE.md) dokumentiert. Die vorhandenen
+Merkmale bleiben unverändert, werden nicht für neuronales Training umgewidmet und enthalten
+keine vollständigen Kamerabilder. Ein eigener unabhängiger Qualitätstest mit privaten Würfeln
+bleibt erforderlich, um die Eignung auf dem konkreten Tisch einzuschätzen.
 
 ## Prüfungen
 

@@ -24,7 +24,7 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** Für Tests: Ersatz für fetch beim D&D-Beyond-Abruf. */
   fetcher?: typeof fetch;
-  /** Ordner mit lokalen Sprachmodellen für die Transkription (WUERFELCHRONIST_DATA_DIR/modelle). */
+  /** Ordner mit öffentlichen Modellartefakten für Browser-Inferenz (WUERFELCHRONIST_DATA_DIR/modelle). */
   modelleDir?: string;
   /** Ordner für die Datensicherungen (WUERFELCHRONIST_DATA_DIR/sicherungen). */
   sicherungDir?: string;
@@ -342,7 +342,7 @@ export function buildApp(opts: AppOptions) {
     return reply.code(status).send({ error: status >= 500 ? 'serverfehler' : (err as Error).message });
   });
 
-  // Whisper-Modell für die Transkription im Browser: kommt vom eigenen Server, nie von Dritten.
+  // Öffentliche Sprach- und Würfelmodelle: der Browser lädt sie vom eigenen Server.
   if (opts.modelleDir) {
     mkdirSync(opts.modelleDir, { recursive: true });
     app.register(fastifyStatic, { root: opts.modelleDir, prefix: '/modelle/', decorateReply: false, wildcard: true, maxAge: '30d', immutable: true });

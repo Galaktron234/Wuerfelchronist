@@ -7,7 +7,7 @@ import { artLabel, gueltigerWert, w100Wert, wurfText } from '../lib/wuerfel/wert
 import { leseBestaetigteWuerfe, verwerfeWurf } from '../lib/wuerfel/wuerfe';
 import {
   anlernSatzWaehlen, initialisiereKamera, kameraEinstellen, korrigiereKameraWuerfel,
-  leereSchaleAufnehmen, loescheWuerfelSatz, speichereWuerfelSatz, starteKamera, stopKamera,
+  leereSchaleAufnehmen, modellNeuVersuchen, loescheWuerfelSatz, speichereWuerfelSatz, starteKamera, stopKamera,
   uebernehmeKameraGruppe, useKamera, verwerfeKameraWurf, wuerfelEinmessen,
   type KameraSnapshot, type KameraWuerfel, type KameraWurf,
 } from '../lib/wuerfel/laufzeit';
@@ -22,7 +22,8 @@ import { GlobaleMusterStatus, MusterAktionen } from './GlobaleWuerfelmuster';
 
 const L = {
   de: {
-    titel: 'Würfelkamera', einleitung: 'Die Kamera liest angelernte Würfel und schlägt Spieler und Werte vor. Prüfe jeden Wurf und bestätige ihn, bevor er am Spieltisch verwendet wird.',
+    titel: 'Würfelkamera', einleitung: 'Die Kamera schlägt Würfelart und Wert mit vortrainierten Modellen vor. Persönliche Würfelsätze sind optional. Prüfe jeden Wurf und bestätige ihn, bevor er am Spieltisch verwendet wird.',
+    modell: 'Vortrainierte Erkennung (dieCamera)', modellWartet: 'Lädt beim ersten ruhigen Wurf (ca. 183 MB Modelldaten).', modellLaedt: 'Modell wird geladen und initialisiert …', modellLiest: 'Würfel werden gelesen …', modellBereit: 'Vortrainierte Erkennung bereit.', modellFehler: 'Modell nicht verfügbar. Persönliche und globale Muster bleiben nutzbar.', modellRetry: 'Beim nächsten Wurf erneut versuchen', modellVorschlag: 'Modellvorschlag – bitte prüfen',
     datenschutz: 'Bildverarbeitung und persönliche Würfelsätze bleiben auf diesem Gerät. Gemeinsame Merkmale werden nur nach deiner ausdrücklichen Zustimmung übertragen. Nur bestätigte Werte gelangen ins Logbuch. Die Kamera läuft beim Seitenwechsel weiter.',
     kameraHinweis: 'Externe USB-Webcam oder Handy als Webcam, möglichst senkrecht über der Schale und bei gleichmäßigem Licht.',
     starten: 'Kamera starten', startet: 'Kamera startet …', stoppen: 'Kamera aus', kamera: 'Kamera', kameraFehler: 'Die Kamera konnte nicht geöffnet oder verarbeitet werden. Prüfe Kamera und Browserberechtigung.',
@@ -53,7 +54,8 @@ const L = {
     stopHinweis: 'Kamera aus verwirft noch unbestätigte Bilder. Bestätigte Werte bleiben erhalten.', lernend: 'Anlernen: {name}', gespeichert: 'Gespeichert.', fehler: 'Speichern fehlgeschlagen: {meldung}',
   },
   en: {
-    titel: 'Dice camera', einleitung: 'The camera reads trained dice and suggests players and values. Check and confirm each roll before using it at the table.',
+    titel: 'Dice camera', einleitung: 'The camera suggests die types and values with pretrained models. Personal dice sets are optional. Check and confirm each roll before using it at the table.',
+    modell: 'Pretrained recognition (dieCamera)', modellWartet: 'Loads on the first settled roll (approx. 183 MB of model data).', modellLaedt: 'Loading and initializing model …', modellLiest: 'Reading dice …', modellBereit: 'Pretrained recognition ready.', modellFehler: 'Model unavailable. Personal and shared templates remain available.', modellRetry: 'Retry on next roll', modellVorschlag: 'Model suggestion – check the result',
     datenschutz: 'Image processing and personal dice sets stay on this device. Shared descriptors are sent only with your explicit consent. Only confirmed values enter the journal. The camera keeps running when you change pages.',
     kameraHinweis: 'Use an external USB webcam or phone as a webcam, preferably straight above the tray in even light.',
     starten: 'Start camera', startet: 'Starting camera …', stoppen: 'Camera off', kamera: 'Camera', kameraFehler: 'The camera could not be opened or processed. Check the camera and browser permission.',
@@ -113,6 +115,7 @@ export function KameraStatus() {
 
 export function WuerfelKameraView() {
   const l = useT(L);
+  const {locale} = useApp();
   const [db] = useState(() => store);
   const s = useKamera();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -201,6 +204,12 @@ export function WuerfelKameraView() {
         {s.meldung && <p role="status" className={s.meldung === 'aufgenommen' || s.meldung === 'eingemessen' ? 'ok' : 'warn-text'}>{meldungText(s, l)}</p>}
       </section>
     </div>
+    <section className="panel">
+      <label className="row"><input type="checkbox" checked={!s.e.modellAus} onChange={(ev) => kameraEinstellen({...s.e, modellAus: !ev.target.checked})} />{l.modell}</label>
+      {!s.e.modellAus && <p className="muted kamera-klein" role="status">{{wartet: l.modellWartet, laedt: l.modellLaedt, liest: l.modellLiest, bereit: l.modellBereit, 'nicht-verfuegbar': l.modellFehler}[s.modellStatus]}</p>}
+      {!s.e.modellAus && s.modellStatus === 'nicht-verfuegbar' && <><small>{s.modellFehler}</small><button type="button" onClick={modellNeuVersuchen}>{l.modellRetry}</button></>}
+      <p className="muted kamera-klein"><a href="https://huggingface.co/G-G-Games/diecamera-models" target="_blank" rel="noreferrer">dieCamera · AGPL-3.0</a> · <a href="https://github.com/Galaktron234/Wuerfelchronist" target="_blank" rel="noreferrer">{locale === 'de' ? 'Quellcode' : 'Source code'}</a></p>
+    </section>
     <GlobaleMusterStatus />
     <WuerfelSaetze />
     <KameraWurfProtokoll />
@@ -339,6 +348,7 @@ function WurfPruefen({ wurf, helden }: { wurf: KameraWurf; helden: { id: string;
         <div className="row"><label className="field grow">{l.art}<select aria-label={`${l.art} ${label}`} disabled={!!wurf.anlernenSatzId} value={w.art} onChange={(ev) => set({ art: ev.target.value as WuerfelArt })}>{WUERFEL_ARTEN.map((a) => <option key={a} value={a}>{artLabel(a, locale)}</option>)}</select></label>
           <label className="field kamera-kurz">{l.wert}<input type="number" aria-label={`${l.wert} ${label}`} min={w.art === 'w10z' ? 0 : 1} max={w.art === 'w10z' ? 90 : Math.max(...gueltigeSeiten(w.art))} step={w.art === 'w10z' ? 10 : 1} value={w.wert ?? ''} aria-invalid={w.wert !== null && !gueltigerWert(w.art, w.wert)} onChange={(ev) => set({ wert: ev.target.value.trim() ? Number(ev.target.value) : null })} /></label>
         </div>
+        {w.quelle === 'modell' && <small className="muted">{l.modellVorschlag}</small>}
         <MusterAktionen key={`${w.art}:${w.wert}`} wurf={wurf} w={w} />
       </fieldset>;
     })}</div>

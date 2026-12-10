@@ -3,7 +3,7 @@
 > Standard für V1 ist die [native Installation mit Host-Nginx](INSTALLATION.md).
 > Diese Anleitung gilt ausschließlich bei bewusst gewähltem Containerbetrieb.
 
-**Version 1.2.0 · Dokumentationsstand: 10.12.2026.** Repository:
+**Version 1.3.0 · Dokumentationsstand: 10.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 `x86_64` oder `aarch64`/ARM64. Docker führt diese Varianten in seiner
@@ -34,10 +34,10 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.2.0**.
+Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.3.0**.
 Alle technischen Kennungen verwenden den
 vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
-das lokale Image `wuerfelchronist:1.2.0`, der Verwaltungsbefehl `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.3.0`, der Verwaltungsbefehl `wuerfelchronist`,
 die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
 `WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
@@ -243,23 +243,25 @@ Weitere Spielleiter-Konten werden unter **Einstellungen → Spielleiter-Konten**
 Kamera und Mikrofon werden auf dem jeweiligen Browsergerät freigegeben; an den VPS muss keine
 Webcam angeschlossen werden.
 
-## 7. Modelle für Transkription laden (optional)
+## 7. Sprach- und Würfelmodelle laden (optional)
 
 ```sh
 docker compose exec app wuerfelchronist modelle
 ```
 
-Der Befehl lädt die drei konfigurierten Modelle von Hugging Face nach `daten/modelle/` auf den
-Server. Die tatsächlichen Downloadgrößen stehen im Log; sie sind keine feste Speichergrenze.
+Der Befehl lädt die drei Sprachmodelle sowie die vortrainierten dieCamera-Würfelmodelle
+nach `daten/modelle/` auf den Server. Mit `modelle sprache` oder `modelle wuerfel` nur
+eine Gruppe laden. Die Würfelgewichte werden an einer festen Revision verifiziert. Die tatsächlichen Downloadgrößen stehen im Log; sie sind keine feste Speichergrenze.
 Der Server stellt die Dateien anschließend unter derselben Domain bereit. Audioverarbeitung und
 Sprechererkennung laufen auf dem Browsergerät, Audio wird dabei nicht zum VPS hochgeladen.
 
 **Für Offline-Transkription reicht der Serverdownload allein nicht:** Öffne die Funktion auf dem
 jeweiligen Browsergerät einmal mit Verbindung und lade die benötigten Modelle sowie die Laufzeit.
 Auch die Web-App muss dort zunächst vollständig geladen und die gewünschten Dokumente abgeglichen
-sein. Prüfe den geplanten Offlinebetrieb vor einem Spielabend. Die Würfelkamera benötigt keine
-heruntergeladenen Sprachmodelle. Die globale Würfelbibliothek wird beim ersten Start von 1.2.0
-als Schema-Erweiterung angelegt. Sie braucht keine zusätzlichen Bildmodelldateien.
+sein. Prüfe den geplanten Offlinebetrieb vor einem Spielabend. Die Würfelkamera benötigt keine Sprachmodelle. Ihre vortrainierte Erkennung lädt die dieCamera-
+Gewichte (ca. 183 MB) separat beim ersten ruhigen Wurf im Browser; vorhandene Muster und
+manuelle Eingabe funktionieren ohne diese Gewichte. Die globale Bibliothek aus Schema 2
+benötigt keine zusätzlichen Bildmodelldateien. Siehe [Würfelmodelle](WUERFELMODELLE.md).
 
 ## Daten, SELinux und Sicherungen
 

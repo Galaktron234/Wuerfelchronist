@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.2.0** · Stand: **10.12.2026**.
+Version **1.3.0** · Stand: **10.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
@@ -123,7 +123,7 @@ Unter **Vorbereitung → Würfelkamera** (auch unter **Vorbereitung → Helden �
 eine Kamera über der Schale ein. Die App erkennt still liegende Würfel, schlägt Spieler und Werte
 vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben überall möglich.
 
-### Einrichten und anlernen
+### Einrichten (persönliches Anlernen optional)
 
 1. **Kamera starten.** Externe USB-Webcam oder ein Handy als Webcam möglichst senkrecht über der
    Schale aufstellen, mit gleichmäßigem Licht und gut lesbaren Zahlen.
@@ -133,19 +133,29 @@ vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben 
    Änderungen von Licht oder Kameraposition erneut aufnehmen.
 4. **Einen Würfel einmessen.** Genau einen Würfel hineinlegen. Weitere Größen lernt die App mit
    den jeweiligen Würfelsätzen. Berührende oder überlappende Würfel können trotzdem unsicher sein.
-5. **Würfelsatz anlegen.** Für jeden Spieler und jede Würfelart einen eigenen Satz registrieren:
+5. **Würfelsatz anlegen (optional).** Für jeden Spieler und jede Würfelart einen eigenen Satz registrieren:
    Spielername, optional ein Held des gewählten Regelsystems, Art, Anzahl und Bezeichnung. Würfelsätze ohne Heldenbindung sind systemübergreifend wiederverwendbar; gerätebezogene Kalibrierung bleibt erhalten. Verschiedene Farben
    helfen bei der Zuordnung. Ähnliche Farben werden ausdrücklich als unsicher angezeigt.
-6. **Anlernen.** Beim Satz *Anlernen* wählen, seine Würfel einzeln oder nebeneinander würfeln und
+6. **Anlernen (optional).** Beim Satz *Anlernen* wählen, seine Würfel einzeln oder nebeneinander würfeln und
    die sichtbaren Werte in den Ausschnitten eintragen. Mit *Muster übernehmen* speichern. Alle
    Seiten und verschiedene Drehungen anlernen; die Seitenübersicht zeigt den Fortschritt.
    Anschließend *Anlernen beenden* wählen. Trainingswürfe gelangen nicht ins Spielprotokoll.
+
+Mit installierten dieCamera-Modellen genügt die Schalenkalibrierung, um erste Typ- und
+Wertvorschläge ohne Anlernen zu erhalten. **Vortrainierte Erkennung** ist standardmäßig aktiv;
+beim ersten ruhigen Wurf werden die Gewichte vom eigenen Server geladen (ca. 183 MB).
+Warte auf den Vorschlag oder trage Art und Wert sofort selbst ein. Die Modelle können keinen
+Spieler identifizieren; ordne ihn bei Bedarf selbst zu. Spätere Ergebnisse überschreiben keine
+manuellen Korrekturen. Bei knappen Ressourcen kann die Modellerkennung ausgeschaltet werden.
+Wenn Gewichte fehlen oder nicht geladen werden können, `./wuerfelchronist modelle wuerfel` auf
+dem Server ausführen und **Beim nächsten Wurf erneut versuchen** wählen. Details und Grenzen:
+[Würfelmodelle](WUERFELMODELLE.md).
 
 Unterstützt werden **W4, W6, W8, W10, W12 und W20** sowie der **W10-Zehnerwürfel** für W100.
 Beim normalen W10 wird eine aufgedruckte **0 als 10** eingetragen; beim Zehnerwürfel stehen die
 Werte **0, 10, …, 90**, wobei 0 die aufgedruckte 00 bedeutet. Beim W4 gelten je nach Bauart die
 zusammengehörigen Zahlen an Spitze oder Basis. Diese Beschriftungen besonders sorgfältig prüfen.
-Auch W6 mit Augen werden als Muster angelernt.
+W10-Zehnerwürfel, nicht zuverlässig erkannte W4 und W6 mit Augen manuell prüfen oder optional als Muster anlernen.
 
 ### Gemeinsame Würfelmuster nutzen und beitragen
 
@@ -158,7 +168,8 @@ lokal nutzbar. Ohne gespeicherten Stand funktioniert die persönliche Erkennung 
    Vorschlag kann dann bereits einen Wert liefern. Bei einem Würfel ohne Satz die Art auswählen und
    **Globalen W…-Wert vorschlagen** anklicken. Die Bibliothek entscheidet nicht über Würfelart oder Spieler.
 2. Jeden Vorschlag überprüfen. Nur bestätigte Würfe werden am Spieltisch verwendet. Persönliche
-   sichere Vorlagen haben Vorrang; globale Vorschläge werden ausdrücklich gekennzeichnet.
+   sichere Vorlagen haben Vorrang; ansonsten liefert die vortrainierte Erkennung Vorschläge, die
+   globale Bibliothek ist eine Rückfalloption. Beide Quellen werden ausdrücklich gekennzeichnet.
 3. Zum gemeinsamen Lernen einen einzelnen, neuen Würfel aufnehmen. Art und sichtbaren Wert
    überprüfen und **Geprüftes Muster beitragen** anklicken. Die kleine Merkmalsvorschau prüfen
    und **Merkmal freigeben lassen** wählen. Normales Bestätigen lädt keine Merkmale hoch.

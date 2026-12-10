@@ -4,6 +4,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   worker: { format: 'es' },
-  server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
+  server: { proxy: { '/api': 'http://127.0.0.1:3000', '/modelle': 'http://127.0.0.1:3000' } },
   test: { environment: 'jsdom', setupFiles: ['./test/setup.ts'] },
 });
