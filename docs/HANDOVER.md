@@ -1,21 +1,53 @@
 # Übergabe: Würfelchronist (Stand 10.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.0.2**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.1.0**. Bitte zuerst ganz lesen.
 
 ## Aktueller Arbeitsstand
 
-Ausgangspunkt der Korrekturen ist `818f1705d3a3a6de5bb4bbfba46910d1543cc555`
-(`Scope navigation and rule data to the selected adventure (1.0.1)`). Die Version 1.0.2 behebt die
-zwölf Befunde des anschließenden Reviews und die dabei gefundenen unmittelbaren Folgefehler.
+Ausgangspunkt der neuen Oberfläche ist der abgeschlossene Reviewstand **1.0.2**, Commit
+`3882ae4` (`Prepare 1.0.2 with verified draft releases and current operations docs`) auf `origin/main`. Der aktuelle
+Arbeitsbranch ist `design/editorial-1.1.0`; Zielbranch bleibt `main`. Version 1.1.0 ordnet Navigation,
+Kampagnenübersicht, Spieltisch und Logbuch neu und vereinheitlicht die visuelle Gestaltung.
+
+Die vorherigen Korrekturen basieren auf `818f1705d3a3a6de5bb4bbfba46910d1543cc555`
+(`Scope navigation and rule data to the selected adventure (1.0.1)`). Version 1.0.2 behebt die
+zwölf Befunde des Reviews und die dabei gefundenen unmittelbaren Folgefehler; diese bleiben enthalten.
 Der Nutzer übernimmt den Push und die Veröffentlichung selbst. Die Änderungen werden als
 Git-Patch geliefert; aus dieser Prüfumgebung wurde sein Mac oder VPS nicht verändert.
+Ein veröffentlichtes oder auf dem VPS installiertes Release 1.1.0 wird hier nicht behauptet.
 
-Der Nutzer betreibt bereits die native Installation unter dem Linux-Benutzer `wuerfelchronist`,
-mit Host-Nginx und funktionierendem HTTPS/Login. Das Backend nutzt **127.0.0.1:3200** und die
-Konfiguration liegt unter `~/wuerfelchronist/configuration/environment`. Der Updatebefehl ist
+Zuletzt vom Nutzer gemeldeter Betriebsstand: native Installation unter dem Linux-Benutzer
+`wuerfelchronist`, Host-Nginx sowie funktionierendes HTTPS und Login. Die gemeldete Backend-Adresse
+ist **127.0.0.1:3200**, die Konfiguration liegt unter `~/wuerfelchronist/configuration/environment`.
+Dieser Betriebsstand wurde hier nicht erneut auf dem VPS geprüft. Der Updatebefehl ist
 `./wuerfelchronist update`. Die tatsächlich installierte Version vor einem Eingriff mit
 `./wuerfelchronist version` prüfen. Dieses Update benötigt keine Schema-Migration und erhält
 Daten, Modelle, Konfiguration sowie den bestehenden Kontospeicher im Browser.
+
+### Oberfläche in 1.1.0
+
+- **Gestaltung:** gedämpftes Pergament, Tinte, Siegelrot und Olive; lokale EB Garamond für
+  Überschriften/Vorlesetext und Inter für Bedienung. 8-px-Grundraster, feine Linien, klar gewichtete
+  Bereiche und zurückhaltende Funktionszeichen. Das Konzept steht in [DESIGN.md](DESIGN.md).
+- **Navigation:** Hauptaufgaben direkt, Bibliothek/Begegnungen/Helden/Würfelkamera unter
+  **Vorbereitung**. Mobil öffnet **Bereiche** die Navigation. Bereichswechsel schließt das mobile
+  Menü und setzt den Fokus in den Arbeitsbereich; Escape schließt das Menü.
+- **Übersicht:** breites Kampagnenregister und schmaler Importbereich, auf kleineren Bildschirmen
+  untereinander. Anlageformulare öffnen erst über **Neue Kampagne** beziehungsweise **Neues Abenteuer**.
+  Fokusführung, Abbrechen/Escape und Erhalt des Entwurfs; parallele Anlage wird verhindert.
+  Datei und Beispiele zeigen eine Vorschau und benötigen anschließend **Importieren**. Fehler
+  behalten Datei und Ziel für einen erneuten Versuch. Kampagnenlöschung steht unter **Kampagne verwalten**.
+- **Spieltisch:** aktuelle Szene als Schwerpunkt, Kampf und Quests daneben oder darunter.
+  Lesemodus bleibt erreichbar. Spontane Szene/NSC, neue Quest, Kämpferanlage sowie Zustände und
+  Stammdaten sind aufklappbar. Bestehende Regeln, atomare Treffer und Kameraübernahme bleiben erhalten.
+- **Logbuch:** Zusammenfassung und offene Fäden im Vordergrund; Zeitleiste und Aufnahmefunktionen
+  stehen in Details. Während einer laufenden Sitzung bleibt die Zeitleiste geöffnet.
+- **Weitere Bereiche:** Bibliothek mit schmaler Ergebnisliste und breiter Detailansicht;
+  Theme-Auswahl als auswählbare Zeilen. Die vier vorhandenen Theme-IDs bleiben stabil;
+  Browser-Themefarben folgen der Gestaltung. Keine Änderung der Daten- oder Betriebsstruktur.
+- **Tests:** `apps/web/test/uebersicht.test.tsx` und `apps/web/test/shell-navigation.test.tsx` prüfen veränderte
+  Interaktionen. `e2e/abenteuer-kontext.ts` stellt `bereichOeffnen(page, name)` für mobile Navigation
+  und den aufklappbaren Vorbereitungsbereich bereit; bestehende Inhaltsprüfungen bleiben bestehen.
 
 ### Korrekturen in 1.0.2
 
@@ -69,8 +101,10 @@ persönliche Kampagnen, Abenteuer und Sitzungen sind kontogetrennt. Audio bleibt
 
 ## Nutzer und Regeln
 
-- Deutsch, kurz und in ganzen Sätzen antworten. Aktueller Auftrag: alle Reviewbefunde vollständig,
-  strukturiert und mit wenig zusätzlichem Code beheben; Tests und Installationsanleitung angleichen.
+- Deutsch, kurz und in ganzen Sätzen antworten. Aktueller Auftrag: funktionale, ruhige Oberfläche
+  mit klarer Hierarchie und mittelalterlicher Anmutung; Referenzen Linear, Stripe und Braun.
+  Keine Neonfarben, Glüheffekte, Emoji-Navigation oder gleichgewichtige Dreier-Kartenraster.
+  Die Reviewkorrekturen erhalten und Bedienungsanleitung, Tests sowie Releaseangaben angleichen.
 - Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie Transkription
   oder Würfelkamera ist erlaubt.
@@ -99,18 +133,45 @@ pnpm --filter @wuerfelchronist/web build
 bash deployment/native/test-management.sh
 ```
 
-Am 10.12.2026 auf dem Arbeitsstand 1.0.2 erfolgreich: **305 Tests** (shared 78, web 172,
+**Prüfstand 1.1.0 vom 10.12.2026:** **316 Tests** (shared 78, web 183, server 55),
+Typprüfung aller Pakete und Web-Produktionsbuild einschließlich Offline-Cache erfolgreich.
+Alle **14 echten Browser-E2E-Tests** bestehen mit frischer SQLite-Datenbank und Chromium 158;
+kein Test wurde übersprungen oder wiederholt. Der vollständige Lauf dauerte rund 146 Sekunden.
+Der Browser wurde in der Prüfumgebung über einen expliziten `executablePath` mit aktiver Sandbox
+gestartet; daraus entsteht keine zusätzliche Browserabhängigkeit im Repository. Die reguläre
+Playwright-Konfiguration verwendet weiterhin den Browserkanal Chrome.
+
+Die Hauptbereiche und beide Kameraabläufe bestehen die axe-Prüfung auf schwere/kritische
+Verstöße. Acht weitere axe-Prüfungen von Anmeldung, Übersicht, hellem/dunklem Spieltisch und
+Einstellungen in allen vier Themes melden keine Verstöße. Browseraufnahmen bei 360, 390,
+768 und 1440 px zeigen keinen horizontalen Überlauf. Tests decken Formularfokus, Escape,
+Entwurfserhalt, Importwiederholung, Systemwechsel sowie den Konfliktportal-Fokus ab.
+Der Voll-Lauf ergab für die lokale Prüfumgebung: Suche Median 8 ms, Maximum 35 ms,
+sichtbarer Spieltisch 75 ms und Navigation nach Neuladen 121 ms; das sind keine VPS-Garantien.
+
+Die Kameratests verwenden kontrollierte Videobilder. Für den Liegenbleiben-Fall führt die
+synthetische Rollbahn außerhalb des ruhenden Würfels entlang; die alte Bahn hatte ihn selbst
+überzeichnet und damit abhängig vom Kameratakt als bewegt markiert. Die Auslassen-, Berührungs-
+und Hand-Assertions sind erhalten. Alle versionierten Dateien unter `e2e/out` wurden nach der
+Prüfung wiederhergestellt, sodass der Patch keine neuen Testkonten oder Exportdaten enthält.
+
+Parallel laufende Kameratests und volle Testpakete können in begrenzten Umgebungen die
+5-s-Importtests überlasten. Der vollständige Paketlauf wurde deshalb mit
+`pnpm -r --workspace-concurrency=1 test` geprüft; die fachlichen Assertions und Timeouts wurden
+nicht gelockert. Die bekannten Buildhinweise zu Chunkgröße und Zod-Kommentaren bleiben bestehen.
+
+**Historischer Prüfstand 1.0.2:** Am 10.12.2026 erfolgreich: **305 Tests** (shared 78, web 172,
 server 55), Typprüfung aller drei Pakete, Web-Produktionsbuild einschließlich Offline-Cache und
 nativer Verwaltungs-Regressionstest. Das sind 64 zusätzliche Tests gegenüber dem Ausgangsstand.
-Der Web-Build meldet weiterhin die bestehenden Hinweise zur Chunkgröße und zu Kommentaren in
-einer Zod-Abhängigkeit; er endet erfolgreich. Die neue Release-Veröffentlichung wird zusätzlich
-mit simulierten GitHub-Antworten geprüft; ein echter Tag-/Upload-Lauf erfolgt erst nach dem Push.
+Der damalige Web-Build meldete Hinweise zur Chunkgröße und zu Kommentaren in einer Zod-Abhängigkeit
+und endete erfolgreich. Die Release-Veröffentlichung wurde mit simulierten GitHub-Antworten geprüft.
+Diese Ergebnisse beschreiben den Ausgangsstand und ersetzen keine Prüfung von 1.1.0.
 
-Der vollständige Browser-E2E-Lauf wurde hier nicht ausgeführt: Der vorhandene Chromium-Starter
-hat keine zugehörige Browserdatei; ein verwendbarer Chrome/Playwright-Browser fehlt. Die neuen
-React-Interaktionstests laufen mit jsdom. Die Release-Builds für 1.0.2 mit echten Archiven auf
-Oracle Linux 8/9/10 erfolgen in der CI nach dem Tag-Push. Auf dem Nutzer-VPS wurden diese Änderungen
-nicht installiert; Kamera-/Audioqualität mit echter Hardware bleibt in einer Proberunde zu prüfen.
+Für 1.0.2 war damals kein vollständiger Browser-E2E-Lauf möglich. Diese frühere Einschränkung gilt
+nicht als Aussage über die heutige Prüfumgebung. React-Interaktionstests laufen mit jsdom.
+Die Release-Builds für 1.1.0 mit echten Archiven auf Oracle Linux 8/9/10 erfolgen in der CI nach
+dem Tag-Push. Auf dem Nutzer-VPS wurde 1.1.0 nicht installiert; Kamera-/Audioqualität mit echter
+Hardware bleibt in einer Proberunde zu prüfen.
 
 Für E2E eine frische Datenbank verwenden, weil die Reihe die Ersteinrichtung testet:
 
@@ -123,7 +184,8 @@ pnpm exec playwright test -c e2e/playwright.config.ts
 ## Betrieb und Veröffentlichung
 
 - Aktuelle Anleitung: [INSTALLATION.md](INSTALLATION.md); optionale Containerinstallation:
-  [INSTALLATION-DOCKER.md](INSTALLATION-DOCKER.md). Bedienung: [ANLEITUNG.md](ANLEITUNG.md).
+  [INSTALLATION-DOCKER.md](INSTALLATION-DOCKER.md). Bedienung: [ANLEITUNG.md](ANLEITUNG.md),
+  Oberflächenkonzept: [DESIGN.md](DESIGN.md).
 - Das Linux-Archiv enthält Laufzeit, Produktionsabhängigkeiten, Web-Build und Regeldaten.
   Auf dem VPS werden kein Docker, Node.js, pnpm oder Compiler benötigt. Einmalig Benutzer und
   `loginctl enable-linger` einrichten; der laufende Dienst braucht keine Root-Rechte.
@@ -143,7 +205,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nutzer pusht `main`, taggt `v1.0.2` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.1.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
   Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Erst danach auf dem VPS updaten.
 
 ## Würfelkamera: Schritte 1 bis 4 implementiert
@@ -177,7 +239,7 @@ Vorgaben des Nutzers:
 
 ### Sätze, Muster und Bestätigung
 
-- `WuerfelKamera.tsx`/`.css`: direkter Navigationseintrag und bisheriger Helden-Reiter,
+- `WuerfelKamera.tsx`/`.css`: Eintrag unter **Vorbereitung → Würfelkamera** und bestehender Helden-Reiter,
   Registrierung, Bearbeitung und Entfernen von Sätzen, Heldzuordnung, Farbwarnings und Seitenübersicht.
   `KameraStatus` bleibt in der Navigation sichtbar; `KameraWurfProtokoll` ist auch am Spieltisch eingebettet.
 - `saetze.ts` speichert Spieler, Held, Art, Anzahl, Bezeichnung, Farbe, Fläche, Muster und Kamera-ID.
@@ -221,8 +283,8 @@ Vorgaben des Nutzers:
 - Automatische Tests decken gültige Werte, Rotation, Kalibrierung, Training, Bestätigung,
   Kontogrenzen, Sitzungsgrenzen, Doppelklick und Übernahme in die Spieltischfelder ab.
   `e2e/wuerfelkamera.spec.ts` zeichnet gedrehte Zahlen und enthält Einrichtung, Anlernen,
-  Bestätigung, Navigation und erneutes Öffnen. Browserdurchlauf und echte Webcam-Proberunde
-  stehen in dieser Umgebung weiterhin aus (siehe Befehle oben).
+  Bestätigung, Navigation und erneutes Öffnen. Beide Kamera-Browsertests bestehen auf 1.1.0;
+  eine Proberunde mit echter Webcam bleibt erforderlich.
 
 ## Projektnotizen
 
@@ -231,6 +293,7 @@ Die aktuellen Bedien- und Betriebsabläufe stehen in den Dokumenten dieses Repos
 - [Projektübersicht](../README.md)
 - [Installation und Betrieb auf Oracle Linux](INSTALLATION.md)
 - [Anleitung für Spielleiter](ANLEITUNG.md)
+- [Gestaltung und Bedienkonzept](DESIGN.md)
 
 Historische Planungslinks aus der früheren Übergabe:
 

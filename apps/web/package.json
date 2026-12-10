@@ -1,6 +1,6 @@
 {
   "name": "@wuerfelchronist/web",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,10 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource/cinzel": "^5.3.1",
     "@fontsource/eb-garamond": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
-    "@fontsource/uncial-antiqua": "^5.3.1",
     "@huggingface/transformers": "4.3.2",
     "@wuerfelchronist/shared": "workspace:*",
     "dexie": "^4.2.0",

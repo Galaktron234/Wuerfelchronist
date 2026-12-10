@@ -1,4 +1,4 @@
-import { abenteuerAnlegen } from './abenteuer-kontext';
+import { abenteuerAnlegen, bereichOeffnen } from './abenteuer-kontext';
 import { expect, test } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -15,16 +15,16 @@ test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({
   await expect(nav.getByRole('button', { name: 'Kampagnen & Abenteuer', exact: true })).toBeVisible();
   for (const name of ['Bibliothek', 'Helden', 'Begegnungen', 'Spieltisch', 'Logbuch', 'Würfelkamera']) await expect(nav.getByRole('button', { name, exact: true })).toHaveCount(0);
   await abenteuerAnlegen(page, 'M1 D&D', 'dnd2024', 'Regeltest D&D');
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Bibliothek' }).click();
+  await bereichOeffnen(page, 'Bibliothek');
   await expect(page.getByRole('heading', { name: 'Bibliothek' })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Suchen …' }).fill('goblin');
-  await page.getByRole('button', { name: 'Goblin Warrior' }).click();
-  await expect(page.getByRole('heading', { name: 'Goblin Warrior' })).toBeVisible();
+  await page.getByRole('button', { name: 'Goblin Warrior', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Goblin Warrior', exact: true })).toBeVisible();
   await expect(page.getByText('Geprüft')).toBeVisible();
   await page.screenshot({ path: 'e2e/out/bibliothek-dnd.png', fullPage: true });
 
   await abenteuerAnlegen(page, 'M1 DSA', 'dsa5', 'Regeltest DSA');
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Bibliothek' }).click();
+  await bereichOeffnen(page, 'Bibliothek');
   await expect(page.getByRole('button', { name: 'Klassen', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Liturgien', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Werteblock einfügen' }).click();
@@ -55,7 +55,7 @@ test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({
   await expect(page.getByText('1W6+1')).toBeVisible();
   await page.screenshot({ path: 'e2e/out/dsa5-waffe.png', fullPage: true });
 
-  await page.getByRole('button', { name: 'Helden' }).click();
+  await bereichOeffnen(page, 'Helden');
   await expect(page.getByText(/Noch keine Helden/)).toBeVisible();
   await page.getByLabel('Aus Optolith importieren').setInputFiles('e2e/fixtures/optolith-held.json');
   await expect(page.getByText('„TEst“ importiert.')).toBeVisible();

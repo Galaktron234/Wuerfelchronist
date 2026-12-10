@@ -1,4 +1,4 @@
-import { abenteuerAnlegen } from './abenteuer-kontext';
+import { abenteuerAnlegen, bereichOeffnen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -30,7 +30,7 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   await abenteuerAnlegen(page, 'Schwertküste', 'dnd2024', 'Nebel über Phandalin');
 
   // Import aus D&D-Beyond-Datei
-  await nav.getByRole('button', { name: 'Helden' }).click();
+  await bereichOeffnen(page, 'Helden');
   await page.getByLabel('oder JSON-Datei von D&D Beyond').setInputFiles('e2e/fixtures/dndbeyond-bobby.json');
   await expect(page.getByText(/„Bobby“ importiert\. Bitte RK mit D&D Beyond vergleichen/)).toBeVisible();
   const bobby = page.getByRole('article', { name: 'Bobby' });

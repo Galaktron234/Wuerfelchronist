@@ -1,7 +1,7 @@
 import type { Locale } from '@wuerfelchronist/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type User } from './lib/api';
-import { AppContext, erlaubterBereich, sichtbareBereiche, useApp, type Section } from './lib/app-context';
+import { AppContext, erlaubterBereich, useApp, type Section } from './lib/app-context';
 import { APP_NAME, ZeichenKlein } from './marke';
 import { flushAutosaves, useDoc, useLive, type Doc } from './lib/docs';
 import type { Abenteuer, Kampagne } from '@wuerfelchronist/shared';
@@ -288,44 +288,66 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(state: LocalLogou
 }
 
 function Shell({ abenteuer }: { abenteuer: Doc<Abenteuer> | null }) {
-  const { t, online, pending, section: requestedSection, go: setSection, locale, logout, loggingOut } = useApp();
+  const { t, user, online, pending, section: requestedSection, go: setSection, locale, logout, loggingOut } = useApp();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const system = abenteuer?.data.system ?? null;
   const section = erlaubterBereich(requestedSection, system);
+  const previousSection = useRef(section);
   const kampagne = useDoc<Kampagne>(abenteuer?.doc.parentId ?? null);
+  const primary: Section[] = abenteuer ? ['uebersicht', 'abenteuer', 'spieltisch', 'logbuch'] : ['uebersicht'];
+  const preparation: Section[] = ['bibliothek', 'begegnungen', 'helden', 'wuerfelkamera'];
+  useEffect(() => {
+    if (previousSection.current === section) return;
+    previousSection.current = section;
+    setMenuOpen(false);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [section]);
+  const navigate = (next: Section) => {
+    setSection(next);
+    if (next === section) { setMenuOpen(false); mainRef.current?.focus({ preventScroll: true }); }
+  };
+  const navigationItem = (s: Section) => (
+    <button key={s} type="button" className="item" aria-current={s === section ? 'page' : undefined} onClick={() => navigate(s)}>{t(`nav.${s}` as UiKey)}</button>
+  );
   return (
     <div className="shell">
-      <nav className="nav" aria-label="Hauptnavigation" inert={loggingOut}>
-        <div className="brand">
-          <ZeichenKlein size={30} />
-          <span>{APP_NAME[locale]}</span>
+      <a className="skip-link" href="#arbeitsbereich">{locale === 'de' ? 'Zum Inhalt' : 'Skip to content'}</a>
+      <nav className="nav" aria-label={locale === 'de' ? 'Hauptnavigation' : 'Main navigation'} inert={loggingOut} onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen && event.currentTarget.contains(event.target as Node)) { setMenuOpen(false); menuRef.current?.focus(); }
+      }}>
+        <div className="nav-header">
+          <div className="brand"><ZeichenKlein size={24} /><span>{APP_NAME[locale]}</span></div>
+          <button ref={menuRef} type="button" className="nav-toggle" aria-expanded={menuOpen} aria-controls="navigation-bereiche" onClick={() => setMenuOpen(!menuOpen)}>{locale === 'de' ? 'Bereiche' : 'Sections'}</button>
         </div>
-        <button type="button" className="nav-abenteuer" onClick={() => setSection(abenteuer ? 'abenteuer' : 'uebersicht')}>
-          {abenteuer ? (
-            <>
+        <div className="nav-live"><AufnahmeStatus />{abenteuer && <KameraStatus />}</div>
+        <div id="navigation-bereiche" className="nav-body" data-open={menuOpen}>
+          <button type="button" className="nav-abenteuer" onClick={() => navigate(abenteuer ? 'abenteuer' : 'uebersicht')}>
+            {abenteuer ? <>
               <span className="nav-kampagne">{kampagne?.data.name ?? ''} · {abenteuer.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'}</span>
               <strong>{abenteuer.data.name}</strong>
-            </>
-          ) : (
-            <span>{t('nav.keinAbenteuer')}</span>
-          )}
-        </button>
-        <div>
-          {sichtbareBereiche(system).map((s) => (
-            <button key={s} type="button" className="item" aria-current={s === section ? 'page' : undefined} onClick={() => setSection(s)}>
-              {t(`nav.${s}` as UiKey)}
-            </button>
-          ))}
+            </> : <span>{t('nav.keinAbenteuer')}</span>}
+          </button>
+          <div className="nav-links">
+            {primary.map(navigationItem)}
+            {abenteuer && <details className="nav-preparation" open={preparation.includes(section) || undefined}>
+              <summary>{t('nav.vorbereitung')}</summary>
+              <div>{preparation.map(navigationItem)}</div>
+            </details>}
+          </div>
+          <div className="nav-footer">
+            <div className="status" role="status">
+              <span className="connection-state" data-online={online}>{online ? t('status.online') : t('status.offline')}</span>
+              <div>{pending > 0 ? t('status.wartend', { n: pending }) : t('status.synchron')}</div>
+              <KonflikteKnopf />
+            </div>
+            {navigationItem('einstellungen')}
+            <div className="nav-account"><span>{user.username}</span><button type="button" className="quiet-action" onClick={logout} disabled={loggingOut}>{t('einst.abmelden')}</button></div>
+          </div>
         </div>
-        <div className="status" role="status">
-          <strong>{online ? t('status.online') : t('status.offline')}</strong>
-          <div>{pending > 0 ? t('status.wartend', { n: pending }) : t('status.synchron')}</div>
-          <KonflikteKnopf />
-          <AufnahmeStatus />
-          {abenteuer && <KameraStatus />}
-        </div>
-        <button type="button" className="item" onClick={logout} disabled={loggingOut}>{t('einst.abmelden')}</button>
       </nav>
-      <main className="main" inert={loggingOut}>
+      <main ref={mainRef} id="arbeitsbereich" className="main" tabIndex={-1} inert={loggingOut}>
         {section === 'uebersicht' ? <Uebersicht /> : section === 'einstellungen' ? <SettingsView /> : abenteuer && system ? (
           <AbenteuerBereich key={`${abenteuer.id}:${system}`} section={section} system={system} />
         ) : <Uebersicht />}

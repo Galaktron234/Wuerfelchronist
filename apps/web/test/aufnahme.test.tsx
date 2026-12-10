@@ -48,7 +48,7 @@ describe('Aufnahme bleibt an den Spielabend gebunden', () => {
     const doc = (await store.docs.get('session'))!;
     const context = { locale: 'de' } as AppState;
     const view = render(<AppContext.Provider value={context}><AufnahmeKnopf sitzung={{ id: doc.id, doc, data: doc.data as unknown as Sitzung }} /></AppContext.Provider>);
-    fireEvent.click(view.getByRole('button', { name: '● Aufnahme' }));
+    fireEvent.click(view.getByRole('button', { name: 'Aufnahme starten' }));
     await waitFor(() => expect(getRecordingState().status).toBe('recording'));
     view.unmount();
     expect(Recorder.instances[0]?.state).toBe('recording');

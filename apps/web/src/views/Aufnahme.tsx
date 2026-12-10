@@ -15,7 +15,7 @@ import { ConfirmButton, fmt, Section, useT } from './ui';
 
 const L = {
   de: {
-    startet: 'Aufnahme startet …', speichert: 'Aufnahme wird gespeichert …', andere: 'Es läuft bereits eine Aufnahme für einen anderen Spielabend.', starten: '● Aufnahme', stoppen: '■ Aufnahme beenden', laeuft: 'Aufnahme läuft lokal · {dauer}', keinMikro: 'Kein Mikrofon verfügbar oder Zugriff verweigert.',
+    startet: 'Aufnahme startet …', speichert: 'Aufnahme wird gespeichert …', andere: 'Es läuft bereits eine Aufnahme für einen anderen Spielabend.', starten: 'Aufnahme starten', stoppen: 'Aufnahme beenden', laeuft: 'Aufnahme läuft lokal · {dauer}', keinMikro: 'Kein Mikrofon verfügbar oder Zugriff verweigert.',
     titel: 'Audio-Mitschnitt', aufGeraet: 'Auf diesem Gerät: {n} Aufnahme(n), {mb} MB. Das Audio verlässt dieses Gerät nicht.', umwandeln: 'In Text umwandeln',
     sprache: 'Sprache', deutsch: 'Deutsch', englisch: 'Englisch', laden: 'Lade Sprachmodell: {datei} {prozent} %', rechnet: 'Wandle um … das kann einige Minuten dauern.',
     fertig: 'Transkript erstellt, Audio gelöscht.', fehler: 'Umwandlung fehlgeschlagen: {meldung}', verwerfen: 'Audio löschen', wirklich: 'Wirklich?', ersetzen: 'Vorhandenes Transkript einschließlich deiner Korrekturen ersetzen?', bestaetigungFehlt: 'Es gibt inzwischen ein Transkript. Bitte bestätige dessen Ersetzung.',
@@ -23,7 +23,7 @@ const L = {
     sprecherErkennen: 'Sprecher erkennen (anonym)', anzahl: 'Leute am Tisch (optional, verbessert die Erkennung)', sprecherLaeuft: 'Erkenne Sprecher … {prozent} %',
   },
   en: {
-    startet: 'Starting recording …', speichert: 'Saving recording …', andere: 'Another session is already being recorded.', starten: '● Record', stoppen: '■ Stop recording', laeuft: 'Recording locally · {dauer}', keinMikro: 'No microphone available or access denied.',
+    startet: 'Starting recording …', speichert: 'Saving recording …', andere: 'Another session is already being recorded.', starten: 'Start recording', stoppen: 'Stop recording', laeuft: 'Recording locally · {dauer}', keinMikro: 'No microphone available or access denied.',
     titel: 'Audio recording', aufGeraet: 'On this device: {n} recording(s), {mb} MB. The audio never leaves this device.', umwandeln: 'Convert to text',
     sprache: 'Language', deutsch: 'German', englisch: 'English', laden: 'Loading speech model: {datei} {prozent} %', rechnet: 'Converting … this can take a few minutes.',
     fertig: 'Transcript created, audio deleted.', fehler: 'Conversion failed: {meldung}', verwerfen: 'Delete audio', wirklich: 'Really?', ersetzen: 'Replace the existing transcript including your corrections?', bestaetigungFehlt: 'A transcript has been added. Please confirm that you want to replace it.',

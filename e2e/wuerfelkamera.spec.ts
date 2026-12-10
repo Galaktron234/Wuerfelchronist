@@ -1,4 +1,4 @@
-import { abenteuerAnlegen } from './abenteuer-kontext';
+import { abenteuerAnlegen, bereichOeffnen } from './abenteuer-kontext';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -112,7 +112,10 @@ async function schale(page: Page, wuerfel: W[], hand = false) {
 /** Würfel rollen lassen: ein paar Bilder in Bewegung, dann liegen sie still. */
 async function rollen(page: Page, ende: W[], liegen: W[] = []) {
   for (let i = 0; i < 5; i++) {
-    await schale(page, [...liegen, ...ende.map((d, k) => ({ ...d, x: 200 + i * 120 + k * 90, y: 160 + i * 50, drehung: i * 0.7 }))]);
+    // Die freie obere Spur verdeckt weiterliegende Würfel nicht. Ein überzeichneter
+    // Bildbereich zählt in der echten Erkennung zu Recht als bewegt.
+    const y = liegen.length ? 120 : 160 + i * 50;
+    await schale(page, [...liegen, ...ende.map((d, k) => ({ ...d, x: 200 + i * 120 + k * 90, y, drehung: i * 0.7 }))]);
     await page.waitForTimeout(90);
   }
   await schale(page, [...liegen, ...ende]);
@@ -126,7 +129,7 @@ test('Würfelkamera: einrichten, Wurf erkennen, Würfel zählen', async ({ page 
   await page.getByLabel('Passwort').fill('geheim-1234');
   await page.getByRole('button', { name: 'Anmelden' }).click();
   await abenteuerAnlegen(page, 'Kamera Einrichtung', 'dnd2024', 'Kameratest');
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Helden', exact: true }).click();
+  await bereichOeffnen(page, 'Helden');
   await page.getByRole('tab', { name: 'Würfelkamera' }).click();
   await expect(page.getByRole('heading', { name: 'Würfelkamera', level: 1 })).toBeVisible();
 
@@ -204,7 +207,7 @@ test('Würfelkamera: einrichten, Wurf erkennen, Würfel zählen', async ({ page 
 
   // Einstellungen bleiben nach dem Neuladen erhalten, die Kamera startet nicht von selbst.
   await page.reload();
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Würfelkamera', exact: true }).click();
+  await bereichOeffnen(page, 'Würfelkamera');
   await expect(page.getByRole('heading', { name: 'Würfelkamera', level: 1 })).toBeVisible();
   await expect(page.getByText('Die Kamera ist aus.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Neu aufnehmen' })).toBeDisabled();
@@ -224,7 +227,7 @@ test('Würfelkamera: Satz anlernen, gedrehte Zahl lesen, bestätigen und bei Nav
   await abenteuerAnlegen(page, 'Kamera Training', 'dnd2024', 'Trainingstest');
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   const main = page.getByRole('main');
-  await nav.getByRole('button', { name: 'Würfelkamera', exact: true }).click();
+  await bereichOeffnen(page, 'Würfelkamera');
   await main.getByRole('button', { name: 'Kamera starten', exact: true }).click();
   await expect(page.getByRole('img', { name: /Kamerabild/ })).toBeVisible();
   await page.getByRole('button', { name: 'Leere Schale aufnehmen', exact: true }).click();
@@ -240,7 +243,7 @@ test('Würfelkamera: Satz anlernen, gedrehte Zahl lesen, bestätigen und bei Nav
 
   const form = page.getByRole('form', { name: 'Würfelsatz anlegen' });
   await form.getByLabel('Spieler', { exact: true }).fill('Mira');
-  await form.getByLabel('Würfelart', { exact: true }).selectOption('w6');
+  await form.getByRole('combobox', { name: 'Würfelart', exact: true }).selectOption('w6');
   await form.getByLabel('Anzahl', { exact: true }).fill('1');
   await form.getByLabel('Bezeichnung', { exact: true }).fill('Roter W6');
   await form.getByRole('button', { name: 'Würfelsatz anlegen', exact: true }).click();
@@ -276,7 +279,7 @@ test('Würfelkamera: Satz anlernen, gedrehte Zahl lesen, bestätigen und bei Nav
   await expect(main.getByRole('listitem').filter({ hasText: 'Mira · W6: 5' })).toBeVisible();
 
   // Die Quelle gehört der App, nicht der Einstellungsseite: neuer Wurf auf anderer Seite.
-  await nav.getByRole('button', { name: 'Helden', exact: true }).click();
+  await bereichOeffnen(page, 'Helden');
   await expect(nav.getByText('Würfelkamera läuft', { exact: true })).toBeVisible();
   await schale(page, []);
   await page.waitForTimeout(1200);
@@ -289,7 +292,7 @@ test('Würfelkamera: Satz anlernen, gedrehte Zahl lesen, bestätigen und bei Nav
   await expect(page.getByText('Bestätigte Würfe (1)', { exact: true })).toBeVisible();
 
   await page.reload();
-  await nav.getByRole('button', { name: 'Würfelkamera', exact: true }).click();
+  await bereichOeffnen(page, 'Würfelkamera');
   await expect(page.getByText('Die Kamera ist aus.', { exact: true })).toBeVisible();
   await expect(page.getByText('Seiten bekannt 6/6', { exact: true })).toBeVisible();
   await expect(page.getByText('Bestätigte Würfe (1)', { exact: true })).toBeVisible();

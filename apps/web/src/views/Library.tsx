@@ -91,13 +91,12 @@ function SystemBibliothek({ system }: { system: SystemId }) {
 
   return (
     <>
-      <div className="row">
-        <h1 className="grow">{t('bib.titel')}</h1>
-        <span className="chip">{t(`system.${system}`)}</span>
+      <header className="page-header">
+        <div className="page-heading-copy"><p className="eyebrow">{t(`system.${system}`)}</p><h1>{t('bib.titel')}</h1></div>
         <button type="button" className="primary" onClick={() => setImportOpen((v) => !v)} aria-expanded={importOpen}>
           {t('bib.werteblock')}
         </button>
-      </div>
+      </header>
 
       {importOpen && <WerteblockImport system={system} onSaved={() => setReload((n) => n + 1)} />}
 
@@ -109,8 +108,8 @@ function SystemBibliothek({ system }: { system: SystemId }) {
         ))}
       </div>
 
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <section className="panel" style={{ flex: '2 1 380px', minWidth: 0, padding: 0, overflowX: 'auto' }} aria-label={t('bib.titel')}>
+      <div className="library-layout">
+        <section className="library-index" aria-label={t('bib.titel')}>
           <div className="row" style={{ padding: 12 }}>
             <input type="search" className="grow" aria-label={t('bib.suche')} placeholder={t('bib.suche')} value={q} onChange={(e) => setQ(e.target.value)} />
             <span className="muted">{t('bib.treffer', { n: result.total })}</span>
@@ -118,23 +117,17 @@ function SystemBibliothek({ system }: { system: SystemId }) {
           {result.hits.length === 0 ? (
             <p className="muted" style={{ padding: '0 16px 16px' }}>{t('bib.leer')}</p>
           ) : (
-            <table>
-              <tbody>
-                {result.hits.map((h) => (
-                  <tr key={h.id} className="selectable" aria-selected={selected === h.id} onClick={() => setSelected(h.id)}>
-                    <td>
-                      <button type="button" onClick={() => setSelected(h.id)} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600 }}>
-                        {h.name}
-                      </button>
-                      {h.origin !== 'regeldaten' && <div className="muted" style={{ fontSize: 12 }}>{h.origin}</div>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="library-results">
+              {result.hits.map((h) => (
+                <li key={h.id}>
+                  <button type="button" className="library-entry" aria-describedby={h.origin !== 'regeldaten' ? `library-origin-${h.id}` : undefined} aria-current={selected === h.id ? 'true' : undefined} onClick={() => setSelected(h.id)}>{h.name}</button>
+                  {h.origin !== 'regeldaten' && <small id={`library-origin-${h.id}`} className="muted">{h.origin}</small>}
+                </li>
+              ))}
+            </ul>
           )}
         </section>
-        <section style={{ flex: '3 1 460px', minWidth: 0 }}>{selected && <EntryDetail key={selected} id={selected} system={system} db={db} />}</section>
+        <section className="library-detail">{selected ? <EntryDetail key={selected} id={selected} system={system} db={db} /> : <p className="muted">{locale === 'de' ? 'Wähle einen Eintrag, um Werte und Quelle zu sehen.' : 'Select an entry to see its stats and source.'}</p>}</section>
       </div>
     </>
   );

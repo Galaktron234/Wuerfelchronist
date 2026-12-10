@@ -2,7 +2,7 @@ import type { Locale } from '@wuerfelchronist/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, type User } from '../lib/api';
 import { tr } from '../lib/i18n';
-import { APP_NAME, APP_UNTERTITEL, ZeichenGross } from '../marke';
+import { APP_NAME, APP_UNTERTITEL } from '../marke';
 import { beforeLogin } from '../lib/session';
 
 export function LoginView({ locale, onLogin }: { locale: Locale; onLogin(u: User): void }) {
@@ -38,45 +38,50 @@ export function LoginView({ locale, onLogin }: { locale: Locale; onLogin(u: User
   }
 
   return (
-    <div className="center anmeldung">
-      <div className="marke-kopf">
-        <ZeichenGross size={120} />
-        <p className="marke-name">{APP_NAME[locale]}</p>
-        <p className="marke-untertitel">{APP_UNTERTITEL[locale]}</p>
+    <main className="auth-page">
+      <div className="auth-layout">
+        <header className="auth-intro">
+          <p className="auth-eyebrow">DSA5 / D&amp;D 2024</p>
+          <h1 className="auth-wordmark">{APP_NAME[locale]}</h1>
+          <p className="auth-lead">{APP_UNTERTITEL[locale]}</p>
+          <p className="auth-description">{locale === 'de'
+            ? 'Abenteuer, Begegnungen und Notizen an einem Ort. Betrieben auf deinem eigenen Server.'
+            : 'Adventures, encounters and notes in one place. Hosted on your own server.'}</p>
+        </header>
+        <section className="auth-access" aria-labelledby="auth-heading">
+          <form className="auth-form" onSubmit={submit} aria-labelledby="auth-heading" aria-busy={busy}>
+            <h2 id="auth-heading">{needsSetup ? t('setup.titel') : t('login.titel')}</h2>
+            <p className="auth-form-note">{needsSetup ? t('setup.text') : locale === 'de'
+              ? 'Melde dich mit deinem Spielleiterkonto an.'
+              : 'Sign in with your game master account.'}</p>
+            <label className="field">
+              {t('login.name')}
+              <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required />
+            </label>
+            {needsSetup && (
+              <label className="field">
+                {t('setup.anzeigename')}
+                <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
+              </label>
+            )}
+            <label className="field">
+              {t('login.passwort')}
+              <input
+                type="password"
+                autoComplete={needsSetup ? 'new-password' : 'current-password'}
+                minLength={needsSetup ? 10 : undefined}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </label>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="primary auth-submit" type="submit" disabled={busy}>
+              {needsSetup ? t('setup.los') : t('login.los')}
+            </button>
+          </form>
+        </section>
       </div>
-      <form className="panel card" onSubmit={submit}>
-        <h1>{needsSetup ? t('setup.titel') : t('login.titel')}</h1>
-        {needsSetup && <p className="muted">{t('setup.text')}</p>}
-        <label className="field">
-          {t('login.name')}
-          <input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
-        </label>
-        {needsSetup && (
-          <label className="field">
-            {t('setup.anzeigename')}
-            <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
-          </label>
-        )}
-        <label className="field">
-          {t('login.passwort')}
-          <input
-            type="password"
-            autoComplete={needsSetup ? 'new-password' : 'current-password'}
-            minLength={needsSetup ? 10 : undefined}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="primary" type="submit" disabled={busy}>
-          {needsSetup ? t('setup.los') : t('login.los')}
-        </button>
-      </form>
-    </div>
+    </main>
   );
 }

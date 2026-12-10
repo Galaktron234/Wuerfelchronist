@@ -4,8 +4,8 @@
   "description": "Spielleiten mit echten Würfeln. Für DSA5 und D&D 2024.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#EFE4CC",
-  "theme_color": "#2B2118",
+  "background_color": "#F5F1E8",
+  "theme_color": "#EDE8DE",
   "lang": "de",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },

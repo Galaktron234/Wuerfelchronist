@@ -1,4 +1,4 @@
-import { abenteuerAnlegen } from './abenteuer-kontext';
+import { abenteuerAnlegen, bereichOeffnen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -29,11 +29,11 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await abenteuerAnlegen(page, 'Hexerpfade', 'dsa5', 'Abend 1: Die Prüfung');
 
   // Held und Gegner bereitstellen
-  await nav.getByRole('button', { name: 'Helden' }).click();
+  await bereichOeffnen(page, 'Helden');
   await page.getByLabel('Aus Optolith importieren').setInputFiles('e2e/fixtures/optolith-held.json');
   await expect(page.getByText(/„TEst“ (importiert|aktualisiert)\./)).toBeVisible();
 
-  await nav.getByRole('button', { name: 'Bibliothek' }).click();
+  await bereichOeffnen(page, 'Bibliothek');
   await page.getByRole('button', { name: 'Werteblock einfügen' }).click();
   await page.getByLabel('Kopierter Text').fill('Räuber\nMU 12 KL 10 IN 12 CH 10 FF 12 GE 13 KO 12 KK 13\nLeP 30 AsP – KaP – INI 13+1W6\nVW 6 SK 1 ZK 1 GS 8\nSäbel: AT 13 PA 7 TP 1W6+3 RW mittel\nRS/BE 1/0\nTypus: Kulturschaffender');
   await page.getByRole('button', { name: 'Werte erkennen' }).click();
@@ -92,7 +92,7 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await expect(page.getByText('Keine Hinweise. Das Abenteuer ist vollständig verknüpft.')).toBeVisible();
 
   // Begegnung
-  await nav.getByRole('button', { name: 'Begegnungen' }).click();
+  await bereichOeffnen(page, 'Begegnungen');
   await page.getByRole('button', { name: '+ Begegnung anlegen' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Überfall am Lager');
   await page.getByRole('searchbox', { name: 'Gegner aus der Bibliothek' }).fill('Räub');

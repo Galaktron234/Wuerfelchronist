@@ -42,10 +42,34 @@ async function apply(view: ReturnType<typeof render>, usage: string, id: string,
 const value = (view: ReturnType<typeof render>, label: string) => (view.getByLabelText(label) as HTMLInputElement).value;
 
 describe('Bestätigte Kamerawürfe am Spieltisch', () => {
+  it('behält Lesemodus und die Schnellnotiz per N bei eingeklappten Werkzeugen erreichbar', async () => {
+    const db = await setup();
+    await db.updateDoc('szene:test', (data) => ({ ...data, vorlesetext: 'Die schwere Eichentür steht offen.' }));
+    const view = game();
+    fireEvent.click(await view.findByRole('button', { name: 'Lesemodus' }));
+    const dialog = view.getByRole('dialog', { name: 'Lesemodus' });
+    expect(within(dialog).getByText('Die schwere Eichentür steht offen.')).toBeDefined();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
+    expect(view.queryByRole('dialog', { name: 'Lesemodus' })).toBeNull();
+
+    const summary = view.getByText('Spontane Szene', { selector: 'summary' });
+    expect((summary.parentElement as HTMLDetailsElement).open).toBe(false);
+    fireEvent.keyDown(window, { key: 'n' });
+    const note = view.getByLabelText('Schnellnotiz (N)');
+    expect(document.activeElement).toBe(note);
+    fireEvent.change(note, { target: { value: 'Die Gruppe geht hinein.' } });
+    fireEvent.click(view.getByRole('button', { name: 'Notieren' }));
+    await waitFor(async () => {
+      const session = (await db.docs.get('sitzung:test'))!.data as unknown as Sitzung;
+      expect(session.ereignisse.some((event) => event.art === 'notiz' && event.text === 'Die Gruppe geht hinein.')).toBe(true);
+    });
+  });
+
   it('wendet einen Treffer auf eine unmittelbar zuvor eingegebene TP-Korrektur an', async () => {
     const db = await setup('dnd2024', true);
     const view = game();
     fireEvent.click(await view.findByRole('button', { name: 'Kara' }));
+    fireEvent.click(view.getByText('Werte', { selector: 'summary' }));
     fireEvent.change(view.getByLabelText('Schaden Kara'), { target: { value: '5' } });
     act(() => {
       fireEvent.change(view.getByLabelText('TP aktuell Kara'), { target: { value: '10' } });

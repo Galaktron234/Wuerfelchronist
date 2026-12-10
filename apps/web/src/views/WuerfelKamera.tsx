@@ -25,7 +25,7 @@ const L = {
     datenschutz: 'Bildverarbeitung und Anlernen bleiben auf diesem Gerät. Nur bestätigte Werte gelangen ins Logbuch. Die Kamera läuft beim Seitenwechsel weiter.',
     kameraHinweis: 'Externe USB-Webcam oder Handy als Webcam, möglichst senkrecht über der Schale und bei gleichmäßigem Licht.',
     starten: 'Kamera starten', startet: 'Kamera startet …', stoppen: 'Kamera aus', kamera: 'Kamera', kameraFehler: 'Die Kamera konnte nicht geöffnet oder verarbeitet werden. Prüfe Kamera und Browserberechtigung.',
-    aus: 'Die Kamera ist aus.', schritte: 'Einrichtung', s1: 'Kamera läuft', s2: 'Schalenbereich', s2text: 'Ziehe im Bild einen Rahmen um den Boden der Schale.', ganz: 'Ganzes Bild',
+    aus: 'Die Kamera ist aus.', schritte: 'Einrichtung', s1: 'Kamera', s2: 'Schalenbereich', s2text: 'Ziehe im Bild einen Rahmen um den Boden der Schale.', ganz: 'Ganzes Bild',
     s3: 'Leere Schale aufnehmen', s3text: 'Schale leeren, Hände weg, dann aufnehmen. Bei anderem Licht neu aufnehmen.', aufnehmen: 'Leere Schale aufnehmen', neuAufnehmen: 'Neu aufnehmen', nimmtAuf: 'Nehme auf …',
     s4: 'Würfelgröße einmessen', s4text: 'Lege genau einen Würfel in die Schale. Weitere Größen lernt die App mit den Würfelsätzen.', einmessen: 'Einen Würfel einmessen',
     erledigt: 'erledigt', offen: 'offen', empfindlichkeit: 'Empfindlichkeit', empfHinweis: 'Höher, wenn Würfel übersehen werden; niedriger, wenn Schatten oder Flecken als Würfel gelten.',
@@ -56,7 +56,7 @@ const L = {
     datenschutz: 'Image processing and training stay on this device. Only confirmed values enter the journal. The camera keeps running when you change pages.',
     kameraHinweis: 'Use an external USB webcam or phone as a webcam, preferably straight above the tray in even light.',
     starten: 'Start camera', startet: 'Starting camera …', stoppen: 'Camera off', kamera: 'Camera', kameraFehler: 'The camera could not be opened or processed. Check the camera and browser permission.',
-    aus: 'The camera is off.', schritte: 'Setup', s1: 'Camera running', s2: 'Tray area', s2text: 'Drag a rectangle around the floor of the tray.', ganz: 'Whole picture',
+    aus: 'The camera is off.', schritte: 'Setup', s1: 'Camera', s2: 'Tray area', s2text: 'Drag a rectangle around the floor of the tray.', ganz: 'Whole picture',
     s3: 'Capture the empty tray', s3text: 'Empty the tray, remove your hands, then capture. Capture again when lighting changes.', aufnehmen: 'Capture empty tray', neuAufnehmen: 'Capture again', nimmtAuf: 'Capturing …',
     s4: 'Measure die size', s4text: 'Put exactly one die in the tray. The app learns additional sizes with each dice set.', einmessen: 'Measure one die',
     erledigt: 'done', offen: 'open', empfindlichkeit: 'Sensitivity', empfHinweis: 'Higher if dice are missed; lower if shadows or marks count as dice.',
@@ -165,10 +165,11 @@ export function WuerfelKameraView() {
   };
   const aktiv = !!s.stream;
   return <>
-    <div className="row"><h1 className="grow">{l.titel}</h1>
+    <header className="page-header">
+      <div className="page-heading-copy"><h1>{l.titel}</h1></div>
       {aktiv || s.status === 'startet' ? <button type="button" onClick={stopKamera}>{l.stoppen}</button>
         : <button type="button" className="primary" onClick={() => void starteKamera()}>{l.starten}</button>}
-    </div>
+    </header>
     <p className="muted">{l.einleitung} {l.datenschutz}</p>
     {s.fehler && <p className="warn" role="alert">{l.kameraFehler} <small>{s.fehler}</small></p>}
     <div className="kamera-raster">
@@ -184,15 +185,15 @@ export function WuerfelKameraView() {
       <section className="panel kamera-schritte" aria-label={l.schritte}>
         <h2>{l.schritte}</h2>
         <ol>
-          <li><strong>{aktiv ? '✓ ' : '○ '}{l.s1}</strong>{s.geraete.length > 0 && <label className="field">{l.kamera}<select value={s.e.geraetId ?? ''} onChange={(ev) => void starteKamera(ev.target.value || null)}>
+          <li><strong>1. {l.s1}</strong><span className="muted">{aktiv ? l.erledigt : s.status === 'startet' ? l.startet : l.offen}</span>{s.geraete.length > 0 && <label className="field">{l.kamera}<select value={s.e.geraetId ?? ''} onChange={(ev) => void starteKamera(ev.target.value || null)}>
             {s.geraete.map((g, index) => <option key={g.deviceId || index} value={g.deviceId}>{g.label || `${l.kamera} ${index + 1}`}</option>)}
           </select></label>}</li>
-          <li><strong>{l.s2}</strong><span className="muted">{l.s2text}</span><button type="button" onClick={() => kameraEinstellen({ ...s.e, bereich: { x: 0, y: 0, b: 1, h: 1 } })}>{l.ganz}</button>
+          <li><strong>2. {l.s2}</strong><span className="muted">{l.s2text}</span><button type="button" onClick={() => kameraEinstellen({ ...s.e, bereich: { x: 0, y: 0, b: 1, h: 1 } })}>{l.ganz}</button>
             <details><summary>{l.bereichGenau}</summary><div className="row">{([['x', l.links], ['y', l.oben], ['b', l.breite], ['h', l.hoehe]] as const).map(([key, name]) =>
               <label className="field kamera-kurz" key={key}>{name}<input type="number" min={0} max={100} value={Math.round(s.e.bereich[key] * 100)} onChange={(ev) => feld(key, ev.target.value)} /></label>)}</div></details>
           </li>
-          <li><strong>{s.hintergrund ? '✓ ' : '○ '}{l.s3}</strong><span className="muted">{l.s3text}</span><button type="button" disabled={!aktiv || s.sammelt} onClick={leereSchaleAufnehmen}>{s.sammelt ? l.nimmtAuf : s.hintergrund ? l.neuAufnehmen : l.aufnehmen}</button></li>
-          <li><strong>{s.e.wuerfelFlaeche ? '✓ ' : '○ '}{l.s4}</strong><span className="muted">{l.s4text}</span><button type="button" disabled={!aktiv || !s.hintergrund} onClick={wuerfelEinmessen}>{l.einmessen}</button></li>
+          <li><strong>3. {l.s3}</strong><span className="muted">{s.sammelt ? l.nimmtAuf : s.hintergrund ? l.erledigt : l.offen}</span><span className="muted">{l.s3text}</span><button type="button" disabled={!aktiv || s.sammelt} onClick={leereSchaleAufnehmen}>{s.sammelt ? l.nimmtAuf : s.hintergrund ? l.neuAufnehmen : l.aufnehmen}</button></li>
+          <li><strong>4. {l.s4}</strong><span className="muted">{s.e.wuerfelFlaeche ? l.erledigt : l.offen}</span><span className="muted">{l.s4text}</span><button type="button" disabled={!aktiv || !s.hintergrund} onClick={wuerfelEinmessen}>{l.einmessen}</button></li>
         </ol>
         <label className="field">{l.empfindlichkeit}<input type="range" min={15} max={60} value={75 - s.e.farbSchwelle} onChange={(ev) => kameraEinstellen({ ...s.e, farbSchwelle: 75 - Number(ev.target.value) })} /></label>
         <span className="muted kamera-klein">{l.empfHinweis}</span>

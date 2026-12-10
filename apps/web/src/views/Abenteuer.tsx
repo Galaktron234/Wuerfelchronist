@@ -17,7 +17,7 @@ import {
   type Probe,
   type SystemId,
 } from '@wuerfelchronist/shared';
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApp } from '../lib/app-context';
 import { newId, removeDoc, saveData, updateData, useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
 import { store } from '../lib/store';
@@ -25,12 +25,16 @@ import { THEMES } from '../lib/themes';
 import { AbenteuerDruck } from './Druck';
 import { abenteuerExportieren, abenteuerImportieren, dateiLesen, type ImportErgebnis } from '../lib/austausch';
 import type { Austausch } from '@wuerfelchronist/shared';
-import { ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
+import { CloseIcon, ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
 
 const L = {
   de: {
-    titel: 'Abenteuer', uebersicht: 'Kampagnen und Abenteuer', leer: 'Noch keine Kampagne. Lege die erste an, danach ihr erstes Abenteuer.',
+    titel: 'Abenteuer', uebersicht: 'Kampagnen und Abenteuer', leer: 'Lege eine Kampagne an und sammle ihre Abenteuer an einem Ort.',
+    uebersichtKicker: 'Deine Spielwelten', uebersichtHinweis: 'Wähle ein Abenteuer für die Vorbereitung oder den nächsten Spielabend.',
+    keineKampagne: 'Hier beginnt deine erste Kampagne.', keinAbenteuer: 'Noch kein Abenteuer. Beginne mit „Neues Abenteuer“.',
+    kampagneVerwalten: 'Kampagne verwalten', kampagneLoeschen: 'Kampagne löschen', kampagneLoeschenFrage: 'Kampagne und alle zugehörigen Abenteuer löschen?',
     neueKampagne: 'Neue Kampagne', name: 'Name', system: 'Regelsystem', anlegen: 'Anlegen', neuesAbenteuer: 'Neues Abenteuer',
+    kampagneAnlegen: 'Kampagne anlegen', abenteuerAnlegen: 'Abenteuer anlegen',
     oeffnen: 'Öffnen', geoeffnet: 'Geöffnet', wechseln: 'Abenteuer wechseln', szenen: 'Szenen', nscs: 'NSCs', quests: 'Quests', pruefung: 'Prüfung',
     einstellungen: 'Einstellungen', szeneAnlegen: '+ Szene anlegen', keineSzene: 'Noch keine Szene. Lege die erste an.', neueSzene: 'Neue Szene',
     szeneTitel: 'Titel', ort: 'Ort', vorlesetext: 'Vorlesetext', wasPassiert: 'Was passiert', wennEsHaengt: 'Wenn es hängt', geheim: 'Geheim · nur SL',
@@ -46,7 +50,9 @@ const L = {
     begruendung: 'Begründung', entscheiden: 'Als SL entscheiden', entschieden: 'Per SL-Entscheid erledigt', aufheben: 'Aufheben',
     theme: 'Theme dieses Abenteuers', helden: 'Helden der Gruppe', keineHelden: 'Noch keine Helden importiert (Bereich Helden).', stufen: 'Stufen der Gruppe (z. B. 3, 3, 4, 5); nur nötig ohne zugeordnete D&D-Helden',
     abenteuerLoeschen: 'Abenteuer löschen', drucken: 'Drucken …', exportieren: 'Exportieren',
-    beispiele: 'Oder ein Beispielabenteuer laden:', beispielDsa: 'DSA5: Der Spuk von Wolfsfurt', beispielDnd: 'D&D 2024: Die Mine von Eschental', beispielFehler: 'Das Beispiel ließ sich nicht laden (offline?).',
+    beispiele: 'Beispielabenteuer', beispielDsa: 'DSA5: Der Spuk von Wolfsfurt', beispielDnd: 'D&D 2024: Die Mine von Eschental', beispielFehler: 'Das Beispiel ließ sich nicht laden (offline?).',
+    importKurz: 'Abenteuer importieren', importHinweis: 'Lade eine Würfelchronist-Datei oder beginne mit einem Beispiel.', importVorschau: 'Import vorbereiten',
+    dateiWirdGelesen: 'Datei wird gelesen …', importLaeuft: 'Abenteuer wird importiert …', importUndBeispiele: 'Import und Beispiele',
     importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.wuerfelchronist.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne „{name}“ aus der Datei',
     importieren: 'Importieren', importFertig: '„{name}“ importiert: {n} Einträge angelegt.', importHelden: '{n} Held(en) waren schon vorhanden.',
     importBib: '{n} eigene Werteblöcke übernommen.', importOffline: 'Offline: {n} Werteblöcke erst lokal, beim nächsten Import mit Verbindung auf den Server.',
@@ -54,8 +60,12 @@ const L = {
     importSystem: 'Regelsystem der Datei: {system}', abbrechen: 'Abbrechen', kampagne: 'Kampagne', kapitel: 'Kapitel', keinKapitel: 'ohne Kapitel', ausgangHinzu: 'Ausgang hinzufügen',
   },
   en: {
-    titel: 'Adventure', uebersicht: 'Campaigns and adventures', leer: 'No campaign yet. Create the first one, then its first adventure.',
+    titel: 'Adventure', uebersicht: 'Campaigns and adventures', leer: 'Create a campaign to keep its adventures together.',
+    uebersichtKicker: 'Your worlds', uebersichtHinweis: 'Choose an adventure to prepare or continue your next game session.',
+    keineKampagne: 'Your first campaign begins here.', keinAbenteuer: 'No adventure yet. Start with “New adventure”.',
+    kampagneVerwalten: 'Manage campaign', kampagneLoeschen: 'Delete campaign', kampagneLoeschenFrage: 'Delete this campaign and all its adventures?',
     neueKampagne: 'New campaign', name: 'Name', system: 'Rules system', anlegen: 'Create', neuesAbenteuer: 'New adventure',
+    kampagneAnlegen: 'Create campaign', abenteuerAnlegen: 'Create adventure',
     oeffnen: 'Open', geoeffnet: 'Open now', wechseln: 'Switch adventure', szenen: 'Scenes', nscs: 'NPCs', quests: 'Quests', pruefung: 'Check',
     einstellungen: 'Settings', szeneAnlegen: '+ Add scene', keineSzene: 'No scene yet. Create the first one.', neueSzene: 'New scene',
     szeneTitel: 'Title', ort: 'Location', vorlesetext: 'Read-aloud text', wasPassiert: 'What happens', wennEsHaengt: 'If the players get stuck', geheim: 'Secret · GM only',
@@ -71,7 +81,9 @@ const L = {
     begruendung: 'Reason', entscheiden: 'Decide as GM', entschieden: 'Settled by GM ruling', aufheben: 'Undo',
     theme: 'Theme of this adventure', helden: 'Heroes of the group', keineHelden: 'No heroes imported yet (Heroes area).', stufen: 'Party levels (e.g. 3, 3, 4, 5); only needed without assigned D&D heroes',
     abenteuerLoeschen: 'Delete adventure', drucken: 'Print …', exportieren: 'Export',
-    beispiele: 'Or load a sample adventure:', beispielDsa: 'DSA5: The Haunting of Wolfsfurt (German)', beispielDnd: 'D&D 2024: The Mine of Eschental (German)', beispielFehler: 'The sample could not be loaded (offline?).',
+    beispiele: 'Sample adventures', beispielDsa: 'DSA5: The Haunting of Wolfsfurt (German)', beispielDnd: 'D&D 2024: The Mine of Eschental (German)', beispielFehler: 'The sample could not be loaded (offline?).',
+    importKurz: 'Import an adventure', importHinweis: 'Load a Würfelchronist file or begin with a sample.', importVorschau: 'Prepare import',
+    dateiWirdGelesen: 'Reading file …', importLaeuft: 'Importing adventure …', importUndBeispiele: 'Import and samples',
     importTitel: 'Import adventure from file', importDatei: 'Choose file (.wuerfelchronist.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign “{name}” from the file',
     importieren: 'Import', importFertig: '“{name}” imported: {n} entries created.', importHelden: '{n} hero(es) already existed.',
     importBib: '{n} own stat blocks added.', importOffline: 'Offline: {n} stat blocks only local for now; import again when online to put them on the server.',
@@ -98,33 +110,91 @@ export function Uebersicht() {
   const alleAbenteuer = useDocs<Abenteuer>('abenteuer');
   const [name, setName] = useState('');
   const [system, setSystem] = useState<SystemId>('dsa5');
+  const [formularOffen, setFormularOffen] = useState(false);
+  const [neueKampagneId, setNeueKampagneId] = useState<string | null>(null);
+  const [speichert, setSpeichert] = useState(false);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const schreibt = useRef(false);
+  const anlegenKnopf = useRef<HTMLButtonElement>(null);
+  const nameFeld = useRef<HTMLInputElement>(null);
+  const formularId = useId();
+
+  useEffect(() => { if (formularOffen) nameFeld.current?.focus(); }, [formularOffen]);
+
+  const schliessen = () => {
+    if (schreibt.current) return;
+    setFormularOffen(false);
+    anlegenKnopf.current?.focus();
+  };
 
   const kampagneAnlegen = async () => {
-    if (!name.trim()) return;
-    await saveData('kampagne', newId('kampagne'), null, system, Kampagne.parse({ name: name.trim(), system }));
-    setName('');
+    if (!name.trim() || schreibt.current) return;
+    schreibt.current = true;
+    setSpeichert(true);
+    setFehler(null);
+    try {
+      const id = newId('kampagne');
+      await saveData('kampagne', id, null, system, Kampagne.parse({ name: name.trim(), system }));
+      setName('');
+      setFormularOffen(false);
+      setNeueKampagneId(id);
+    } catch (error) {
+      setFehler(error instanceof Error ? error.message : String(error));
+    } finally {
+      schreibt.current = false;
+      setSpeichert(false);
+    }
   };
 
   return (
-    <>
-      <div className="row"><h1 className="grow">{l.uebersicht}</h1>{abenteuerId && <button type="button" onClick={() => setAbenteuerId(null)}>{t('nav.schliessen')}</button>}</div>
-      <form className="panel row" onSubmit={(e) => { e.preventDefault(); void kampagneAnlegen(); }}>
-        <Field label={l.neueKampagne} value={name} onChange={setName} width={320} />
-        <label className="field">
-          {l.system}
-          <select value={system} onChange={(e) => setSystem(e.target.value as SystemId)}>
-            <option value="dsa5">DSA5</option>
-            <option value="dnd2024">D&amp;D 2024</option>
-          </select>
-        </label>
-        <button type="submit" className="primary" style={{ alignSelf: 'flex-end' }} disabled={!name.trim()}>{l.anlegen}</button>
-      </form>
-      {kampagnen.length === 0 && <p className="panel muted">{l.leer}</p>}
-      {kampagnen.map((k) => (
-        <KampagneKarte key={k.id} kampagne={k} abenteuer={alleAbenteuer.filter((a) => a.doc.parentId === k.id)} offen={abenteuerId} onOpen={setAbenteuerId} l={l} />
-      ))}
-      <AbenteuerImport kampagnen={kampagnen} l={l} onOpen={setAbenteuerId} />
-    </>
+    <div className="overview">
+      <header className="overview-header">
+        <div>
+          <p className="overview-kicker">{l.uebersichtKicker}</p>
+          <h1>{l.uebersicht}</h1>
+          <p className="overview-intro">{l.uebersichtHinweis}</p>
+        </div>
+        <div className="overview-header-actions">
+          <button ref={anlegenKnopf} type="button" className="primary" aria-expanded={formularOffen} aria-controls={formularId} disabled={speichert}
+            onClick={() => { if (formularOffen) schliessen(); else { setFehler(null); setFormularOffen(true); } }}>{l.neueKampagne}</button>
+          {abenteuerId && <button type="button" className="quiet-action" onClick={() => setAbenteuerId(null)}>{t('nav.schliessen')}</button>}
+        </div>
+      </header>
+      <div className="overview-layout">
+        <div className="campaign-register">
+          {formularOffen && <form id={formularId} className="overview-form" aria-label={l.kampagneAnlegen} aria-busy={speichert}
+            onSubmit={(e) => { e.preventDefault(); void kampagneAnlegen(); }}
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); schliessen(); } }}>
+            <label className="field">
+              {l.neueKampagne}
+              <input ref={nameFeld} value={name} disabled={speichert} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label className="field">
+              {l.system}
+              <select value={system} disabled={speichert} onChange={(e) => setSystem(e.target.value as SystemId)}>
+                <option value="dsa5">DSA5</option>
+                <option value="dnd2024">D&amp;D 2024</option>
+              </select>
+            </label>
+            <div className="overview-form-actions">
+              <button type="submit" className="primary" disabled={!name.trim() || speichert}>{l.anlegen}</button>
+              <button type="button" className="quiet-action" disabled={speichert} onClick={schliessen}>{l.abbrechen}</button>
+            </div>
+            {fehler && <p className="overview-feedback error" role="alert">{fehler}</p>}
+          </form>}
+          {kampagnen.length === 0 && !formularOffen && <div className="overview-empty">
+            <h2>{l.keineKampagne}</h2>
+            <p>{l.leer}</p>
+          </div>}
+          {kampagnen.map((k) => (
+            <KampagneKarte key={k.id} kampagne={k} abenteuer={alleAbenteuer.filter((a) => a.doc.parentId === k.id)} offen={abenteuerId} onOpen={setAbenteuerId} fokusAbenteuer={neueKampagneId === k.id} l={l} />
+          ))}
+        </div>
+        <aside className="overview-aside" aria-label={l.importUndBeispiele}>
+          <AbenteuerImport kampagnen={kampagnen} l={l} onOpen={setAbenteuerId} />
+        </aside>
+      </div>
+    </div>
   );
 }
 
@@ -132,38 +202,49 @@ function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[];
   const [datei, setDatei] = useState<Austausch | null>(null);
   const [ziel, setZiel] = useState('');
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
-  const [laeuft, setLaeuft] = useState(false);
+  const [laeuft, setLaeuft] = useState<'lesen' | 'importieren' | null>(null);
+  const beschaeftigt = useRef(false);
+  const dateiFeld = useRef<HTMLInputElement>(null);
+  const zielFeld = useRef<HTMLSelectElement>(null);
   const abenteuer = datei?.docs.find((d) => d.type === 'abenteuer');
   const kampagne = datei?.docs.find((d) => d.type === 'kampagne');
   const system = abenteuer?.system ?? null;
   const passend = kampagnen.filter((k) => k.data.system === system);
 
-  const lesen = async (f: File | undefined) => {
+  useEffect(() => { if (datei) zielFeld.current?.focus(); }, [datei]);
+
+  const vorbereiten = async (laden: () => Promise<File>, ladefehler = l.importFehlerFormat) => {
+    if (beschaeftigt.current) return;
+    beschaeftigt.current = true;
+    setLaeuft('lesen');
     setMeldung(null);
     setDatei(null);
-    if (!f) return;
     try {
-      const a = await dateiLesen(f);
-      if (a.art === 'backup') return setMeldung({ ok: false, text: l.importBackup });
+      let f: File;
+      try { f = await laden(); } catch { throw new Error(ladefehler); }
+      let a: Austausch;
+      try { a = await dateiLesen(f); }
+      catch (error) { throw new Error(error instanceof Error && error.message === 'json' ? l.importFehlerJson : l.importFehlerFormat); }
+      if (a.art === 'backup') throw new Error(l.importBackup);
       setDatei(a);
       setZiel('');
-    } catch (e) {
-      setMeldung({ ok: false, text: (e as Error).message === 'json' ? l.importFehlerJson : l.importFehlerFormat });
+    } catch (error) {
+      setMeldung({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      beschaeftigt.current = false;
+      setLaeuft(null);
     }
   };
-  const beispiel = async (name: string) => {
-    setMeldung(null);
-    try {
-      const res = await fetch(`/beispiele/${name}`);
-      if (!res.ok) throw new Error(String(res.status));
-      await lesen(new File([await res.blob()], name, { type: 'application/json' }));
-    } catch {
-      setMeldung({ ok: false, text: l.beispielFehler });
-    }
-  };
+  const beispiel = (name: string) => vorbereiten(async () => {
+    const res = await fetch(`/beispiele/${name}`);
+    if (!res.ok) throw new Error(String(res.status));
+    return new File([await res.blob()], name, { type: 'application/json' });
+  }, l.beispielFehler);
   const importieren = async () => {
-    if (!datei) return;
-    setLaeuft(true);
+    if (!datei || beschaeftigt.current) return;
+    beschaeftigt.current = true;
+    setLaeuft('importieren');
+    setMeldung(null);
     try {
       const r: ImportErgebnis = await abenteuerImportieren(datei, ziel || null);
       const teile = [fmt(l.importFertig, { name: datei.titel, n: r.angelegt })];
@@ -173,84 +254,144 @@ function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[];
       setMeldung({ ok: true, text: teile.join(' ') });
       setDatei(null);
       if (r.abenteuerId) onOpen(r.abenteuerId);
+    } catch (error) {
+      setMeldung({ ok: false, text: error instanceof Error ? error.message : String(error) });
     } finally {
-      setLaeuft(false);
+      beschaeftigt.current = false;
+      setLaeuft(null);
     }
   };
 
   return (
-    <section className="panel" aria-label={l.importTitel} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h2 style={{ margin: 0 }}>{l.importTitel}</h2>
+    <section className="overview-import" aria-label={l.importTitel} aria-busy={!!laeuft}>
+      <h2>{l.importKurz}</h2>
+      <p className="muted">{l.importHinweis}</p>
       <label className="field">
         {l.importDatei}
-        <input type="file" accept=".json,application/json" onChange={(e) => { void lesen(e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={dateiFeld} type="file" accept=".json,application/json" disabled={!!laeuft}
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void vorbereiten(async () => f); }} />
       </label>
-      <div className="row">
-        <span className="muted">{l.beispiele}</span>
-        <button type="button" onClick={() => void beispiel('dsa5-der-spuk-von-wolfsfurt.wuerfelchronist.json')}>{l.beispielDsa}</button>
-        <button type="button" onClick={() => void beispiel('dnd-die-mine-von-eschental.wuerfelchronist.json')}>{l.beispielDnd}</button>
-      </div>
       {datei && abenteuer && (
-        <div className="row">
-          <strong>{datei.titel}</strong>
-          <span className="muted">{fmt(l.importSystem, { system: system === 'dnd2024' ? 'D&D 2024' : 'DSA5' })}</span>
+        <section className="overview-import-preview" aria-label={l.importVorschau}>
+          <h3>{datei.titel}</h3>
+          <p className="muted">{fmt(l.importSystem, { system: system === 'dnd2024' ? 'D&D 2024' : 'DSA5' })}</p>
           <label className="field">
             {l.importZiel}
-            <select value={ziel} onChange={(e) => setZiel(e.target.value)}>
+            <select ref={zielFeld} value={ziel} disabled={!!laeuft} onChange={(e) => setZiel(e.target.value)}>
               <option value="">{fmt(l.neueAusDatei, { name: String(kampagne?.data.name ?? datei.titel) })}</option>
               {passend.map((k) => <option key={k.id} value={k.id}>{k.data.name}</option>)}
             </select>
           </label>
-          <button type="button" className="primary" style={{ alignSelf: 'flex-end' }} disabled={laeuft} onClick={() => void importieren()}>{l.importieren}</button>
-          <button type="button" style={{ alignSelf: 'flex-end' }} onClick={() => setDatei(null)}>{l.abbrechen}</button>
-        </div>
+          <div className="overview-form-actions">
+            <button type="button" className="primary" disabled={!!laeuft} onClick={() => void importieren()}>{l.importieren}</button>
+            <button type="button" className="quiet-action" disabled={!!laeuft} onClick={() => { setDatei(null); setMeldung(null); dateiFeld.current?.focus(); }}>{l.abbrechen}</button>
+          </div>
+        </section>
       )}
-      {meldung && <p className={meldung.ok ? 'ok' : 'error'} role="status" style={{ margin: 0 }}>{meldung.text}</p>}
+      {laeuft && <p className="overview-feedback muted" role="status">{laeuft === 'lesen' ? l.dateiWirdGelesen : l.importLaeuft}</p>}
+      {meldung && <p className={`overview-feedback ${meldung.ok ? 'ok' : 'error'}`} role={meldung.ok ? 'status' : 'alert'}>{meldung.text}</p>}
+      <div className="overview-samples">
+        <h3>{l.beispiele}</h3>
+        <ul className="overview-sample-list">
+          <li><button type="button" className="quiet-action" disabled={!!laeuft} onClick={() => void beispiel('dsa5-der-spuk-von-wolfsfurt.wuerfelchronist.json')}>{l.beispielDsa}</button></li>
+          <li><button type="button" className="quiet-action" disabled={!!laeuft} onClick={() => void beispiel('dnd-die-mine-von-eschental.wuerfelchronist.json')}>{l.beispielDnd}</button></li>
+        </ul>
+      </div>
     </section>
   );
 }
 
-function KampagneKarte({ kampagne, abenteuer, offen, onOpen, l }: {
+function KampagneKarte({ kampagne, abenteuer, offen, onOpen, fokusAbenteuer, l }: {
   kampagne: Doc<Kampagne>;
   abenteuer: Doc<Abenteuer>[];
   offen: string | null;
   onOpen(id: string): void;
+  fokusAbenteuer: boolean;
   l: Lx;
 }) {
   const { go } = useApp();
   const [name, setName] = useState('');
+  const [formularOffen, setFormularOffen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const beschaeftigt = useRef(false);
+  const anlegenKnopf = useRef<HTMLButtonElement>(null);
+  const nameFeld = useRef<HTMLInputElement>(null);
+  const formularId = useId();
+
+  useEffect(() => { if (fokusAbenteuer) anlegenKnopf.current?.focus(); }, [fokusAbenteuer]);
+  useEffect(() => { if (formularOffen) nameFeld.current?.focus(); }, [formularOffen]);
+
+  const schliessen = () => {
+    if (beschaeftigt.current) return;
+    setFormularOffen(false);
+    anlegenKnopf.current?.focus();
+  };
+  const ausfuehren = async (action: () => Promise<void>) => {
+    if (beschaeftigt.current) return;
+    beschaeftigt.current = true;
+    setBusy(true);
+    setFehler(null);
+    try { await action(); }
+    catch (error) { setFehler(error instanceof Error ? error.message : String(error)); }
+    finally { beschaeftigt.current = false; setBusy(false); }
+  };
   const anlegen = async () => {
     if (!name.trim()) return;
-    const id = newId('abenteuer');
-    const theme = kampagne.data.system === 'dsa5' ? 'aventurien' : 'finsterwald';
-    await saveData('abenteuer', id, kampagne.id, kampagne.data.system, Abenteuer.parse({ name: name.trim(), system: kampagne.data.system, themeId: theme }));
-    setName('');
-    onOpen(id);
+    await ausfuehren(async () => {
+      const id = newId('abenteuer');
+      const theme = kampagne.data.system === 'dsa5' ? 'aventurien' : 'finsterwald';
+      await saveData('abenteuer', id, kampagne.id, kampagne.data.system, Abenteuer.parse({ name: name.trim(), system: kampagne.data.system, themeId: theme }));
+      setName('');
+      setFormularOffen(false);
+      onOpen(id);
+    });
   };
   return (
-    <section className="panel" aria-label={kampagne.data.name}>
-      <div className="row">
-        <h2 className="grow" style={{ margin: 0 }}>{kampagne.data.name}</h2>
-        <span className="chip" aria-hidden="true">{kampagne.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'}</span>
-        <ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(kampagne.id)} />
-      </div>
-      <ul className="abenteuer-liste">
+    <section className="campaign-section" aria-label={kampagne.data.name} aria-busy={busy}>
+      <header className="campaign-header">
+        <div className="campaign-heading">
+          <p className="campaign-system">{kampagne.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'}</p>
+          <h2>{kampagne.data.name}</h2>
+        </div>
+        <div className="campaign-actions">
+          <button ref={anlegenKnopf} type="button" className="quiet-action" aria-expanded={formularOffen} aria-controls={formularId} disabled={busy}
+            onClick={() => { if (formularOffen) schliessen(); else { setFehler(null); setFormularOffen(true); } }}>{l.neuesAbenteuer}</button>
+          <details className="campaign-management">
+            <summary>{l.kampagneVerwalten}</summary>
+            <ConfirmButton label={l.kampagneLoeschen} confirm={l.kampagneLoeschenFrage} onConfirm={() => void ausfuehren(() => removeDoc(kampagne.id))} />
+          </details>
+        </div>
+      </header>
+      <ul className="adventure-index">
         {abenteuer.map((a) => (
-          <li key={a.id} className="row">
-            <strong className="grow">{a.data.name}</strong>
-            <button type="button" onClick={() => void abenteuerExportieren(a.id)}>{l.exportieren}</button>
-            {offen === a.id ? (
-              <button type="button" onClick={() => go('abenteuer')}>{l.geoeffnet}</button>
-            ) : (
-              <button type="button" onClick={() => onOpen(a.id)}>{l.oeffnen}</button>
-            )}
+          <li key={a.id} className="adventure-row" data-active={offen === a.id}>
+            <strong className="adventure-name">{a.data.name}</strong>
+            <div className="adventure-actions">
+              <button type="button" className="quiet-action" disabled={busy} onClick={() => void ausfuehren(() => abenteuerExportieren(a.id))}>{l.exportieren}</button>
+              {offen === a.id ? (
+                <button type="button" disabled={busy} onClick={() => go('abenteuer')}>{l.geoeffnet}</button>
+              ) : (
+                <button type="button" disabled={busy} onClick={() => onOpen(a.id)}>{l.oeffnen}</button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); void anlegen(); }}>
-        <Field label={l.neuesAbenteuer} value={name} onChange={setName} width={320} />
-        <button type="submit" style={{ alignSelf: 'flex-end' }} disabled={!name.trim()}>{l.anlegen}</button>
-      </form>
+      {abenteuer.length === 0 && !formularOffen && <p className="overview-empty">{l.keinAbenteuer}</p>}
+      {formularOffen && <form id={formularId} className="overview-form" aria-label={l.abenteuerAnlegen}
+        onSubmit={(e) => { e.preventDefault(); void anlegen(); }}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); schliessen(); } }}>
+        <label className="field">
+          {l.neuesAbenteuer}
+          <input ref={nameFeld} value={name} disabled={busy} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <div className="overview-form-actions">
+          <button type="submit" className="primary" disabled={!name.trim() || busy}>{l.anlegen}</button>
+          <button type="button" className="quiet-action" disabled={busy} onClick={schliessen}>{l.abbrechen}</button>
+        </div>
+      </form>}
+      {fehler && <p className="overview-feedback error" role="alert">{fehler}</p>}
     </section>
   );
 }
@@ -266,13 +407,13 @@ function AbenteuerArbeit({ abenteuer }: { abenteuer: Doc<Abenteuer> }) {
   const [druck, setDruck] = useState(false);
   return (
     <>
-      <div className="row">
+      <header className="page-header">
         <h1 className="grow" style={{ margin: 0 }}>{abenteuer.data.name}</h1>
         <button type="button" onClick={() => setDruck(true)}>{l.drucken}</button>
         <button type="button" onClick={() => setAbenteuerId(null)}>{l.wechseln}</button>
-      </div>
+      </header>
       {druck && <AbenteuerDruck abenteuer={abenteuer} onClose={() => setDruck(false)} />}
-      <div role="tablist" className="row" style={{ gap: 6 }}>
+      <div role="tablist" className="row section-tabs" aria-label={l.titel}>
         {(['szenen', 'nscs', 'quests', 'pruefung', 'einstellungen'] as Tab[]).map((x) => (
           <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} onClick={() => setTab(x)}>{l[x]}</button>
         ))}
@@ -424,8 +565,8 @@ function SzeneEditor({ szene, abenteuer, szenen, l, onMove }: {
             <ul className="tag-liste">
               {d.beteiligte.map((b) => (
                 <li key={b.ref}>
-                  <span>{b.name}{b.art === 'bibliothek' ? ' ⚔' : ''}</span>
-                  <button type="button" aria-label={`${b.name} ${l.entfernen}`} onClick={() => set('beteiligte', d.beteiligte.filter((x) => x.ref !== b.ref))}>✕</button>
+                  <span>{b.name}</span>
+                  <button type="button" aria-label={`${b.name} ${l.entfernen}`} onClick={() => set('beteiligte', d.beteiligte.filter((x) => x.ref !== b.ref))}><CloseIcon /></button>
                 </li>
               ))}
             </ul>
@@ -453,7 +594,7 @@ function SzeneEditor({ szene, abenteuer, szenen, l, onMove }: {
                 return (
                   <li key={a}>
                     <span>{z ? `${szenen.indexOf(z) + 1} · ${z.data.titel}` : '?'}</span>
-                    <button type="button" aria-label={l.entfernen} onClick={() => set('ausgaenge', d.ausgaenge.filter((x) => x !== a))}>✕</button>
+                    <button type="button" aria-label={l.entfernen} onClick={() => set('ausgaenge', d.ausgaenge.filter((x) => x !== a))}><CloseIcon /></button>
                   </li>
                 );
               })}
@@ -542,7 +683,7 @@ function ProbenEditor({ system, proben, onChange, l }: { system: SystemId; probe
                 <input type="number" value={p.sg ?? ''} placeholder="?" onChange={(e) => update(p.id, { sg: zahl(e.target.value) })} aria-label={`${p.name} ${l.sg}`} />
               </label>
             )}
-            <button type="button" aria-label={`${p.name} ${l.entfernen}`} onClick={() => onChange(proben.filter((x) => x.id !== p.id))}>✕</button>
+            <button type="button" aria-label={`${p.name} ${l.entfernen}`} onClick={() => onChange(proben.filter((x) => x.id !== p.id))}><CloseIcon /></button>
           </li>
         ))}
       </ul>
@@ -567,7 +708,7 @@ function ProbenEditor({ system, proben, onChange, l }: { system: SystemId; probe
             )}
             {kandidat && <Field label={l.mod} type="number" value={mod} onChange={setMod} width={90} />}
             {kandidat && <button type="button" className="primary" style={{ alignSelf: 'flex-end' }} onClick={hinzu}>{l.probeHinzu}</button>}
-            {kandidat && <button type="button" style={{ alignSelf: 'flex-end' }} onClick={() => setKandidat(null)}>✕</button>}
+            {kandidat && <button type="button" aria-label={l.abbrechen} style={{ alignSelf: 'flex-end' }} onClick={() => setKandidat(null)}><CloseIcon /></button>}
           </>
         ) : (
           <>
@@ -691,7 +832,7 @@ function QuestEditor({ quest, l }: { quest: Doc<Quest>; l: Lx }) {
             <li key={z.id}>
               <input type="checkbox" checked={z.erledigt} aria-label={`${l.erledigt}: ${z.text}`} onChange={(e) => set('ziele', d.ziele.map((x) => (x.id === z.id ? { ...x, erledigt: e.target.checked } : x)))} />
               <input className="grow" value={z.text} aria-label={`${l.ziele} ${i + 1}`} onChange={(e) => set('ziele', d.ziele.map((x) => (x.id === z.id ? { ...x, text: e.target.value } : x)))} />
-              <button type="button" aria-label={l.entfernen} onClick={() => set('ziele', d.ziele.filter((x) => x.id !== z.id))}>✕</button>
+              <button type="button" aria-label={l.entfernen} onClick={() => set('ziele', d.ziele.filter((x) => x.id !== z.id))}><CloseIcon /></button>
             </li>
           ))}
         </ul>
@@ -705,7 +846,7 @@ function QuestEditor({ quest, l }: { quest: Doc<Quest>; l: Lx }) {
                 <input type="checkbox" checked={h.bekannt} onChange={(e) => set('hinweise', d.hinweise.map((x) => (x.id === h.id ? { ...x, bekannt: e.target.checked } : x)))} />
                 {l.heldenWissen}
               </label>
-              <button type="button" aria-label={l.entfernen} onClick={() => set('hinweise', d.hinweise.filter((x) => x.id !== h.id))}>✕</button>
+              <button type="button" aria-label={l.entfernen} onClick={() => set('hinweise', d.hinweise.filter((x) => x.id !== h.id))}><CloseIcon /></button>
             </li>
           ))}
         </ul>
@@ -819,7 +960,7 @@ function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }
           {d.kapitel.map((k) => (
             <li key={k.id}>
               <span>{k.name}</span>
-              <button type="button" aria-label={l.entfernen} onClick={() => set('kapitel', d.kapitel.filter((x) => x.id !== k.id))}>✕</button>
+              <button type="button" aria-label={l.entfernen} onClick={() => set('kapitel', d.kapitel.filter((x) => x.id !== k.id))}><CloseIcon /></button>
             </li>
           ))}
         </ul>

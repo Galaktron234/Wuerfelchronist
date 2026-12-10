@@ -1,7 +1,7 @@
 import { dnd2024, DND_ABILITY_NAMES, DND_SKILLS } from '@wuerfelchronist/shared';
 import { useApp } from '../lib/app-context';
 import { useAutosave, useDoc } from '../lib/docs';
-import { ConfirmButton, LiveInput, Section, TextBlock, useT } from './ui';
+import { CloseIcon, ConfirmButton, LiveInput, Section, TextBlock, useT } from './ui';
 
 type H = dnd2024.DndHeld;
 export interface DndHeldDoc {
@@ -93,7 +93,7 @@ export function DndHeldEditor({ id, onRemove }: { id: string; onRemove(): void }
             <Text label={`${l.klasse} ${i + 1}`} value={k.name} onChange={(v) => set((x) => ({ ...x, klassen: x.klassen.map((y, j) => (j === i ? { ...y, name: v } : y)) }))} />
             <Text label={l.unterklasse} value={k.unterklasse} onChange={(v) => set((x) => ({ ...x, klassen: x.klassen.map((y, j) => (j === i ? { ...y, unterklasse: v } : y)) }))} />
             <Zahl label={`${l.stufe} ${i + 1}`} value={k.stufe} min={1} max={20} onChange={(v) => v !== null && set((x) => ({ ...x, klassen: x.klassen.map((y, j) => (j === i ? { ...y, stufe: v } : y)) }))} />
-            {h.klassen.length > 1 && <button type="button" className="mini" aria-label={`${l.klasse} ${i + 1} ${l.entfernen}`} onClick={() => set((x) => ({ ...x, klassen: x.klassen.filter((_, j) => j !== i) }))}>✕</button>}
+            {h.klassen.length > 1 && <button type="button" className="mini" aria-label={`${l.klasse} ${i + 1} ${l.entfernen}`} onClick={() => set((x) => ({ ...x, klassen: x.klassen.filter((_, j) => j !== i) }))}><CloseIcon /></button>}
           </div>
         ))}
         <button type="button" onClick={() => set((x) => ({ ...x, klassen: [...x.klassen, { name: '', stufe: 1, unterklasse: '' }] }))}>{l.klasseHinzu}</button>

@@ -54,12 +54,13 @@ const L = {
     lp: 'LeP', ap: 'AsP/KaP', rs: 'RS', schaden: 'TP', lpDnd: 'TP', rsDnd: 'RK', schadenDnd: 'Schaden', lpMaxDnd: 'TP max', treffer: 'Treffer', heilung: 'Heilen', rsIgnorieren: 'RS ignorieren', schmerz: 'Schmerz {n}', besiegt: 'kampfunfähig',
     zustand: 'Zustand', runden: 'KR', hinzu: 'Hinzufügen', kaempferHinzu: 'Gegner hinzufügen', entfernen: 'Entfernen', sp: '{sp} SP',
     'kampf-start': 'Kampf', geheimZeigen: 'Geheimes zeigen', geheimVerbergen: 'Geheimes verbergen',
-    bearbeiten: '✎ Szene bearbeiten', fertig: '✓ Fertig bearbeitet', spontaneSzene: 'Spontane Szene', spontanTitel: 'Titel der neuen Szene', anlegen: 'Anlegen',
+    bearbeiten: 'Szene bearbeiten', fertig: 'Fertig bearbeitet', spontaneSzene: 'Spontane Szene', spontanTitel: 'Titel der neuen Szene', anlegen: 'Anlegen',
     spontan: 'spontan', vorschlag: 'Vorschläge, wie es weitergehen kann', jederzeit: 'Die Spieler entscheiden: Jede Szene ist jederzeit über „Szene wechseln“ erreichbar.',
-    freieProbe: '+ Freie Probe', freieProbeTitel: 'Freie Probe (nicht geplant)', inSzene: 'In diese Szene übernehmen', uebernommen: 'In die Szene übernommen.',
+    freieProbe: 'Freie Probe', freieProbeTitel: 'Freie Probe (nicht geplant)', inSzene: 'In diese Szene übernehmen', uebernommen: 'In die Szene übernommen.',
     nscSpontan: 'Spontaner NSC', nscName: 'Name', nscRolle: 'Rolle', nscNeu: 'Neuer NSC', freierGegner: 'Freier Kämpfer', gegnerName: 'Name',
     seite: 'Seite', gegner: 'Gegner', neutral: 'neutral', heldSeite: 'Held', kopie: 'Kopie', werte: 'Werte', lpMax: 'LeP max', aktuell: 'aktuell',
-    quests: 'Quests', keineQuest: 'Noch keine Quest.', questNeu: 'Neue Quest', ziel: 'Neues Ziel', offen: 'offen', aktiv: 'aktiv', erledigt: 'erledigt', gescheitert: 'gescheitert',
+    quests: 'Quests', keineQuest: 'Noch keine Quest.', questNeu: 'Neue Quest', ziel: 'Neues Ziel', zielHinzu: 'Ziel hinzufügen', offen: 'offen', aktiv: 'aktiv', erledigt: 'erledigt', gescheitert: 'gescheitert',
+    kaempferVerwalten: 'Kämpfer hinzufügen', spielabend: 'Spielabend',
   },
   en: {
     titel: 'Game table', keinAbenteuer: 'Choose an adventure first (Adventure area).', starten: 'Start game session',
@@ -77,12 +78,13 @@ const L = {
     lp: 'LP', ap: 'AE/KP', rs: 'PRO', schaden: 'DP', lpDnd: 'HP', rsDnd: 'AC', schadenDnd: 'DMG', lpMaxDnd: 'max HP', treffer: 'Hit', heilung: 'Heal', rsIgnorieren: 'ignore PRO', schmerz: 'Pain {n}', besiegt: 'down',
     zustand: 'Condition', runden: 'rds', hinzu: 'Add', kaempferHinzu: 'Add enemy', entfernen: 'Remove', sp: '{sp} DP',
     'kampf-start': 'Combat', geheimZeigen: 'Show secrets', geheimVerbergen: 'Hide secrets',
-    bearbeiten: '✎ Edit scene', fertig: '✓ Done editing', spontaneSzene: 'Improvised scene', spontanTitel: 'Title of the new scene', anlegen: 'Create',
+    bearbeiten: 'Edit scene', fertig: 'Done editing', spontaneSzene: 'Improvised scene', spontanTitel: 'Title of the new scene', anlegen: 'Create',
     spontan: 'improvised', vorschlag: 'Suggestions for what could come next', jederzeit: 'The players decide: every scene can be reached at any time via “Change scene”.',
-    freieProbe: '+ Free check', freieProbeTitel: 'Free check (not planned)', inSzene: 'Add to this scene', uebernommen: 'Added to the scene.',
+    freieProbe: 'Free check', freieProbeTitel: 'Free check (not planned)', inSzene: 'Add to this scene', uebernommen: 'Added to the scene.',
     nscSpontan: 'Improvised NPC', nscName: 'Name', nscRolle: 'Role', nscNeu: 'New NPC', freierGegner: 'Free combatant', gegnerName: 'Name',
     seite: 'Side', gegner: 'enemy', neutral: 'neutral', heldSeite: 'hero', kopie: 'Copy', werte: 'Stats', lpMax: 'max LP', aktuell: 'current',
-    quests: 'Quests', keineQuest: 'No quest yet.', questNeu: 'New quest', ziel: 'New objective', offen: 'open', aktiv: 'active', erledigt: 'done', gescheitert: 'failed',
+    quests: 'Quests', keineQuest: 'No quest yet.', questNeu: 'New quest', ziel: 'New objective', zielHinzu: 'Add objective', offen: 'open', aktiv: 'active', erledigt: 'done', gescheitert: 'failed',
+    kaempferVerwalten: 'Add combatants', spielabend: 'Game session',
   },
 };
 type Lx = (typeof L)['de'];
@@ -93,15 +95,20 @@ export function SpieltischView() {
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const sitzung = useAktiveSitzung(abenteuerId);
   const szenen = useSzenen(abenteuerId);
-  if (!abenteuer) return <><h1>{l.titel}</h1><p className="panel muted">{l.keinAbenteuer}</p></>;
+  if (!abenteuer) return <><header className="page-header"><h1>{l.titel}</h1></header><p className="panel muted">{l.keinAbenteuer}</p></>;
   if (!sitzung) {
     return (
       <>
-        <h1>{l.titel}</h1>
-        <section className="panel row">
-          <p className="grow" style={{ margin: 0 }}>{l.bereit}</p>
-          <button type="button" className="primary" onClick={() => void sitzungStarten(abenteuer, szenen[0]?.id ?? null)}>{l.starten}</button>
-        </section>
+        <header className="page-header">
+          <div className="page-heading-copy">
+            <p className="eyebrow">{abenteuer.data.name}</p>
+            <h1>{l.titel}</h1>
+            <p className="muted">{l.bereit}</p>
+          </div>
+          <div className="page-actions">
+            <button type="button" className="primary" onClick={() => void sitzungStarten(abenteuer, szenen[0]?.id ?? null)}>{l.starten}</button>
+          </div>
+        </header>
       </>
     );
   }
@@ -120,6 +127,7 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
   const [notiz, setNotiz] = useState('');
   const notizRef = useRef<HTMLInputElement>(null);
   const [bearbeiten, setBearbeiten] = useState(false);
+  const [lesen, setLesen] = useState(false);
   const [spontanTitel, setSpontanTitel] = useState('');
   // Gerade angelegte Szene: bis sie in der Liste auftaucht, keine andere Szene ersatzweise zeigen.
   const [erwartet, setErwartet] = useState<string | null>(null);
@@ -156,6 +164,7 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
     const z = szenen.find((x) => x.id === id);
     if (!z) return;
     setBearbeiten(false);
+    setLesen(false);
     void updateData<Sitzung>(sitzung.id, (x) => ({
       ...x,
       aktuelleSzeneId: id,
@@ -190,31 +199,37 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
 
   return (
     <>
-      <div className="row cockpit-leiste">
-        <strong>{fmt(l.laeuft, { dauer: dauer(s.start, jetzt) })}</strong>
-        <AufnahmeKnopf sitzung={sitzung} />
-        <span className="grow" />
-        <form className="row" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); notieren(); }}>
-          <input ref={notizRef} aria-label={l.notiz} placeholder={l.notiz} value={notiz} onChange={(e) => setNotiz(e.target.value)} style={{ width: 320 }} />
+      <header className="page-header">
+        <div className="page-heading-copy">
+          <p className="eyebrow">{abenteuer.data.name} · {l.spielabend}</p>
+          <h1>{l.titel}</h1>
+          <p className="muted">{fmt(l.laeuft, { dauer: dauer(s.start, jetzt) })}</p>
+        </div>
+        <div className="page-actions">
+          {aktuell && (
+            <button type="button" aria-pressed={bearbeiten} className={bearbeiten ? 'primary' : 'quiet-action'} onClick={() => { setBearbeiten(!bearbeiten); setLesen(false); }}>
+              {bearbeiten ? l.fertig : l.bearbeiten}
+            </button>
+          )}
+          {aktuell?.data.vorlesetext && !bearbeiten && <button type="button" className="primary" onClick={() => setLesen(true)}>{l.lesemodus}</button>}
+        </div>
+      </header>
+      <div className="row cockpit-leiste session-toolbar">
+        <form className="row session-note" onSubmit={(e) => { e.preventDefault(); notieren(); }}>
+          <input ref={notizRef} aria-label={l.notiz} placeholder={l.notiz} value={notiz} onChange={(e) => setNotiz(e.target.value)} />
           <button type="submit" disabled={!notiz.trim()}>{l.notieren}</button>
         </form>
+        <AufnahmeKnopf sitzung={sitzung} />
         <ConfirmButton label={l.beenden} confirm={l.wirklich} onConfirm={beenden} />
       </div>
-      <KameraAmTisch sitzungId={sitzung.id} />
+      {lesen && aktuell?.data.vorlesetext && (
+        <div className="lesemodus" role="dialog" aria-modal="true" aria-label={l.lesemodus}>
+          <p className="prose">{aktuell.data.vorlesetext}</p>
+          <button type="button" className="primary" autoFocus onClick={() => setLesen(false)}>{l.schliessen}</button>
+        </div>
+      )}
       <div className="cockpit">
         <div className="cockpit-main">
-          <div className="row szene-werkzeug">
-            {aktuell && (
-              <button type="button" aria-pressed={bearbeiten} className={bearbeiten ? 'primary' : undefined} onClick={() => setBearbeiten(!bearbeiten)}>
-                {bearbeiten ? l.fertig : l.bearbeiten}
-              </button>
-            )}
-            <span className="grow" />
-            <form className="row" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); void spontaneSzene(); }}>
-              <input aria-label={l.spontanTitel} placeholder={l.spontanTitel} value={spontanTitel} onChange={(e) => setSpontanTitel(e.target.value)} style={{ width: 240 }} />
-              <button type="submit" disabled={!spontanTitel.trim()}>+ {l.spontaneSzene}</button>
-            </form>
-          </div>
           {wartet ? (
             <p className="panel muted">…</p>
           ) : aktuell && bearbeiten ? (
@@ -224,10 +239,18 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
           ) : (
             <p className="panel muted">{l.keineSzene}</p>
           )}
+          <details className="table-disclosure szene-werkzeug">
+            <summary>{l.spontaneSzene}</summary>
+            <form className="row" onSubmit={(e) => { e.preventDefault(); void spontaneSzene(); }}>
+              <input className="grow" aria-label={l.spontanTitel} placeholder={l.spontanTitel} value={spontanTitel} onChange={(e) => setSpontanTitel(e.target.value)} />
+              <button type="submit" disabled={!spontanTitel.trim()}>{l.anlegen}</button>
+            </form>
+          </details>
         </div>
         <div className="cockpit-seite">
           <KampfTracker abenteuer={abenteuer} sitzung={sitzung} szeneId={aktuell?.id ?? null} l={l} />
           <QuestsAmTisch abenteuer={abenteuer} sitzung={sitzung} l={l} />
+          <KameraAmTisch sitzungId={sitzung.id} />
         </div>
       </div>
     </>
@@ -242,7 +265,7 @@ function KameraAmTisch({ sitzungId }: { sitzungId: string }) {
   const anzahl = kamera.konto === db.name ? kamera.wuerfe.filter((w) => !w.sitzungId || w.sitzungId === sitzungId).length : 0;
   if (!anzahl) return null;
   return (
-    <details className="panel no-print" style={{ marginBottom: 12 }}>
+    <details className="panel table-disclosure no-print">
       <summary>{locale === 'de' ? 'Kamerawürfe prüfen' : 'Review camera rolls'} ({anzahl})</summary>
       <KameraWurfProtokoll sitzungId={sitzungId} />
     </details>
@@ -275,7 +298,6 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
   const nscs = useDocs<Nsc>('nsc', abenteuer.id);
   const [probe, setProbe] = useState<Probe | null>(null);
   const [frei, setFrei] = useState<'waehlen' | Probe | null>(null);
-  const [lesen, setLesen] = useState(false);
   const [geheim, setGeheim] = useState(true);
   const [nscName, setNscName] = useState('');
   const [nscRolle, setNscRolle] = useState('');
@@ -293,9 +315,9 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
 
   return (
     <article className="panel szene-tisch">
-      <div className="row">
-        <span className="label grow">{fmt(l.szene, { nr, n: szenen.length })}{d.ort ? ` · ${d.ort}` : ''}</span>
-        <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <div className="row scene-heading">
+        <span className="eyebrow grow">{fmt(l.szene, { nr, n: szenen.length })}{d.ort ? ` · ${d.ort}` : ''}</span>
+        <label className="field">
           {l.szeneWaehlen}
           <select value={szene.id} onChange={(e) => onWechsel(e.target.value)}>
             {szenen.map((s, i) => <option key={s.id} value={s.id}>{i + 1} · {s.data.titel}</option>)}
@@ -305,19 +327,13 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
       <h2 className="szene-titel">{d.titel}</h2>
       {d.vorlesetext && (
         <section className="vorlesen">
-          <div className="row"><span className="label grow">{l.vorlesetext}</span><button type="button" onClick={() => setLesen(true)}>{l.lesemodus}</button></div>
+          <span className="label">{l.vorlesetext}</span>
           <p className="prose">{d.vorlesetext}</p>
         </section>
       )}
-      {lesen && (
-        <div className="lesemodus" role="dialog" aria-modal="true" aria-label={l.lesemodus}>
-          <p className="prose">{d.vorlesetext}</p>
-          <button type="button" className="primary" autoFocus onClick={() => setLesen(false)}>{l.schliessen}</button>
-        </div>
-      )}
-      {d.wasPassiert && <p style={{ margin: 0 }}>{mitVerweisen(d.wasPassiert, nscs)}</p>}
+      {d.wasPassiert && <p className="prose">{mitVerweisen(d.wasPassiert, nscs)}</p>}
 
-      <section>
+      <section className="scene-section">
         <span className="label">{l.proben}</span>
         <div className="row" style={{ gap: 8, marginTop: 6 }}>
           {d.proben.map((p) => {
@@ -354,7 +370,7 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
           {geheim && <p style={{ margin: '4px 0 0' }}>{d.geheim}</p>}
         </section>
       )}
-      <section>
+      <section className="scene-section">
         <span className="label">{l.beteiligte}</span>
         {d.beteiligte.length > 0 && (
           <p style={{ margin: '4px 0 0' }}>
@@ -364,17 +380,20 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
             }).join(' · ')}
           </p>
         )}
-        <form className="row" style={{ gap: 6, marginTop: 6 }} onSubmit={(e) => { e.preventDefault(); void nscSpontan(); }}>
-          <input aria-label={`${l.nscSpontan}: ${l.nscName}`} placeholder={`${l.nscSpontan}: ${l.nscName}`} value={nscName} onChange={(e) => setNscName(e.target.value)} style={{ width: 220 }} />
-          <input aria-label={`${l.nscSpontan}: ${l.nscRolle}`} placeholder={l.nscRolle} value={nscRolle} onChange={(e) => setNscRolle(e.target.value)} style={{ width: 180 }} />
-          <button type="submit" disabled={!nscName.trim()}>+ {l.nscNeu}</button>
-        </form>
+        <details className="table-disclosure">
+          <summary>{l.nscSpontan}</summary>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); void nscSpontan(); }}>
+            <input aria-label={`${l.nscSpontan}: ${l.nscName}`} placeholder={l.nscName} value={nscName} onChange={(e) => setNscName(e.target.value)} />
+            <input aria-label={`${l.nscSpontan}: ${l.nscRolle}`} placeholder={l.nscRolle} value={nscRolle} onChange={(e) => setNscRolle(e.target.value)} />
+            <button type="submit" disabled={!nscName.trim()}>{l.nscNeu}</button>
+          </form>
+        </details>
       </section>
-      <section>
+      <section className="scene-section scene-exits">
         <span className="label">{l.vorschlag}</span>
         {ausgaenge.length > 0 && (
           <div className="row" style={{ marginTop: 6 }}>
-            {ausgaenge.map((a) => <button key={a.id} type="button" className="primary" onClick={() => onWechsel(a.id)}>{szenen.indexOf(a) + 1} · {a.data.titel}</button>)}
+            {ausgaenge.map((a) => <button key={a.id} type="button" className="quiet-action" onClick={() => onWechsel(a.id)}>{szenen.indexOf(a) + 1} · {a.data.titel}</button>)}
           </div>
         )}
         <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>{l.jederzeit}</p>
@@ -628,7 +647,10 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
     };
     return (
       <aside className="panel kampf">
-        <h3 style={{ margin: 0 }}>{l.keinKampf}</h3>
+        <div className="combat-heading">
+          <h2>{l['kampf-start']}</h2>
+          <p className="muted">{l.keinKampf}</p>
+        </div>
         <label className="field">
           {l.begegnung}
           <select value={wahl} onChange={(e) => setWahl(e.target.value)}>
@@ -650,8 +672,8 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
 
   return (
     <aside className="panel kampf" aria-label={fmt(l.kampf, { runde: kampf.runde })}>
-      <div className="row">
-        <h3 className="grow" style={{ margin: 0 }}>{fmt(l.kampf, { runde: kampf.runde })}</h3>
+      <div className="combat-heading">
+        <h2>{fmt(l.kampf, { runde: kampf.runde })}</h2>
         <button type="button" className="primary" disabled={!kampf.kaempfer.some((k) => !k.besiegt)} onClick={() => setKampf((k) => naechsterZug(k))}>{kampf.phase === 'initiative' ? l.ersteRunde : l.naechster}</button>
       </div>
       {kampf.phase === 'initiative' && <p className="muted">{l.initiativeVorbereiten}</p>}
@@ -672,21 +694,24 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
             onRemove={() => setKampf((x) => kaempferEntfernen(x, k.id))} />
         ))}
       </ol>
-      <LibraryPicker system={system} kinds={['kreatur', 'nsc']} label={l.kaempferHinzu} onPick={(e) => setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, kaempferAusEintrag(e, e.name)] }))} />
-      <form className="row" style={{ gap: 6 }} aria-label={l.freierGegner} onSubmit={(e) => {
-        e.preventDefault();
-        const name = frei.name.trim();
-        const lp = zahl(frei.lp);
-        if (!name || lp === null || lp < 1) return;
-        const neu: Kaempfer = { id: crypto.randomUUID(), name, seite: 'gegner', ref: null, ini: null, iniBasis: 0, lp, lpMax: lp, ap: null, apMax: null, rs: zahl(frei.rs) ?? 0, zustaende: [], besiegt: false };
-        setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, neu] }));
-        setFrei({ name: '', lp: '', rs: '' });
-      }}>
-        <input aria-label={`${l.freierGegner}: ${l.gegnerName}`} placeholder={`${l.freierGegner}: ${l.gegnerName}`} value={frei.name} onChange={(e) => setFrei({ ...frei, name: e.target.value })} style={{ flex: '1 1 140px' }} />
-        <input aria-label={`${l.freierGegner}: ${l.lp}`} type="number" placeholder={l.lp} value={frei.lp} onChange={(e) => setFrei({ ...frei, lp: e.target.value })} style={{ width: 70 }} />
-        <input aria-label={`${l.freierGegner}: ${l.rs}`} type="number" placeholder={l.rs} value={frei.rs} onChange={(e) => setFrei({ ...frei, rs: e.target.value })} style={{ width: 60 }} />
-        <button type="submit" disabled={!frei.name.trim() || !(zahl(frei.lp) ?? 0)}>{l.hinzu}</button>
-      </form>
+      <details className="table-disclosure combat-tools">
+        <summary>{l.kaempferVerwalten}</summary>
+        <LibraryPicker system={system} kinds={['kreatur', 'nsc']} label={l.kaempferHinzu} onPick={(e) => setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, kaempferAusEintrag(e, e.name)] }))} />
+        <form className="row" style={{ gap: 6 }} aria-label={l.freierGegner} onSubmit={(e) => {
+          e.preventDefault();
+          const name = frei.name.trim();
+          const lp = zahl(frei.lp);
+          if (!name || lp === null || lp < 1) return;
+          const neu: Kaempfer = { id: crypto.randomUUID(), name, seite: 'gegner', ref: null, ini: null, iniBasis: 0, lp, lpMax: lp, ap: null, apMax: null, rs: zahl(frei.rs) ?? 0, zustaende: [], besiegt: false };
+          setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, neu] }));
+          setFrei({ name: '', lp: '', rs: '' });
+        }}>
+          <input aria-label={`${l.freierGegner}: ${l.gegnerName}`} placeholder={`${l.freierGegner}: ${l.gegnerName}`} value={frei.name} onChange={(e) => setFrei({ ...frei, name: e.target.value })} style={{ flex: '1 1 140px' }} />
+          <input aria-label={`${l.freierGegner}: ${l.lp}`} type="number" placeholder={l.lp} value={frei.lp} onChange={(e) => setFrei({ ...frei, lp: e.target.value })} style={{ width: 70 }} />
+          <input aria-label={`${l.freierGegner}: ${l.rs}`} type="number" placeholder={l.rs} value={frei.rs} onChange={(e) => setFrei({ ...frei, rs: e.target.value })} style={{ width: 60 }} />
+          <button type="submit" disabled={!frei.name.trim() || !(zahl(frei.lp) ?? 0)}>{l.hinzu}</button>
+        </form>
+      </details>
       <ConfirmButton label={l.kampfEnde} confirm={l.wirklich} onConfirm={() => void updateData<Sitzung>(sitzung.id, (x) => ({
         ...kampfAbschliessen(x, new Date().toISOString()),
         ereignisse: [...x.ereignisse, ereignis('kampf-ende', `${l['kampf-start']}: ${x.kampf?.runde ?? 0} KR; ${(x.kampf?.kaempfer ?? []).filter((y) => y.besiegt).map((y) => y.name).join(', ')}`)],
@@ -773,14 +798,13 @@ function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onTreff
             {k.ini === null && <span className="warn-text"> · {l.iniFehlt}</span>}
           </div>
         </div>
-        <button type="button" className="mini" aria-label={`${k.name} ${l.entfernen}`} onClick={onRemove}>✕</button>
       </div>
       {k.zustaende.length > 0 && (
         <ul className="tag-liste">
           {k.zustaende.map((z, i) => (
             <li key={i}>
               <span>{z.name}{z.runden !== undefined ? ` · ${z.runden} ${l.runden}` : ''}</span>
-              <button type="button" aria-label={`${z.name} ${l.entfernen}`} onClick={() => onChange((x) => ({ ...x, zustaende: x.zustaende.filter((_, j) => j !== i) }))}>✕</button>
+              <button type="button" className="quiet-action" aria-label={`${z.name} ${l.entfernen}`} onClick={() => onChange((x) => ({ ...x, zustaende: x.zustaende.filter((_, j) => j !== i) }))}>{l.entfernen}</button>
             </li>
           ))}
         </ul>
@@ -825,43 +849,50 @@ function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onTreff
             ersetztVorhandene={!!wert.trim()}
             pruefen={(wurf) => wurf.wuerfel.length && wurf.wuerfel.every((w) => w.art !== 'w10z' && gueltigerWert(w.art, w.wert)) && ganzeZahl(schadensMod) !== null ? null : locale === 'de' ? 'Gültige Schadenswürfel und einen ganzzahligen Modifikator eintragen.' : 'Use valid damage dice and an integer modifier.'}
             onUse={(wurf) => { setSchadensWuerfel(wurf.wuerfel); setWert(String(Math.max(0, wurf.wuerfel.reduce((sum, w) => sum + w.wert, 0) + (ganzeZahl(schadensMod) ?? 0)))); }} />
-          <form className="row" style={{ gap: 6 }} onSubmit={(e) => {
-            e.preventDefault();
-            if (!zustand.trim()) return;
-            const r = zahl(runden);
-            onChange((x) => ({ ...x, zustaende: [...x.zustaende, r === null ? { name: zustand.trim() } : { name: zustand.trim(), runden: r }] }));
-            setZustand('');
-            setRunden('');
-          }}>
-            <input value={zustand} onChange={(e) => setZustand(e.target.value)} placeholder={l.zustand} aria-label={`${l.zustand} ${k.name}`} style={{ width: 160 }} />
-            <input type="number" value={runden} onChange={(e) => setRunden(e.target.value)} placeholder={l.runden} aria-label={l.runden} style={{ width: 70 }} />
-            <button type="submit" disabled={!zustand.trim()}>{l.hinzu}</button>
-          </form>
-          <fieldset className="row kaempfer-werte" style={{ gap: 6 }}>
-            <legend className="sr-only">{l.werte} {k.name}</legend>
-            <LiveInput aria-label={`${l.gegnerName} ${k.name}`} value={k.name} onCommit={(v) => v.trim() && onChange((x) => ({ ...x, name: v }))} style={{ flex: '1 1 120px' }} />
-            <label className="inline-field">{l.lp} {l.aktuell}
-              <LiveInput type="number" value={k.lp} onCommit={(t) => {
-                const v = zahl(t);
-                if (v !== null) onChange((x) => { const lp = Math.max(system === 'dnd2024' ? 0 : -x.lpMax, Math.min(x.lpMax, v)); return { ...x, lp, besiegt: lp <= 0 }; });
-              }} aria-label={`${l.lp} ${l.aktuell} ${k.name}`} />
-            </label>
-            {k.ap !== null && <label className="inline-field">{l.ap} {l.aktuell}
-              <LiveInput type="number" value={k.ap} onCommit={(t) => { const v = zahl(t); if (v !== null) onChange((x) => ({ ...x, ap: Math.max(0, Math.min(x.apMax ?? v, v)) })); }} aria-label={`${l.ap} ${l.aktuell} ${k.name}`} />
-            </label>}
-            <label className="inline-field">{l.lpMax}
-              <LiveInput type="number" value={k.lpMax} onCommit={(t) => { const v = zahl(t); if (v !== null && v > 0) onChange((x) => ({ ...x, lpMax: v, lp: Math.min(x.lp, v) })); }} aria-label={`${l.lpMax} ${k.name}`} />
-            </label>
-            <label className="inline-field">{l.rs}
-              <LiveInput type="number" value={k.rs} onCommit={(t) => { const v = zahl(t); if (v !== null && v >= 0) onChange((x) => ({ ...x, rs: v })); }} aria-label={`${l.rs} ${k.name}`} />
-            </label>
-            <select value={k.seite} aria-label={`${l.seite} ${k.name}`} onChange={(e) => onChange((x) => ({ ...x, seite: e.target.value as Kaempfer['seite'] }))}>
-              <option value="gegner">{l.gegner}</option>
-              <option value="neutral">{l.neutral}</option>
-              <option value="held">{l.heldSeite}</option>
-            </select>
-            <button type="button" onClick={onCopy}>{l.kopie}</button>
-          </fieldset>
+          <details className="table-disclosure">
+            <summary>{l.zustand}</summary>
+            <form className="row" style={{ gap: 6 }} onSubmit={(e) => {
+              e.preventDefault();
+              if (!zustand.trim()) return;
+              const r = zahl(runden);
+              onChange((x) => ({ ...x, zustaende: [...x.zustaende, r === null ? { name: zustand.trim() } : { name: zustand.trim(), runden: r }] }));
+              setZustand('');
+              setRunden('');
+            }}>
+              <input value={zustand} onChange={(e) => setZustand(e.target.value)} placeholder={l.zustand} aria-label={`${l.zustand} ${k.name}`} style={{ width: 160 }} />
+              <input type="number" value={runden} onChange={(e) => setRunden(e.target.value)} placeholder={l.runden} aria-label={l.runden} style={{ width: 70 }} />
+              <button type="submit" disabled={!zustand.trim()}>{l.hinzu}</button>
+            </form>
+          </details>
+          <details className="table-disclosure">
+            <summary>{l.werte}</summary>
+            <fieldset className="row kaempfer-werte" style={{ gap: 6 }}>
+              <legend className="sr-only">{l.werte} {k.name}</legend>
+              <LiveInput aria-label={`${l.gegnerName} ${k.name}`} value={k.name} onCommit={(v) => v.trim() && onChange((x) => ({ ...x, name: v }))} style={{ flex: '1 1 120px' }} />
+              <label className="inline-field">{l.lp} {l.aktuell}
+                <LiveInput type="number" value={k.lp} onCommit={(t) => {
+                  const v = zahl(t);
+                  if (v !== null) onChange((x) => { const lp = Math.max(system === 'dnd2024' ? 0 : -x.lpMax, Math.min(x.lpMax, v)); return { ...x, lp, besiegt: lp <= 0 }; });
+                }} aria-label={`${l.lp} ${l.aktuell} ${k.name}`} />
+              </label>
+              {k.ap !== null && <label className="inline-field">{l.ap} {l.aktuell}
+                <LiveInput type="number" value={k.ap} onCommit={(t) => { const v = zahl(t); if (v !== null) onChange((x) => ({ ...x, ap: Math.max(0, Math.min(x.apMax ?? v, v)) })); }} aria-label={`${l.ap} ${l.aktuell} ${k.name}`} />
+              </label>}
+              <label className="inline-field">{l.lpMax}
+                <LiveInput type="number" value={k.lpMax} onCommit={(t) => { const v = zahl(t); if (v !== null && v > 0) onChange((x) => ({ ...x, lpMax: v, lp: Math.min(x.lp, v) })); }} aria-label={`${l.lpMax} ${k.name}`} />
+              </label>
+              <label className="inline-field">{l.rs}
+                <LiveInput type="number" value={k.rs} onCommit={(t) => { const v = zahl(t); if (v !== null && v >= 0) onChange((x) => ({ ...x, rs: v })); }} aria-label={`${l.rs} ${k.name}`} />
+              </label>
+              <select value={k.seite} aria-label={`${l.seite} ${k.name}`} onChange={(e) => onChange((x) => ({ ...x, seite: e.target.value as Kaempfer['seite'] }))}>
+                <option value="gegner">{l.gegner}</option>
+                <option value="neutral">{l.neutral}</option>
+                <option value="held">{l.heldSeite}</option>
+              </select>
+              <button type="button" onClick={onCopy}>{l.kopie}</button>
+              <button type="button" className="quiet-action" aria-label={`${k.name} ${l.entfernen}`} onClick={onRemove}>{l.entfernen}</button>
+            </fieldset>
+          </details>
         </div>
       )}
     </li>
@@ -970,10 +1001,13 @@ function QuestsAmTisch({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; s
         <ul className="quest-liste">
           {sortiert.map((q) => <QuestZeile key={q.id} quest={q} l={l} onLog={(t) => log(t, q.id)} />)}
         </ul>
-        <form className="row" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); void anlegen(); }}>
-          <input aria-label={l.questNeu} placeholder={l.questNeu} value={neu} onChange={(e) => setNeu(e.target.value)} style={{ flex: '1 1 160px' }} />
-          <button type="submit" disabled={!neu.trim()}>{l.hinzu}</button>
-        </form>
+        <details className="table-disclosure">
+          <summary>{l.questNeu}</summary>
+          <form className="row" aria-label={l.questNeu} onSubmit={(e) => { e.preventDefault(); void anlegen(); }}>
+            <input aria-label={l.questNeu} placeholder={l.questNeu} value={neu} onChange={(e) => setNeu(e.target.value)} style={{ flex: '1 1 160px' }} />
+            <button type="submit" disabled={!neu.trim()}>{l.hinzu}</button>
+          </form>
+        </details>
       </Section>
     </aside>
   );
@@ -1019,7 +1053,7 @@ function QuestZeile({ quest, l, onLog }: { quest: Doc<Quest>; l: Lx; onLog(text:
             setZiel('');
           }}>
             <input aria-label={`${l.ziel} ${q.titel}`} placeholder={l.ziel} value={ziel} onChange={(e) => setZiel(e.target.value)} style={{ flex: '1 1 140px' }} />
-            <button type="submit" disabled={!ziel.trim()}>+</button>
+            <button type="submit" disabled={!ziel.trim()}>{l.zielHinzu}</button>
           </form>
         </div>
       )}

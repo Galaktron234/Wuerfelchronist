@@ -14,6 +14,14 @@ export function useT<D extends Record<string, string>>(dict: { de: D; en: { [K i
 
 export const fmt = (s: string, p: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(p[k] ?? ''));
 
+export function CloseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false">
+      <path d="m6 6 12 12M18 6 6 18" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 export function Field({ label, value, onChange, placeholder, type = 'text', width }: {
   label: string;
   value: string | number;
@@ -56,13 +64,14 @@ export function TextBlock({ label, value, onChange, placeholder, tone, rows = 3 
 
 /** Knopf mit Nachfrage im Knopf selbst (keine Browser-Dialoge). */
 export function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: string; onConfirm(): void }) {
+  const { locale } = useApp();
   const [ask, setAsk] = useState(false);
   if (!ask) return <button type="button" onClick={() => setAsk(true)}>{label}</button>;
   return (
     <span className="row" style={{ gap: 6 }}>
       <span>{confirm}</span>
       <button type="button" className="primary" onClick={() => { setAsk(false); onConfirm(); }}>{label}</button>
-      <button type="button" aria-label="Abbrechen" onClick={() => setAsk(false)}>✕</button>
+      <button type="button" aria-label={locale === 'de' ? 'Abbrechen' : 'Cancel'} onClick={() => setAsk(false)}><CloseIcon /></button>
     </span>
   );
 }

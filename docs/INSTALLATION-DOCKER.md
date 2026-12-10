@@ -3,7 +3,7 @@
 > Standard für V1 ist die [native Installation mit Host-Nginx](INSTALLATION.md).
 > Diese Anleitung gilt ausschließlich bei bewusst gewähltem Containerbetrieb.
 
-**Version 1.0.2 · Dokumentationsstand: 10.12.2026.** Repository:
+**Version 1.1.0 · Dokumentationsstand: 10.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 `x86_64` oder `aarch64`/ARM64. Docker führt diese Varianten in seiner
@@ -34,9 +34,10 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-**Würfelchronist 1.0.2** wird neu installiert. Alle technischen Kennungen verwenden den
+Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.1.0**.
+Alle technischen Kennungen verwenden den
 vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
-das lokale Image `wuerfelchronist:1.0.2`, der Verwaltungsbefehl `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.1.0`, der Verwaltungsbefehl `wuerfelchronist`,
 die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
 `WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
@@ -44,6 +45,9 @@ Die Anleitung verwendet `~/Wuerfelchronist` als Installationsordner. Die Compose
 legt den Projektnamen explizit fest, unabhängig vom Verzeichnisnamen. Benannte Caddy-Volumes
 heißen standardmäßig `wuerfelchronist_caddy-daten` und `wuerfelchronist_caddy-config`.
 Bei späteren Updates oder Umzügen muss der Datenordner `daten/` erhalten bleiben.
+Bedienung und neue Oberfläche sind in der [Anleitung](ANLEITUNG.md) und im
+[Gestaltungskonzept](DESIGN.md) beschrieben. Die Versionsangabe dokumentiert den Repository-Stand;
+sie bestätigt keine bereits erfolgte Veröffentlichung oder Installation auf einem VPS.
 
 ## 1. Voraussetzungen prüfen
 

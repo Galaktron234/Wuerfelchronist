@@ -31,8 +31,10 @@ test('M3: Konflikt zwischen zwei Geräten sichtbar machen und lösen', async ({ 
   await navL.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
   const wechseln = laptop.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
+  await laptop.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
   await laptop.getByLabel('Neue Kampagne').fill('Konfliktprobe');
   await laptop.getByRole('button', { name: 'Anlegen' }).first().click();
+  await laptop.getByRole('region', { name: 'Konfliktprobe' }).getByRole('button', { name: 'Neues Abenteuer', exact: true }).click();
   await laptop.getByRole('region', { name: 'Konfliktprobe' }).getByLabel('Neues Abenteuer').fill('Zwei Geräte');
   await laptop.getByRole('region', { name: 'Konfliktprobe' }).getByRole('button', { name: 'Anlegen' }).click();
   await laptop.getByRole('tab', { name: 'Quests' }).click();

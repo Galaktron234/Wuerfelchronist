@@ -1,4 +1,4 @@
-import { abenteuerAnlegen } from './abenteuer-kontext';
+import { abenteuerAnlegen, bereichOeffnen } from './abenteuer-kontext';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -25,7 +25,6 @@ test('M4: Barrierefreiheit der Hauptbereiche', async ({ page }) => {
   test.setTimeout(180_000);
   await anmelden(page);
   await abenteuerAnlegen(page, 'M4 Barrierefreiheit', 'dsa5', 'Barrierefreiheit');
-  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   for (const [knopf, ueberschrift] of [
     ['Abenteuer', 'Barrierefreiheit'],
     ['Bibliothek', 'Bibliothek'],
@@ -35,7 +34,7 @@ test('M4: Barrierefreiheit der Hauptbereiche', async ({ page }) => {
     ['Einstellungen', 'Einstellungen'],
     ['Spieltisch', null],
   ] as const) {
-    await nav.getByRole('button', { name: knopf, exact: true }).click();
+    await bereichOeffnen(page, knopf);
     if (ueberschrift) await expect(page.getByRole('heading', { name: ueberschrift, level: 1 })).toBeVisible();
     await page.waitForTimeout(400);
     await barrierefrei(page, knopf);
@@ -59,7 +58,8 @@ test('M4: Leistung von Suche und Spieltisch', async ({ page }) => {
   await abenteuerAnlegen(page, 'M4 Leistung', 'dnd2024', 'Leistungstest');
   const t0 = Date.now();
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Spieltisch', exact: true }).click();
-  await expect(page.locator('main')).toContainText(/Szene|Abenteuer/);
+  await expect(page.getByRole('heading', { name: 'Spieltisch', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Spielabend beginnen', exact: true })).toBeVisible();
   const cockpit = Date.now() - t0;
   console.log(`Spieltisch: ${cockpit} ms`);
   expect(cockpit).toBeLessThan(1000);
@@ -120,9 +120,9 @@ test('M4: Beispielabenteuer mit einem Klick laden', async ({ page }) => {
   if (await wechseln.isVisible()) await wechseln.click();
   const imp = page.getByRole('region', { name: 'Abenteuer aus Datei importieren' });
   await imp.getByRole('button', { name: 'D&D 2024: Die Mine von Eschental' }).click();
-  await expect(imp.getByText('Die Mine von Eschental')).toBeVisible();
+  await expect(imp.getByRole('heading', { name: 'Die Mine von Eschental', level: 3, exact: true })).toBeVisible();
   await imp.getByRole('button', { name: 'Importieren' }).click();
-  await expect(page.getByRole('heading', { name: 'Die Mine von Eschental' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Die Mine von Eschental', level: 1, exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Szenen' }).click();
   await expect(page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: /^\d+ · / })).toHaveCount(5);
   await page.getByRole('tab', { name: 'NSCs' }).click();

@@ -1,12 +1,12 @@
-# Würfelchronist 1.0.2 – Installation auf Oracle Linux
+# Würfelchronist 1.1.0 – Installation auf Oracle Linux
 
 Stand: 10.12.2026 · [Repository](https://github.com/Galaktron234/Wuerfelchronist) ·
 Standard: natives Linux-Release mit eigenem Benutzer und Host-Nginx.
 Die [Docker-Variante](INSTALLATION-DOCKER.md) ist optional und für diese Anleitung nicht erforderlich.
 
-## Bereits installiert: auf 1.0.2 aktualisieren
+## Bereits installiert: auf 1.1.0 aktualisieren
 
-Sobald das Release **v1.0.2** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
+Sobald das Release **v1.1.0** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
 per SSH als `wuerfelchronist` anmelden und im bestehenden Installationsordner ausführen:
 
 ```sh
@@ -16,11 +16,13 @@ cd ~/wuerfelchronist
 ./wuerfelchronist status
 ```
 
-`version` muss danach **1.0.2** anzeigen. Das Update erhält Datenbank, Modelle und
+`version` muss danach **1.1.0** anzeigen. Das Update erhält Datenbank, Modelle und
 `configuration/environment`; den Installationsassistenten nicht erneut ausführen. Beim bestehenden
 VPS bleibt **127.0.0.1:3200** mit Host-Nginx bestehen. Es gibt für dieses Update keine Schema-Migration.
 Offene Browseransichten vorher speichern lassen, anschließend alle Würfelchronist-Tabs schließen und
 die App neu öffnen, damit der neue Offline-Appcache aktiv wird. Browserdaten nicht löschen.
+Die neue Navigation und die aufklappbaren Anlageformulare stehen in der
+[Anleitung für Spielleiter](ANLEITUNG.md); der Updateablauf bleibt unverändert.
 
 Die folgenden Abschnitte beschreiben eine **Neuinstallation**. Deren Standardport ist 3000.
 
@@ -72,8 +74,8 @@ Die Dateien werden erst durch die Release-Pipeline erzeugt.
 
 | Hostarchitektur | Release-Datei |
 | --- | --- |
-| `x86_64` | `wuerfelchronist-1.0.2-linux-amd64.tar.gz` |
-| `aarch64` | `wuerfelchronist-1.0.2-linux-arm64.tar.gz` |
+| `x86_64` | `wuerfelchronist-1.1.0-linux-amd64.tar.gz` |
+| `aarch64` | `wuerfelchronist-1.1.0-linux-arm64.tar.gz` |
 
 Als Benutzer `wuerfelchronist`, Beispiel ARM64 (für AMD64 `architecture=amd64` setzen).
 Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
@@ -81,9 +83,9 @@ Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
 ```sh
 cd ~
 architecture=arm64
-archive="wuerfelchronist-1.0.2-linux-$architecture.tar.gz"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.0.2/$archive"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.0.2/$archive.sha256"
+archive="wuerfelchronist-1.1.0-linux-$architecture.tar.gz"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.1.0/$archive"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.1.0/$archive.sha256"
 sha256sum -c "$archive.sha256"
 ```
 
@@ -209,7 +211,7 @@ Alle Befehle als eigener Dienstbenutzer unter `~/wuerfelchronist` ausführen:
 | `./wuerfelchronist backup --list` | Sicherungen auflisten |
 | `./wuerfelchronist restore DATEI` | Dienst stoppen, bisherigen Stand sichern, DB wiederherstellen, zuvor laufenden Dienst wieder starten |
 | `./wuerfelchronist update` | Neuestes stabiles öffentliches GitHub-Release beziehen und installieren |
-| `./wuerfelchronist update 1.0.2` | Bestimmtes veröffentlichtes Release installieren |
+| `./wuerfelchronist update 1.1.0` | Bestimmtes veröffentlichtes Release installieren |
 | `./wuerfelchronist update ARCHIV` | Lokales Release-Archiv mit gleichnamiger `.sha256` prüfen und installieren |
 | `./wuerfelchronist version` | Installierte Version und Architektur |
 | `./wuerfelchronist konto NAME "Anzeigename" [--admin]` | Konto anlegen |
@@ -228,7 +230,7 @@ gewolltem Stillstand `systemctl --user disable --now wuerfelchronist.service` au
 ~/wuerfelchronist/
   wuerfelchronist           Verwaltungsbefehl (Verweis auf current)
   current                   Verweis auf aktive Version
-  releases/1.0.2/           Anwendung, Node-Laufzeit, Dienstdatei
+  releases/1.1.0/           Anwendung, Node-Laufzeit, Dienstdatei
   configuration/environment
   data/wuerfelchronist.db   SQLite-Datenbank
   data/sicherungen/         Komprimierte Datenbanksicherungen
@@ -262,7 +264,7 @@ Updates beziehen Archive und SHA-256-Prüfsummen aus dem offiziellen Release. Be
 Repository beide Dateien manuell herunterladen/übertragen und lokal aktualisieren:
 
 ```sh
-./wuerfelchronist update ~/wuerfelchronist-1.0.2-linux-arm64.tar.gz
+./wuerfelchronist update ~/wuerfelchronist-1.1.0-linux-arm64.tar.gz
 ```
 
 Version und Architektur im Beispiel ersetzen. Das Release muss zuvor erfolgreich gebaut und auf GitHub veröffentlicht worden sein. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
@@ -291,12 +293,12 @@ Sicherung und Wiederherstellung geprüft. Docker ist dabei nur Build-/Testwerkze
 
 Ein manueller Lauf von `Linux-Release` baut und prüft zunächst Actions-Artefakte. Das öffentliche
 Release für den Update-Befehl entsteht durch einen **Tag-Push**. Nach erfolgreichen Tests den
-sauberen Repository-Stand mit Version 1.0.2 pushen und taggen:
+sauberen Repository-Stand mit Version 1.1.0 pushen und taggen:
 
 ```sh
 git push origin main
-git tag v1.0.2
-git push origin v1.0.2
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 Erst wenn beide Architektur-Builds und Smoke-Tests erfolgreich sind und alle vier Dateien vollständig
@@ -320,7 +322,7 @@ angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Chec
 | Nach Update alte Oberfläche | Offene Arbeit speichern, alle Tabs und installierte App-Fenster schließen, App erneut öffnen; Browserdaten erhalten |
 
 Der Shell-Regressionstest prüft Installation, Portwechsel, Sicherung, Update und den Rückwechsel
-bei einem Startfehler mit Testdoubles. Der native Build von **1.0.2** und seine Oracle-Linux-Matrix
-werden beim Tag-Lauf geprüft. Die vorhandene Installation mit Nginx und HTTPS wurde vom Nutzer
-bestätigt; dieses Update wurde nicht auf seinem VPS ausgeführt. Kamera- und Audio-Praxistests
+bei einem Startfehler mit Testdoubles. Der native Build von **1.1.0** und seine Oracle-Linux-Matrix
+werden beim Tag-Lauf geprüft. Der Nutzer hatte seine vorhandene Installation mit Nginx und HTTPS
+bestätigt; Version 1.1.0 wurde hier nicht auf seinem VPS installiert oder veröffentlicht. Kamera- und Audio-Praxistests
 bleiben von den automatisierten Codeprüfungen getrennt.

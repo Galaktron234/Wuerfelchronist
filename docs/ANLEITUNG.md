@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.0.2** · Stand: **10.12.2026**.
+Version **1.1.0** · Stand: **10.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
@@ -15,19 +15,47 @@ am Tisch lässt sich alles sofort ändern.
    bekommen ihr Konto unter *Einstellungen → Spielleiter-Konten*. Jeder sieht nur seine eigenen
    Kampagnen. Bibliotheks- und Regeldaten sind systembezogen.
 2. **Beispiel ansehen.** Unter *Kampagnen & Abenteuer* findest du zwei fertige Beispielabenteuer
-   („Der Spuk von Wolfsfurt“ für DSA5, „Die Mine von Eschental“ für D&D 2024). Ein Klick lädt sie
-   als eigene Kampagne.
+   („Der Spuk von Wolfsfurt“ für DSA5, „Die Mine von Eschental“ für D&D 2024). Wähle ein Beispiel,
+   prüfe die Vorschau und wähle unter *In Kampagne* eine neue oder passende vorhandene Kampagne.
+   Erst **Importieren** legt die Kopie an und öffnet das Abenteuer.
 3. **Als App installieren.** Im Browser über „Installieren“ bzw. „Zum Startbildschirm“. Die App
    funktioniert danach auch ohne Internet.
 
+## Navigation
+
+Ohne geöffnetes Abenteuer stehen **Kampagnen & Abenteuer** und **Einstellungen** zur Verfügung.
+Mit einem Abenteuer erreichst du **Abenteuer**, **Spieltisch** und **Logbuch** direkt.
+Klappe **Vorbereitung** auf, um **Bibliothek**, **Begegnungen**, **Helden** oder **Würfelkamera**
+zu öffnen. Diese Bereiche verwenden immer das Regelsystem des gewählten Abenteuers.
+
+Auf kleinen Bildschirmen öffnet der Knopf **Bereiche** die Navigation. Nach einem Bereichswechsel
+wird sie wieder geschlossen und der Arbeitsbereich erhält den Tastaturfokus. Mit Escape lässt
+sich das geöffnete Menü schließen. Abgleichstatus, Aufnahme, Kamera und **Abmelden** findest du
+ebenfalls in dieser Navigation. Über **Zum Inhalt** kannst du sie mit der Tastatur überspringen.
+
 ## Vorbereitung
 
-**Kampagne und Abenteuer** (*Kampagnen & Abenteuer*): Kampagne mit Regelsystem anlegen, darin Abenteuer.
-Ohne geöffnetes Abenteuer sind nur die Kampagnenübersicht und die allgemeinen Einstellungen zugänglich.
-Nach dem Öffnen erscheinen Abenteuer, Bibliothek, Begegnungen, Helden, Spieltisch, Würfelkamera und Logbuch.
-Das Regelsystem des Abenteuers bestimmt die Kategorien, Regeldaten und Importfunktionen; ein separater
-Systemwechsel in der Bibliothek entfällt. Mit *Abenteuer wechseln* oder *Abenteuer schließen* kehrst du
-zur Übersicht zurück. Beim Wechsel werden Kamera und gegebenenfalls laufende Audioaufnahme gestoppt;
+**Kampagne und Abenteuer** (*Kampagnen & Abenteuer*): **Neue Kampagne** öffnet das Formular für
+Name und Regelsystem. Mit **Anlegen** wird die Kampagne gespeichert. Wähle anschließend in dieser
+Kampagne **Neues Abenteuer**, trage den Namen ein und bestätige mit **Anlegen**. Das neue Abenteuer
+wird geöffnet. Die Formulare bleiben bis zur jeweiligen Auswahl geschlossen. **Abbrechen** oder
+Escape schließt ein Formular und setzt den Fokus zurück auf seinen Auslöser; die Eingabe bleibt
+beim erneuten Öffnen erhalten.
+
+Das Kampagnenregister zeigt vorhandene Abenteuer zeilenweise. **Öffnen** führt ins Abenteuer,
+**Geöffnet** zurück in das bereits gewählte Abenteuer und **Exportieren** erstellt seine Datei.
+Unter **Kampagne verwalten → Kampagne löschen** lässt sich nach Bestätigung die Kampagne mit ihren
+Abenteuern löschen. Ein einzelnes Abenteuer löschst du in seinen **Einstellungen**.
+
+**Dateiimport**: Im Bereich **Abenteuer importieren** neben dem Register, auf kleineren Bildschirmen
+darunter, **Datei wählen (.wuerfelchronist.json)** verwenden. In der Vorschau Titel und Regelsystem
+prüfen, die Zielkampagne wählen und **Importieren** drücken. Beispiele verwenden dieselbe Vorschau.
+Bei einem Importfehler bleiben Datei und Ziel für einen erneuten Versuch ausgewählt; **Abbrechen**
+schließt die Vorschau.
+
+Das Regelsystem des Abenteuers bestimmt Kategorien, Regeldaten und Importfunktionen; ein separater
+Systemwechsel in der Bibliothek entfällt. Mit *Abenteuer wechseln* oder *Abenteuer schließen*
+kehrst du zur Übersicht zurück. Beim Wechsel werden Kamera und gegebenenfalls laufende Audioaufnahme gestoppt;
 bei einer Aufnahme oder offenen Kamerawürfen erfolgt vorher eine Nachfrage. Ein laufender Spielabend
 bleibt erhalten und kann später fortgesetzt werden. Innerhalb eines Abenteuers bleiben Kamera und Aufnahme
 bei Seitenwechseln aktiv. Auch vor Beginn eines Spielabends bestätigte neue Kamerawürfe bleiben dem gewählten Abenteuer zugeordnet. Im Abenteuer gibt es die Reiter:
@@ -41,7 +69,7 @@ bei Seitenwechseln aktiv. Auch vor Beginn eines Spielabends bestätigte neue Kam
   begründest du es als **SL-Entscheid**, dann verschwindet die Warnung.
 - *Einstellungen*: Helden der Gruppe, Stufen (D&D) und Theme des Abenteuers.
 
-**Bibliothek**: Nur Regeldaten und eigene Werteblöcke des gewählten Systems (Optolith für DSA5, SRD 5.2.1 für D&D) durchsuchen. Einträge bleiben über Abenteuer desselben Systems hinweg wiederverwendbar. Eigene Gegner legst
+**Vorbereitung → Bibliothek**: Nur Regeldaten und eigene Werteblöcke des gewählten Systems (Optolith für DSA5, SRD 5.2.1 für D&D) durchsuchen. Einträge bleiben über Abenteuer desselben Systems hinweg wiederverwendbar. Eigene Gegner legst
 du mit *Werteblock einfügen* an: Text aus Regelwiki oder Abenteuer kopieren, „Werte erkennen“,
 Quelle angeben, speichern. Regelverstöße zeigt die App wie Optolith an; jede Regel ist zum
 Nachlesen verlinkt.
@@ -51,21 +79,27 @@ fehlerhafte Einträge zeigen eine Warnung und ihre Originaldaten; sie bleiben er
 den betroffenen Werteblock und importiere ihn erneut. Eigene Einträge sind für die Spielleiter
 dieser Serverinstallation gemeinsam nutzbar; persönliche Abenteuer sind nach Konten getrennt.
 
-**Helden**: Im DSA5-Abenteuer werden nur DSA5-Helden mit Optolith-Import angezeigt. Im D&D-Abenteuer stehen nur D&D-Charaktere mit D&D-Beyond-Link (öffentlich), JSON-Import oder manuellem Formular zur Verfügung. Die Charaktere sind weiterhin innerhalb desselben Systems wiederverwendbar; die aktive Gruppe wird in den Abenteuer-Einstellungen ausgewählt.
+**Vorbereitung → Helden**: Im DSA5-Abenteuer werden nur DSA5-Helden mit Optolith-Import angezeigt. Im D&D-Abenteuer stehen nur D&D-Charaktere mit D&D-Beyond-Link (öffentlich), JSON-Import oder manuellem Formular zur Verfügung. Die Charaktere sind weiterhin innerhalb desselben Systems wiederverwendbar; die aktive Gruppe wird in den Abenteuer-Einstellungen ausgewählt.
 
-**Begegnungen**: Gegner aus der Bibliothek zusammenstellen, einer Szene zuordnen, Taktik notieren.
+**Vorbereitung → Begegnungen**: Gegner aus der Bibliothek zusammenstellen, einer Szene zuordnen, Taktik notieren.
 Für D&D berechnet die App die Schwierigkeit aus den Stufen der Gruppe; für DSA5 stellt sie die Werte
 gegenüber. *Gegnerkarten drucken* macht Karten für den Tisch.
 
 ## Am Spieltisch
 
 *Spieltisch → Spielabend beginnen.* Das Cockpit zeigt die aktuelle Szene mit Vorlesetext, Proben,
-Beteiligten und Vorschlägen, wie es weitergehen kann. Jede Szene ist jederzeit erreichbar.
+Beteiligten und Vorschlägen, wie es weitergehen kann. Die Szene bekommt den größeren Bereich;
+Kampf und Quests stehen daneben, auf kleineren Bildschirmen darunter. Jede Szene ist jederzeit
+über **Szene wechseln** erreichbar.
 
+- **Lesemodus**: zeigt den Vorlesetext der aktuellen Szene in einer großen, ruhigen Ansicht.
+  **Schließen** führt zum Spieltisch zurück. **Szene bearbeiten** öffnet den Editor;
+  **Fertig bearbeitet** kehrt zur Spielansicht zurück.
 - **Proben**: Probe antippen, Held wählen, gewürfelte Werte eintragen; die App rechnet Ergebnis und
   Qualitätsstufe (DSA5) bzw. Gesamtwert gegen SG (D&D). *Ins Protokoll* hält es fest.
-- **Spontan**: *+ Spontane Szene*, *+ Freie Probe* (auf Wunsch in die Szene übernehmen),
-  improvisierter NSC, freier Kämpfer. *Bearbeiten* ändert die Szene direkt am Tisch.
+- **Spontan**: **Spontane Szene** aufklappen, einen Titel eintragen und **Anlegen** wählen.
+  **Freie Probe** ergänzt eine ungeplante Probe, die sich bei Bedarf in die Szene übernehmen lässt.
+  Unter **Spontaner NSC** stehen Name und Rolle für eine neue Figur bereit.
 - **Kampf**: *Kampf beginnen* oder aus einer Begegnung starten. Initiative eintragen und
   *Erste Runde beginnen* wählen. Danach mit *Nächster Zug* weiterschalten. Treffer mit TP eingeben
   (bei DSA5 wird RS abgezogen). Kämpfer und ihre aktuellen Ressourcen lassen sich ändern.
@@ -73,15 +107,19 @@ Beteiligten und Vorschlägen, wie es weitergehen kann. Jede Szene ist jederzeit 
   Spielabend mitten im Kampf, wird dieser beim nächsten Spielabend fortgesetzt.
   Treffer verwenden den zuletzt gespeicherten Zustand des Ziels. Schaden, Heldenressourcen und
   Ereignis werden gemeinsam gespeichert; bei einem Fehler bleibt die Eingabe zum Wiederholen stehen.
-- **Quests** abhaken, **Schnellnotiz** mit der Taste `N`.
+  **Kämpfer hinzufügen** öffnet Bibliotheksauswahl und freie Eingabe. Ein Klick auf den Namen
+  eines Kämpfers öffnet seine Aktionen; **Zustand** und **Werte** enthalten die seltener benötigten
+  Eingaben, darunter Ressourcen, Rüstung und **Kopie**.
+- **Quests** abhaken oder unter **Neue Quest** ergänzen. **Ziel hinzufügen** legt ein weiteres
+  Ziel an. **Schnellnotiz** erreichst du mit der Taste `N`.
 - **Aufnahme** (optional): nimmt den Abend auf und läuft beim Wechsel zwischen den Bereichen
-  weiter. Der Aufnahmestatus und der Stoppknopf bleiben in der Navigation sichtbar. Beim Beenden
+  weiter. Aufnahmestatus und Stoppknopf stehen in der Navigation, mobil unter **Bereiche**. Beim Beenden
   des Spielabends oder Abmelden wird die Aufnahme gestoppt und gespeichert. Das Audio bleibt
   auf deinem Gerät.
 
 ## Würfelkamera
 
-Unter **Würfelkamera** in der Hauptnavigation (auch unter **Helden → Würfelkamera**) richtest du
+Unter **Vorbereitung → Würfelkamera** (auch unter **Vorbereitung → Helden → Würfelkamera**) richtest du
 eine Kamera über der Schale ein. Die App erkennt still liegende Würfel, schlägt Spieler und Werte
 vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben überall möglich.
 
@@ -124,8 +162,8 @@ bestätigen. Ein einzelner Zehnerwürfel kann nicht versehentlich als normaler W
 
 ### Am Spieltisch verwenden
 
-Die Kamera läuft beim Wechsel zwischen Bereichen weiter. In der Navigation bleiben Status,
-Prüfknopf und *Kamera aus* sichtbar. Am Spieltisch kannst du ausstehende Würfe unter
+Die Kamera läuft beim Wechsel zwischen Bereichen weiter. In der Navigation, mobil unter
+**Bereiche**, findest du Status, Prüfknopf und *Kamera aus*. Am Spieltisch kannst du ausstehende Würfe unter
 *Kamerawürfe prüfen* direkt bestätigen. In den jeweiligen Eingaben wählst du anschließend einen
 **bestätigten Wurf** aus und klickst auf *Werte übernehmen*:
 
@@ -161,7 +199,11 @@ mit deiner Kamera und deinen Würfeln muss in einer Proberunde geprüft werden.
 
 ## Nach dem Spielabend
 
-*Logbuch*: Zeitleiste des Abends aus Protokoll und Notizen, dazu deine Zusammenfassung. Wenn du
+Im **Logbuch** stehen nach dem Abend Zusammenfassung, Belohnungen und offene Fäden im Vordergrund.
+**Zeitleiste** klappt Protokoll und Notizen auf; während eines laufenden Abends ist sie geöffnet.
+Weitere Fäden ergänzt **Faden hinzufügen**.
+
+Unter **Aufnahmen und Transkription** findest du die gespeicherten Aufnahmen. Wenn du
 aufgenommen hast, erzeugt *In Text umwandeln* den Text direkt auf deinem Gerät. Erst wenn das
 Transkript gespeichert ist, werden die dafür verarbeiteten Audiostücke gelöscht. Mit
 *Sprecher erkennen (anonym)* bekommt jede Stimme eine Nummer (S1, S2 …); du gibst
@@ -186,7 +228,7 @@ dafür vorher online; die normale App-Installation lädt diese großen optionale
 Die Modelle stellt die Serververwaltung unter [Installation](INSTALLATION.md) bereit.
 
 Dokumentänderungen werden lokal gespeichert und abgeglichen, sobald wieder Verbindung besteht
-(Anzeige unten links: „Alles abgeglichen“). Haben zwei Geräte dasselbe offline geändert, zeigt die
+(Anzeige in der Navigation: „Alles abgeglichen“). Haben zwei Geräte dasselbe offline geändert, zeigt die
 App einen **Konflikt**: eigene Fassung behalten, Serverfassung übernehmen oder beide behalten.
 Wurde das übergeordnete Abenteuer oder die Kampagne auf einem anderen Gerät gelöscht, bleibt
 dein lokaler Eintrag im Konfliktdialog erhalten. Dort kannst du ihn einem passenden bestehenden
@@ -205,7 +247,7 @@ Vor Navigation und Abmelden versucht die App, noch offene Editoränderungen voll
 
 ## Daten sichern und weitergeben
 
-- *Abenteuer → Exportieren* speichert ein Abenteuer als `.wuerfelchronist.json`, inklusive eigener Gegner. Beim
+- *Kampagnen & Abenteuer → Exportieren* in der jeweiligen Abenteuerzeile speichert ein Abenteuer als `.wuerfelchronist.json`, inklusive eigener Gegner. Beim
   Import entsteht eine Kopie, wahlweise in einer vorhandenen Kampagne.
 - *Einstellungen → Datensicherung* lädt deine lokal vorhandenen Kampagnen, Abenteuer, Helden,
   Logbücher und eigenen Bibliothekseinträge als `.wuerfelchronist.json` herunter. Vor einem vollständigen

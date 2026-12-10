@@ -6,6 +6,7 @@ import { api, ApiError } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useLive } from '../lib/docs';
 import { store, type LocalDoc, type LocalStore } from '../lib/store';
+import { CloseIcon } from './ui';
 
 type Held = dsa5.Dsa5Held;
 interface HeldDoc {
@@ -20,7 +21,7 @@ const L = {
     importiert: '„{name}“ importiert.', aktualisiert: '„{name}“ aktualisiert.', eigenschaften: 'Eigenschaften', abgeleitet: 'Basiswerte',
     talente: 'Talente', kampf: 'Kampftechniken', vorteile: 'Vorteile', nachteile: 'Nachteile', sf: 'Sonderfertigkeiten', zauber: 'Zauber',
     liturgien: 'Liturgien', tricks: 'Zaubertricks', segnungen: 'Segnungen', ausruestung: 'Ausrüstung', geld: 'Geld', persoenlich: 'Persönliches',
-    probe: 'Probe', fw: 'FW', ktw: 'KtW', ap: 'AP', erfahrung: 'Erfahrungsgrad', entfernen: 'Entfernen', wirklich: 'Wirklich entfernen?',
+    probe: 'Probe', fw: 'FW', ktw: 'KtW', ap: 'AP', erfahrung: 'Erfahrungsgrad', entfernen: 'Entfernen', wirklich: 'Wirklich entfernen?', abbrechen: 'Abbrechen',
     speziesMod: 'inkl. Speziesmodifikator', dndNeu: '+ D&D-Held anlegen', dndName: 'Neuer Held',
     ddbLink: 'D&D-Beyond-Link (Charakter auf „Public“)', ddbImport: 'Aus D&D Beyond holen', ddbDatei: 'oder JSON-Datei von D&D Beyond',
     ddbPruefen: 'Bitte {werte} mit D&D Beyond vergleichen (wird aus Ausrüstung und Merkmalen berechnet).', rk: 'RK', tp: 'TP',
@@ -33,7 +34,7 @@ const L = {
     importiert: '"{name}" imported.', aktualisiert: '"{name}" updated.', eigenschaften: 'Attributes', abgeleitet: 'Derived values',
     talente: 'Skills', kampf: 'Combat techniques', vorteile: 'Advantages', nachteile: 'Disadvantages', sf: 'Special abilities', zauber: 'Spells',
     liturgien: 'Liturgical chants', tricks: 'Cantrips', segnungen: 'Blessings', ausruestung: 'Equipment', geld: 'Money', persoenlich: 'Personal data',
-    probe: 'Check', fw: 'SR', ktw: 'CTR', ap: 'AP', erfahrung: 'Experience level', entfernen: 'Remove', wirklich: 'Really remove?',
+    probe: 'Check', fw: 'SR', ktw: 'CTR', ap: 'AP', erfahrung: 'Experience level', entfernen: 'Remove', wirklich: 'Really remove?', abbrechen: 'Cancel',
     speziesMod: 'incl. species modifier', dndNeu: '+ Add D&D hero', dndName: 'New hero',
     ddbLink: 'D&D Beyond link (character set to “Public”)', ddbImport: 'Fetch from D&D Beyond', ddbDatei: 'or JSON file from D&D Beyond',
     ddbPruefen: 'Please compare {werte} with D&D Beyond (calculated from equipment and features).', rk: 'AC', tp: 'HP',
@@ -180,14 +181,16 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
   const current = docs.find((d) => d.id === selected);
   return (
     <>
-      <div className="row">
-        <h1 className="grow">{l.titel}</h1>
-        <span className="chip">{t(`system.${system}`)}</span>
+      <header className="page-header">
+        <div className="page-heading-copy">
+          <p className="eyebrow">{t(`system.${system}`)}</p>
+          <h1>{l.titel}</h1>
+        </div>
         {system === 'dsa5' ? <>
         <input ref={fileRef} type="file" accept=".json,application/json" className="sr-only" aria-label={l.importieren} onChange={(e) => void onFile(e)} />
         <button type="button" className="primary" disabled={busy} onClick={() => fileRef.current?.click()}>{l.importieren}</button>
         </> : <button type="button" onClick={() => void dndAnlegen()}>{l.dndNeu}</button>}
-      </div>
+      </header>
       {system === 'dnd2024' && <form className="panel row" onSubmit={(e) => { e.preventDefault(); void ddbHolen(); }}>
         <label className="field" style={{ flex: '1 1 320px' }}>
           {l.ddbLink}
@@ -264,7 +267,7 @@ function HeldBogen({ doc, l, onRemove }: { doc: HeldDoc; l: Lx; onRemove(): void
           <span className="row">
             <span>{l.wirklich}</span>
             <button type="button" className="primary" onClick={onRemove}>{l.entfernen}</button>
-            <button type="button" onClick={() => setConfirm(false)}>✕</button>
+            <button type="button" aria-label={l.abbrechen} onClick={() => setConfirm(false)}><CloseIcon /></button>
           </span>
         ) : (
           <button type="button" onClick={() => setConfirm(true)}>{l.entfernen}</button>

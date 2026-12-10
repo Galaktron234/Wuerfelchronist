@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { bereichOeffnen } from './abenteuer-kontext';
 
 /**
  * Abnahme M4: je ein Testabenteuer für DSA5 und D&D 2024 mit 5 Szenen, 4 NSCs und
@@ -34,10 +35,12 @@ async function abenteuerAnlegen(page: Page, kampagne: string, system: 'dsa5' | '
   await nav(page).getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
   const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
+  await page.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
   await page.getByLabel('Neue Kampagne').fill(kampagne);
   await page.getByLabel('Regelsystem').selectOption(system);
   await page.getByRole('button', { name: 'Anlegen' }).first().click();
   const k = page.getByRole('region', { name: kampagne });
+  await k.getByRole('button', { name: 'Neues Abenteuer', exact: true }).click();
   await k.getByLabel('Neues Abenteuer').fill(titel);
   await k.getByRole('button', { name: 'Anlegen' }).click();
   await expect(page.getByRole('heading', { name: titel })).toBeVisible();
@@ -107,7 +110,7 @@ async function nscsAnlegen(page: Page, nscs: Nsc[]) {
 interface Begegnung { name: string; szene: string; gegner: [string, number][]; taktik: string }
 
 async function begegnungenAnlegen(page: Page, liste: Begegnung[]) {
-  await nav(page).getByRole('button', { name: 'Begegnungen', exact: true }).click();
+  await bereichOeffnen(page, 'Begegnungen');
   for (const b of liste) {
     await page.getByRole('button', { name: '+ Begegnung anlegen' }).click();
     await page.getByLabel('Name', { exact: true }).fill(b.name);
@@ -143,7 +146,7 @@ test('M4: Testabenteuer DSA5 über die Oberfläche anlegen', async ({ page }) =>
   await abenteuerAnlegen(page, K, 'dsa5', T);
 
   // Gegner für die Begegnungen als Werteblöcke in die Bibliothek
-  await nav(page).getByRole('button', { name: 'Bibliothek', exact: true }).click();
+  await bereichOeffnen(page, 'Bibliothek');
   for (const [block, quelle] of [
     ['Waldwolf\nMU 12 KL 2 IN 13 CH 8 FF 4 GE 13 KO 13 KK 12\nLeP 23 AsP – KaP – INI 13+1W6\nVW 7 SK 0 ZK 1 GS 10\nBiss: AT 12 PA – TP 1W6+2 RW kurz\nRS/BE 1/0\nTypus: Tier', 'Beispielabenteuer'],
     ['Wegelagerer\nMU 12 KL 10 IN 12 CH 10 FF 12 GE 13 KO 12 KK 13\nLeP 30 AsP – KaP – INI 13+1W6\nVW 6 SK 1 ZK 1 GS 8\nSäbel: AT 13 PA 7 TP 1W6+3 RW mittel\nRS/BE 1/0\nTypus: Kulturschaffender', 'Beispielabenteuer'],

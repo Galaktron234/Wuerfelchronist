@@ -1,4 +1,4 @@
-import { Sitzung, sprecherName, type Abenteuer, type Ereignis, type Kampagne, type Logbuch as LogbuchT } from '@wuerfelchronist/shared';
+import { Sitzung, sprecherName, type Abenteuer, type Kampagne, type Logbuch as LogbuchT } from '@wuerfelchronist/shared';
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
 import { useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
@@ -14,20 +14,22 @@ const L = {
     laeuft: 'läuft', abgeschlossen: 'abgeschlossen', offen: 'zu bearbeiten', chronik: 'Kampagnen-Chronik', sitzungen: 'Spielabende', filter: 'Filtern (NSC, Ort, Quest …)',
     laeuftHinweis: 'Dieser Spielabend läuft noch. Das Logbuch füllst du nach dem Ende; bis dahin merkt sich die App still, was passiert.',
     sitzungTitel: 'Titel des Spielabends', zeitleiste: 'Zeitleiste', zusammenfassung: 'Zusammenfassung', belohnungen: 'Vergebene Belohnungen', faeden: 'Offene Fäden für nächstes Mal',
-    fadenHinzu: '+ Faden', eintragHinzu: '+ Eintrag', abschliessen: 'Logbuch abschließen', wiederOeffnen: 'Wieder bearbeiten', loeschen: 'Spielabend löschen', wirklich: 'Wirklich?',
+    fadenHinzu: 'Faden hinzufügen', eintragHinzu: 'Eintrag hinzufügen', abschliessen: 'Logbuch abschließen', wiederOeffnen: 'Wieder bearbeiten', loeschen: 'Spielabend löschen', wirklich: 'Wirklich?',
     gespeichert: 'Automatisch gespeichert', speichert: 'Speichert …', entfernen: 'Entfernen', keineEintraege: 'Keine Ereignisse aufgezeichnet.', transkript: 'Transkript',
     szene: 'Szene', probe: 'Probe', wurf: 'Würfelwurf', 'kampf-start': 'Kampf', 'kampf-ende': 'Kampfende', schaden: 'Treffer', notiz: 'Notiz', entscheid: 'SL-Entscheid', quest: 'Quest', belohnung: 'Belohnung', aufnahme: 'Aufnahme',
     dauer: '{von} bis {bis}', keineTreffer: 'Nichts gefunden.', sprecherN: 'Sprecher {n}', sprecherTitel: 'Wer ist wer?', sprecherHinweis: 'Die Stimmen sind anonym erkannt. Gib jeder Kennung einen Namen oder Charakter; einzelne Zeilen kannst du unten umstellen.', unbekannt: '–', sprecherFuer: 'Sprecher für {zeit}', textFuer: 'Text {zeit}', nameFuer: 'Name für {kennung}', drucken: 'Chronik drucken …', abendDrucken: 'Diesen Spielabend drucken …', erledigt: 'erledigt',
+    beschreibung: 'Fasse deine Spielabende zusammen und halte offene Fäden fest.', aufnahmen: 'Aufnahmen und Transkription', fadenOffen: 'offen',
   },
   en: {
     titel: 'Logbook', keinAbenteuer: 'Choose an adventure first (Adventure area).', leer: 'No session yet. Start one at the game table; afterwards you compile the logbook here.',
     laeuft: 'running', abgeschlossen: 'finished', offen: 'to edit', chronik: 'Campaign chronicle', sitzungen: 'Sessions', filter: 'Filter (NPC, place, quest …)',
     laeuftHinweis: 'This session is still running. You fill the logbook after it ends; until then the app quietly records what happens.',
     sitzungTitel: 'Session title', zeitleiste: 'Timeline', zusammenfassung: 'Summary', belohnungen: 'Rewards given', faeden: 'Open threads for next time',
-    fadenHinzu: '+ Thread', eintragHinzu: '+ Entry', abschliessen: 'Finish logbook', wiederOeffnen: 'Edit again', loeschen: 'Delete session', wirklich: 'Really?',
+    fadenHinzu: 'Add thread', eintragHinzu: 'Add entry', abschliessen: 'Finish logbook', wiederOeffnen: 'Edit again', loeschen: 'Delete session', wirklich: 'Really?',
     gespeichert: 'Saved automatically', speichert: 'Saving …', entfernen: 'Remove', keineEintraege: 'No events recorded.', transkript: 'Transcript',
     szene: 'Scene', probe: 'Check', wurf: 'Dice roll', 'kampf-start': 'Combat', 'kampf-ende': 'Combat end', schaden: 'Hit', notiz: 'Note', entscheid: 'GM ruling', quest: 'Quest', belohnung: 'Reward', aufnahme: 'Recording',
     dauer: '{von} to {bis}', keineTreffer: 'Nothing found.', sprecherN: 'Speaker {n}', sprecherTitel: 'Who is who?', sprecherHinweis: 'Voices were detected anonymously. Give each label a name or character; you can change single lines below.', unbekannt: '–', sprecherFuer: 'Speaker for {zeit}', textFuer: 'Text {zeit}', nameFuer: 'Name for {kennung}', drucken: 'Print chronicle …', abendDrucken: 'Print this session …', erledigt: 'done',
+    beschreibung: 'Summarise your sessions and keep track of unfinished threads.', aufnahmen: 'Recordings and transcription', fadenOffen: 'open',
   },
 };
 type Lx = (typeof L)['de'];
@@ -42,16 +44,22 @@ export function LogbuchView() {
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const [chronik, setChronik] = useState(false);
   const [druck, setDruck] = useState(false);
-  if (!abenteuer) return <><h1>{l.titel}</h1><p className="panel muted">{l.keinAbenteuer}</p></>;
+  if (!abenteuer) return <><header className="page-header"><h1>{l.titel}</h1></header><p className="panel muted">{l.keinAbenteuer}</p></>;
   return (
     <>
-      <div className="row no-print">
-        <h1 className="grow" style={{ margin: 0 }}>{l.titel}</h1>
-        <div role="tablist" className="row" style={{ gap: 6 }}>
-          <button type="button" role="tab" className="chip" aria-selected={!chronik} onClick={() => setChronik(false)}>{l.sitzungen}</button>
-          <button type="button" role="tab" className="chip" aria-selected={chronik} onClick={() => setChronik(true)}>{l.chronik}</button>
+      <header className="page-header no-print">
+        <div className="page-heading-copy">
+          <p className="eyebrow">{abenteuer.data.name}</p>
+          <h1>{l.titel}</h1>
+          <p className="muted">{l.beschreibung}</p>
         </div>
-        <button type="button" onClick={() => setDruck(true)}>{l.drucken}</button>
+        <div className="page-actions">
+          <button type="button" className="quiet-action" onClick={() => setDruck(true)}>{l.drucken}</button>
+        </div>
+      </header>
+      <div role="tablist" aria-label={l.titel} className="row journal-tabs no-print">
+        <button type="button" role="tab" className="chip" aria-selected={!chronik} onClick={() => setChronik(false)}>{l.sitzungen}</button>
+        <button type="button" role="tab" className="chip" aria-selected={chronik} onClick={() => setChronik(true)}>{l.chronik}</button>
       </div>
       {druck && <ChronikDruck abenteuer={abenteuer} l={l} onClose={() => setDruck(false)} />}
       {chronik ? <Chronik abenteuer={abenteuer} l={l} /> : <Sitzungen abenteuer={abenteuer} l={l} />}
@@ -73,7 +81,7 @@ function Sitzungen({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const { aktuell, waehle } = useAuswahl(sitzungen);
   if (sitzungen.length === 0) return <p className="panel muted">{l.leer}</p>;
   return (
-    <div className="arbeit">
+    <div className="arbeit journal-layout">
       <nav className="panel seiten-liste no-print" aria-label={l.sitzungen}>
         <ul>
           {sitzungen.map((s) => {
@@ -93,10 +101,6 @@ function Sitzungen({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
     </div>
   );
 }
-
-const ICON: Record<Ereignis['art'], string> = {
-  szene: '◈', probe: '⚄', wurf: '⚅', 'kampf-start': '⚔', 'kampf-ende': '⚑', schaden: '✦', notiz: '✎', entscheid: '⚖', quest: '❖', belohnung: '✪', aufnahme: '●',
-};
 
 function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
   const { locale } = useApp();
@@ -120,14 +124,14 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
       {laeuft && <p className="hint-box" style={{ margin: 0 }}>{l.laeuftHinweis}</p>}
       <Field label={l.sitzungTitel} value={d.titel} onChange={(v) => change((x) => ({ ...x, titel: v }))} width="min(100%, 480px)" />
 
-      <Section title={l.zeitleiste}>
+      <details className="table-disclosure session-timeline" open={laeuft}>
+        <summary>{l.zeitleiste} ({d.ereignisse.length})</summary>
         {d.ereignisse.length === 0 && <p className="muted" style={{ margin: 0 }}>{l.keineEintraege}</p>}
         <ol className="zeitleiste">
           {d.ereignisse.map((e, i) => (
             <li key={`${e.zeit}-${i}`} className={`ereignis ${e.art}`}>
               <time dateTime={e.zeit}>{zeit(e.zeit, locale)}</time>
-              <span className="ereignis-art" aria-hidden="true">{ICON[e.art]}</span>
-              <span className="sr-only">{l[e.art]}</span>
+              <span className="ereignis-art event-kind">{l[e.art]}</span>
               {gesperrt || laeuft ? (
                 <span className="grow">{e.text}</span>
               ) : (
@@ -135,7 +139,7 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
                   onChange={(ev) => change((x) => ({ ...x, ereignisse: x.ereignisse.map((y, j) => (j === i ? { ...y, text: ev.target.value } : y)) }))} />
               )}
               {!gesperrt && !laeuft && (
-                <button type="button" className="mini no-print" aria-label={l.entfernen} onClick={() => change((x) => ({ ...x, ereignisse: x.ereignisse.filter((_, j) => j !== i) }))}>✕</button>
+                <button type="button" className="quiet-action no-print" onClick={() => change((x) => ({ ...x, ereignisse: x.ereignisse.filter((_, j) => j !== i) }))}>{l.entfernen}</button>
               )}
             </li>
           ))}
@@ -151,7 +155,7 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
             <button type="submit" disabled={!neuText.trim()}>{l.eintragHinzu}</button>
           </form>
         )}
-      </Section>
+      </details>
 
       {!laeuft && (
         <>
@@ -174,12 +178,15 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
                   {gesperrt ? <span className="grow">{f.text}</span> : (
                     <input className="grow" value={f.text} aria-label={l.faeden} onChange={(e) => setLb((x) => ({ ...x, offeneFaeden: x.offeneFaeden.map((y) => (y.id === f.id ? { ...y, text: e.target.value } : y)) }))} />
                   )}
-                  {!gesperrt && <button type="button" className="mini no-print" aria-label={l.entfernen} onClick={() => setLb((x) => ({ ...x, offeneFaeden: x.offeneFaeden.filter((y) => y.id !== f.id) }))}>✕</button>}
+                  {!gesperrt && <button type="button" className="quiet-action no-print" onClick={() => setLb((x) => ({ ...x, offeneFaeden: x.offeneFaeden.filter((y) => y.id !== f.id) }))}>{l.entfernen}</button>}
                 </li>
               ))}
             </ul>
           </Section>
-          <Aufnahmen sitzung={sitzung} beforeConvert={flush} onBusyChange={setTranscribing} />
+          <details className="table-disclosure">
+            <summary>{l.aufnahmen}</summary>
+            <Aufnahmen sitzung={sitzung} beforeConvert={flush} onBusyChange={setTranscribing} />
+          </details>
           {lb.transkript && (
             <TranskriptEditor transkript={lb.transkript} gesperrt={gesperrt || transcribing} abenteuerId={sitzung.doc.parentId} l={l}
               onChange={(t) => setLb((x) => ({ ...x, transkript: t }))} />
@@ -247,14 +254,14 @@ function ChronikEintrag({ s, abenteuerName, l, voll = false }: { s: Sitzung; abe
       {lb.zusammenfassung && <p className="prose" style={{ margin: '0 0 8px' }}>{lb.zusammenfassung}</p>}
       <ul className="chronik-ereignisse">
         {s.ereignisse.filter((e) => voll || (e.art !== 'schaden' && e.art !== 'probe')).map((e, i) => (
-          <li key={i}>{voll && <time>{zeit(e.zeit, locale)} </time>}<span aria-hidden="true">{ICON[e.art]}</span> {e.text}</li>
+          <li key={i}>{voll && <time>{zeit(e.zeit, locale)} </time>}<span className="event-kind">{l[e.art]}</span> {e.text}</li>
         ))}
       </ul>
       {lb.belohnungen && <p style={{ margin: '8px 0 0' }}><strong>{l.belohnungen}:</strong> {lb.belohnungen}</p>}
       {voll && lb.offeneFaeden.length > 0 && (
         <>
           <p style={{ margin: '8px 0 0' }}><strong>{l.faeden}:</strong></p>
-          <ul className="druck-check">{lb.offeneFaeden.map((f) => <li key={f.id}>{f.erledigt ? '☑' : '☐'} {f.text}</li>)}</ul>
+          <ul className="druck-check">{lb.offeneFaeden.map((f) => <li key={f.id}><span className="event-kind">{f.erledigt ? l.erledigt : l.fadenOffen}</span> {f.text}</li>)}</ul>
         </>
       )}
       {voll && lb.transkript && (

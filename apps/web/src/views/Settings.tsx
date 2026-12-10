@@ -81,40 +81,25 @@ export function SettingsView() {
   const problems = themeContrastProblems(current);
   return (
     <>
-      <h1>{t('einst.titel')}</h1>
+      <header className="page-header"><h1>{t('einst.titel')}</h1></header>
       <section className="panel" aria-labelledby="theme-h">
         <h2 id="theme-h">{t('einst.theme')}</h2>
-        <div role="radiogroup" aria-labelledby="theme-h" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12, marginTop: 12 }}>
+        <div role="radiogroup" aria-labelledby="theme-h" className="theme-options">
           {THEMES.map((th) => (
             <button
               key={th.id}
               type="button"
               role="radio"
+              className="theme-option"
               aria-checked={th.id === themeId}
               onClick={() => setThemeId(th.id)}
-              style={{
-                textAlign: 'left',
-                padding: 0,
-                height: 'auto',
-                overflow: 'hidden',
-                borderWidth: th.id === themeId ? 3 : 1,
-                borderColor: th.id === themeId ? 'var(--accent)' : 'var(--line)',
-                color: 'var(--ink)',
-                background: 'var(--panel)',
-              }}
             >
-              <span style={{ display: 'flex', gap: 6, padding: 10, background: th.bg }} aria-hidden="true">
+              <span className="theme-swatches" style={{ background: th.bg }} aria-hidden="true">
                 {[th.panel, th.accent, th.ink].map((c) => (
-                  <span key={c} style={{ width: 26, height: 26, borderRadius: 6, background: c, border: `1px solid ${th.line}` }} />
+                  <span key={c} style={{ background: c, borderColor: th.line }} />
                 ))}
               </span>
-              <span style={{ display: 'block', padding: '8px 10px' }}>
-                <strong style={{ fontFamily: th.headFont }}>{th.name}</strong>
-                <br />
-                <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
-                  {th.description}
-                </span>
-              </span>
+              <span className="theme-option-text"><strong>{th.name}</strong><span className="muted">{th.description}</span></span>
             </button>
           ))}
         </div>

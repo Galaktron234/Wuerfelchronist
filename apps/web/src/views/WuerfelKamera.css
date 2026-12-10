@@ -1,4 +1,4 @@
-.kamera-global { display: grid; gap: .3rem; padding-top: .75rem; border-top: 1px solid var(--border, #7775); }
+.kamera-global { display: grid; gap: .3rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .kamera-global .mini-text { text-align: left; }
 .kamera-klein { font-size: .85rem; }
 .kamera-kurz { width: 86px; }
@@ -7,22 +7,22 @@
 .kamera-saetze form { align-items: flex-end; gap: .6rem; }
 .kamera-saetze .field { min-width: 100px; }
 .kamera-satzliste, .kamera-history { margin: 1rem 0 0; padding: 0; list-style: none; }
-.kamera-satzliste > li { padding: .8rem 0; border-top: 1px solid var(--border, #7775); }
+.kamera-satzliste > li { padding: .8rem 0; border-top: 1px solid var(--line); }
 .kamera-satzliste p { margin: .4rem 0; }
 .kamera-seiten { display: flex; flex-wrap: wrap; gap: .25rem; }
-.kamera-seiten > span { min-width: 1.8rem; padding: .15rem .3rem; text-align: center; border: 1px solid var(--border, #7775); border-radius: 4px; }
+.kamera-seiten > span { min-width: 1.8rem; padding: .15rem .3rem; text-align: center; border: 1px solid var(--line); border-radius: var(--radius); }
 .kamera-seiten > .ok { font-weight: 700; }
 .kamera-wuerfe { display: grid; gap: 1rem; }
-.kamera-wurf { padding: 1rem; border: 1px solid var(--border, #7775); border-radius: 8px; }
-.kamera-wuerfelraster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: .7rem; margin-top: .5rem; }
-.kamera-wuerfelkarte { min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--border, #7775); border-radius: 6px; }
+.kamera-wurf { padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.kamera-wuerfelraster { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin-top: .5rem; }
+.kamera-wuerfelkarte { min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
 .kamera-wuerfelkarte .field { min-width: 0; margin-bottom: .35rem; }
 .kamera-wuerfelkarte .grow { flex-basis: 110px; }
 .kamera-wuerfelkarte input:not([type=checkbox]), .kamera-wuerfelkarte select { width: 100%; }
-.kamera-wuerfelkarte img { object-fit: contain; border-radius: 4px; }
+.kamera-wuerfelkarte img { object-fit: contain; border-radius: var(--radius); }
 .kamera-wuerfelkarte input[type=checkbox], .kamera-bestaetigen input[type=checkbox] { min-height: 0; }
-.kamera-ausgelassen { opacity: .65; }
-.kamera-bestaetigen { display: grid; justify-items: start; gap: .5rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border, #7775); }
-.kamera-history > li { padding: .6rem 0; border-bottom: 1px solid var(--border, #7775); }
+.kamera-ausgelassen { border-style: dashed; background: var(--bg); }
+.kamera-bestaetigen { display: grid; justify-items: start; gap: .5rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.kamera-history > li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .kamera-protokoll details { margin-top: .75rem; }
 @media (max-width: 600px) { .kamera-wurf { padding: .6rem; } .kamera-saetze form .field { flex: 1 1 130px; } }

@@ -6,7 +6,7 @@ import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungStarten, useAk
 import { store } from '../lib/store';
 import { useSzenen } from './Abenteuer';
 import { GegnerKartenDruck } from './Druck';
-import { ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
+import { CloseIcon, ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
 
 const L = {
   de: {
@@ -43,7 +43,7 @@ export function BegegnungenView() {
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuerId ?? '__keins__');
   const { aktuell, warten, waehle: setSel, neu } = useAuswahl(begegnungen);
   const [druck, setDruck] = useState(false);
-  if (!abenteuer) return <><h1>{l.titel}</h1><p className="panel muted">{l.keinAbenteuer}</p></>;
+  if (!abenteuer) return <><header className="page-header"><div className="page-heading-copy"><h1>{l.titel}</h1></div></header><p className="panel muted">{l.keinAbenteuer}</p></>;
   const anlegen = async () => {
     const id = newId('begegnung');
     neu(id);
@@ -51,10 +51,13 @@ export function BegegnungenView() {
   };
   return (
     <>
-      <div className="row">
-        <h1 className="grow" style={{ margin: 0 }}>{l.titel}</h1>
+      <header className="page-header">
+        <div className="page-heading-copy">
+          <p className="eyebrow">{abenteuer.data.name}</p>
+          <h1>{l.titel}</h1>
+        </div>
         <button type="button" onClick={() => setDruck(true)} disabled={begegnungen.length === 0}>{l.karten}</button>
-      </div>
+      </header>
       {druck && <GegnerKartenDruck abenteuer={abenteuer} onClose={() => setDruck(false)} />}
       <div className="arbeit">
         <nav className="panel seiten-liste" aria-label={l.titel}>
@@ -132,7 +135,7 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
                   <input type="number" min={1} value={g.anzahl} aria-label={`${g.name} ${l.anzahl}`}
                     onChange={(e) => set('gegner', d.gegner.map((x) => (x.libraryId === g.libraryId ? { ...x, anzahl: Math.max(1, Math.trunc(Number(e.target.value) || 1)) } : x)))} />
                 </label>
-                <button type="button" aria-label={`${g.name} ${l.entfernen}`} onClick={() => set('gegner', d.gegner.filter((x) => x.libraryId !== g.libraryId))}>✕</button>
+                <button type="button" aria-label={`${g.name} ${l.entfernen}`} onClick={() => set('gegner', d.gegner.filter((x) => x.libraryId !== g.libraryId))}><CloseIcon /></button>
               </li>
             ))}
           </ul>

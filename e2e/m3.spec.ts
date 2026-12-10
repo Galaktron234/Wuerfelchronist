@@ -29,9 +29,11 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await nav.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
   const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
+  await page.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
   await page.getByLabel('Neue Kampagne').fill('Gassen von Gareth');
   await page.getByRole('button', { name: 'Anlegen' }).first().click();
   const kampagne = page.getByRole('region', { name: 'Gassen von Gareth' });
+  await kampagne.getByRole('button', { name: 'Neues Abenteuer', exact: true }).click();
   await kampagne.getByLabel('Neues Abenteuer').fill('Ohne Plan');
   await kampagne.getByRole('button', { name: 'Anlegen' }).click();
   await expect(page.getByRole('heading', { name: 'Ohne Plan' })).toBeVisible();
@@ -40,16 +42,18 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await nav.getByRole('button', { name: 'Spieltisch' }).click();
   await page.getByRole('button', { name: 'Spielabend beginnen' }).click();
   await expect(page.getByText('Dieses Abenteuer hat noch keine Szene.')).toBeVisible();
+  const spontaneSzene = page.locator('details.szene-werkzeug');
+  await spontaneSzene.locator('summary').click();
   await page.getByLabel('Titel der neuen Szene').fill('Taverne zum Keiler');
-  await page.getByRole('button', { name: '+ Spontane Szene' }).click();
+  await spontaneSzene.getByRole('button', { name: 'Anlegen', exact: true }).click();
   await page.getByLabel('Vorlesetext').fill('Rauch hängt unter der Decke.');
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
-  await page.getByRole('button', { name: '✓ Fertig bearbeitet' }).click();
+  await page.getByRole('button', { name: 'Fertig bearbeitet' }).click();
   await expect(page.getByRole('heading', { name: 'Taverne zum Keiler' })).toBeVisible();
   await expect(page.getByText('Rauch hängt unter der Decke.')).toBeVisible();
 
   // Freie Probe, danach in die Szene übernehmen
-  await page.getByRole('button', { name: '+ Freie Probe' }).click();
+  await page.getByRole('button', { name: 'Freie Probe' }).click();
   await page.getByRole('searchbox', { name: 'Talent' }).fill('Sinnessch');
   await page.getByRole('option', { name: /Sinnesschärfe/ }).getByRole('button').click();
   await page.getByRole('button', { name: 'Probe hinzufügen' }).click();
@@ -58,16 +62,17 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Sinnesschärfe · KL\/IN\/IN · ±0/ })).toBeVisible();
 
   // Spontaner NSC
+  await page.locator('summary').filter({ hasText: /^Spontaner NSC$/ }).click();
   await page.getByLabel('Spontaner NSC: Name').fill('Wirt Alrik');
   await page.getByLabel('Spontaner NSC: Rolle').fill('Wirt');
-  await page.getByRole('button', { name: '+ Neuer NSC' }).click();
+  await page.getByRole('button', { name: 'Neuer NSC' }).click();
   await expect(page.getByText('Wirt Alrik (Wirt)')).toBeVisible();
 
   // Die Spieler laufen woanders hin
   await page.getByLabel('Titel der neuen Szene').fill('Verfolgung über die Dächer');
-  await page.getByRole('button', { name: '+ Spontane Szene' }).click();
-  await expect(page.getByRole('button', { name: '✓ Fertig bearbeitet' })).toBeVisible();
-  await page.getByRole('button', { name: '✓ Fertig bearbeitet' }).click();
+  await spontaneSzene.getByRole('button', { name: 'Anlegen', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Fertig bearbeitet' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig bearbeitet' }).click();
   await expect(page.getByRole('heading', { name: 'Verfolgung über die Dächer' })).toBeVisible();
   await page.getByLabel('Szene wechseln').selectOption({ label: '1 · Taverne zum Keiler' });
   await expect(page.getByRole('button', { name: '2 · Verfolgung über die Dächer' })).toBeVisible();
@@ -76,11 +81,13 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   // Kampf mit frei eingetragenem Gegner und Kopie
   const kampf = page.locator('aside.kampf');
   await kampf.getByRole('button', { name: 'Kampf beginnen' }).click();
+  await kampf.locator('summary').filter({ hasText: /^Kämpfer hinzufügen$/ }).click();
   await kampf.getByLabel('Freier Kämpfer: Name').fill('Schläger');
   await kampf.getByLabel('Freier Kämpfer: LeP').fill('20');
   await kampf.getByLabel('Freier Kämpfer: RS').fill('1');
   await kampf.getByRole('button', { name: 'Hinzufügen' }).last().click();
   await kampf.getByRole('button', { name: 'Schläger', exact: true }).click();
+  await kampf.locator('li.kaempfer').filter({ has: page.getByRole('button', { name: 'Schläger', exact: true }) }).locator('summary').filter({ hasText: /^Werte$/ }).click();
   await kampf.getByRole('button', { name: 'Kopie' }).click();
   await expect(kampf.getByRole('button', { name: 'Schläger 2', exact: true })).toBeVisible();
   await kampf.getByLabel('RS Schläger', { exact: true }).fill('2');
@@ -88,10 +95,11 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
 
   // Quest entsteht am Tisch
   const quests = page.getByRole('complementary', { name: 'Quests' });
-  await quests.getByLabel('Neue Quest').fill('Den Dieb fassen');
-  await quests.getByRole('button', { name: 'Hinzufügen' }).click();
+  await quests.locator('summary').filter({ hasText: /^Neue Quest$/ }).click();
+  await quests.getByRole('textbox', { name: 'Neue Quest', exact: true }).fill('Den Dieb fassen');
+  await quests.getByRole('form', { name: 'Neue Quest' }).getByRole('button', { name: 'Hinzufügen' }).click();
   await quests.getByLabel('Neues Ziel Den Dieb fassen').fill('Dieb stellen');
-  await quests.getByRole('button', { name: '+' }).click();
+  await quests.getByRole('button', { name: 'Ziel hinzufügen' }).click();
   await quests.getByRole('checkbox', { name: 'Dieb stellen' }).check();
   await expect(quests.getByRole('checkbox', { name: 'Dieb stellen' })).toBeChecked();
   await quests.getByLabel('Status Den Dieb fassen').selectOption('erledigt');
@@ -106,7 +114,7 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   expect(await werte()).toEqual(expect.arrayContaining(['Spontaner NSC: Wirt Alrik (Wirt)', 'Neue Quest: Den Dieb fassen', 'Den Dieb fassen: ✓ Dieb stellen', 'Den Dieb fassen: erledigt']));
   await page.getByLabel('Titel des Spielabends').fill('Abend in Gareth');
   await page.getByLabel('Zusammenfassung').fill('Die Helden jagten einen Dieb über die Dächer.');
-  await page.getByRole('button', { name: '+ Faden' }).click();
+  await page.getByRole('button', { name: 'Faden hinzufügen' }).click();
   await page.getByLabel('Offene Fäden für nächstes Mal').fill('Wer war der Auftraggeber?');
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
 
