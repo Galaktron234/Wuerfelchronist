@@ -1,12 +1,12 @@
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import { checkAll, dnd2024, dsa5, LibraryEntry, SystemId, t, type CheckResult, type Locale } from '@wuerfelchronist/shared';
+import { checkAll, dnd2024, dsa5, normalizeLibraryEntry, SYNC_MAX_BYTES, SystemId, t, type LibraryEntry, type CheckResult, type Locale } from '@wuerfelchronist/shared';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { checkPassword, countUsers, createFirstUser, createUser, listUsers, login, logout, setPassword, userForSession, type User } from './auth';
+import { changePassword, countUsers, createFirstUser, createUser, listUsers, login, logout, setPassword, userForSession, type User } from './auth';
 import { sicherungAnlegen, sicherungenAuflisten } from './backup';
 import { datenstand, type DB } from './db/database';
 import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
@@ -86,7 +86,7 @@ export function buildApp(opts: AppOptions) {
   let optolith: dsa5.OptolithData | null = null;
   /** Optolith-Rohdaten für den Heldenimport, beim ersten Bedarf geladen. */
   const od = () => (optolith ??= readOptolith(opts.optolithDir));
-  const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024, trustProxy: opts.trustProxy ?? false });
+  const app = Fastify({ logger: false, bodyLimit: SYNC_MAX_BYTES, trustProxy: opts.trustProxy ?? false });
   app.register(cookie);
   app.decorateRequest('user', null);
 
@@ -157,8 +157,7 @@ export function buildApp(opts: AppOptions) {
 
   app.post('/api/auth/passwort', { preHandler: requireUser }, async (req, reply) => {
     const body = z.object({ alt: z.string(), neu: z.string().min(10).max(200) }).parse(req.body);
-    if (!(await checkPassword(db, req.user!.id, body.alt))) return reply.code(403).send({ error: 'altes-passwort-falsch' });
-    await setPassword(db, req.user!.id, body.neu, req.cookies[COOKIE]);
+    if (!(await changePassword(db, req.user!.id, body.alt, body.neu, req.cookies[COOKIE]))) return reply.code(403).send({ error: 'altes-passwort-falsch' });
     return { ok: true };
   });
 
@@ -282,12 +281,13 @@ export function buildApp(opts: AppOptions) {
 
   app.put('/api/library/:id', { preHandler: requireUser }, async (req, reply) => {
     const { id } = z.object({ id: z.string() }).parse(req.params);
-    const entry = LibraryEntry.parse({ ...(req.body as object), id, updatedAt: new Date().toISOString() });
     const existing = getEntry(db, id);
     if (existing?.origin === 'regeldaten') {
       // Regeldaten bleiben unverändert; Abweichungen werden als Variante angelegt.
       return reply.code(409).send({ error: 'regeldaten-schreibgeschuetzt' });
     }
+    const entry = normalizeLibraryEntry({ ...(req.body as object), id, updatedAt: new Date().toISOString() });
+    if (entry.origin === 'regeldaten') return reply.code(403).send({ error: 'regeldaten-schreibgeschuetzt' });
     const check = checkEntry(entry, req.user!.locale, rd());
     upsertEntry(db, entry);
     return { entry, check };

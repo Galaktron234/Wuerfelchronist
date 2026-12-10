@@ -1,4 +1,4 @@
-import { LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
+import { normalizeLibraryEntry, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
 import { nextSeq, type DB } from './db/database';
 
 /** Text für die Volltextsuche: Name, Schlagworte und flache Werte. */
@@ -14,7 +14,7 @@ function searchText(e: LibraryEntry): string {
 }
 
 export function upsertEntry(db: DB, entry: LibraryEntry): void {
-  const e = LibraryEntry.parse(entry);
+  const e = normalizeLibraryEntry(entry);
   const seq = nextSeq(db);
   db.prepare(
     `INSERT INTO library (id, system, kind, name, origin, variant_of, ruleset_version, entry, updated_at, seq)

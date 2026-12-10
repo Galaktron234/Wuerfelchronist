@@ -17,7 +17,7 @@ async function req(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknow
 beforeAll(async () => {
   importSrd(db);
   importOptolith(db);
-});
+}, 60_000); // Full bundled rule imports also run on small CI machines.
 
 describe('Einrichtung und Anmeldung', () => {
   it('erstes Konto wird Admin, danach ist Einrichtung gesperrt', async () => {
@@ -98,6 +98,24 @@ describe('Bibliothek', () => {
     expect(r.status).toBe(200);
     const s = await req('GET', '/api/library?system=dsa5&q=ilka');
     expect(s.body.total).toBe(1);
+  });
+  it('weist strukturell ungültige Kreaturen ab und persistiert Schema-Standardwerte gültiger Einträge', async () => {
+    const id = 'dnd2024:eigen:minimal';
+    const entry = { system: 'dnd2024', kind: 'kreatur', name: 'Minimal', origin: 'manuell', data: {} };
+    expect((await req('PUT', `/api/library/${id}`, entry)).status).toBe(400);
+    expect(db.prepare('SELECT id FROM library WHERE id=?').get(id)).toBeUndefined();
+    const data = { ac: 15, hp: 10, cr: 1, xp: 200, proficiencyBonus: 2, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, eigeneNotiz: 'Behalten' };
+    const saved = await req('PUT', `/api/library/${id}`, { ...entry, data });
+    expect(saved.status).toBe(200);
+    expect(saved.body.entry.data).toMatchObject({ ...data, speed: {}, traits: [], actions: [] });
+    expect(saved.body.check.ok).toBe(true);
+    expect((await req('GET', `/api/library/${id}`)).body.entry).toEqual(saved.body.entry);
+    expect((await req('PUT', `/api/library/${id}`, { ...entry, data: { ...data, abilities: [] } })).status).toBe(400);
+    expect((await req('GET', `/api/library/${id}`)).body.entry).toEqual(saved.body.entry);
+    expect((await req('PUT', '/api/library/dsa5:eigen:invalid', { ...entry, system: 'dsa5' })).status).toBe(400);
+    const forged = await req('PUT', '/api/library/dnd2024:fake-rules', { ...entry, origin: 'regeldaten', data });
+    expect(forged.status).toBe(403);
+    expect(db.prepare('SELECT id FROM library WHERE id=?').get('dnd2024:fake-rules')).toBeUndefined();
   });
 });
 

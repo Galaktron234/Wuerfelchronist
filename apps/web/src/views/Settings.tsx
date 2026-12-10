@@ -76,7 +76,7 @@ function Datensicherung() {
 }
 
 export function SettingsView() {
-  const { t, themeId, setThemeId, locale, setLocale, logout, user } = useApp();
+  const { t, themeId, setThemeId, locale, setLocale, logout, loggingOut, user } = useApp();
   const current = THEMES.find((th) => th.id === themeId) ?? THEMES[0]!;
   const problems = themeContrastProblems(current);
   return (
@@ -134,7 +134,7 @@ export function SettingsView() {
         </label>
         <span className="grow" />
         <span className="muted">{user.displayName}</span>
-        <button type="button" onClick={logout}>
+        <button type="button" onClick={logout} disabled={loggingOut}>
           {t('einst.abmelden')}
         </button>
       </section>

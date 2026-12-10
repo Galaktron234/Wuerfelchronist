@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Austausch, LibraryEntry } from '@wuerfelchronist/shared';
+import { dsa5, type Austausch, type LibraryEntry } from '@wuerfelchronist/shared';
 import { activateAccountStore, accountStoreName, LocalStore, rememberUser, rememberedUser } from '../src/lib/store';
 import { resolveConflict, syncDocuments, syncLibrary, type Fetcher } from '../src/lib/sync';
 import { backupEinspielen } from '../src/lib/austausch';
@@ -9,7 +9,7 @@ const opened: LocalStore[] = [];
 const fresh = () => { const s = new LocalStore(`regression-${counter++}`); opened.push(s); return s; };
 afterEach(async () => { vi.unstubAllGlobals(); vi.restoreAllMocks(); for (const s of opened.splice(0)) await s.delete(); });
 const doc = (id: string, titel: string) => ({ id, type: 'szene', system: 'dsa5', parentId: null, data: { titel }, deleted: false });
-const entry = (id: string, name: string): LibraryEntry => ({ id, name, system: 'dsa5', kind: 'kreatur', origin: 'manuell', data: {}, tags: [], rulings: [], updatedAt: '2026-12-09' });
+const entry = (id: string, name: string): LibraryEntry => ({ id, name, system: 'dsa5', kind: 'kreatur', origin: 'manuell', data: dsa5.leereKreatur(), tags: [], rulings: [], updatedAt: '2026-12-09' });
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 
 function server() {

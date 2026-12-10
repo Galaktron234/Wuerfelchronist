@@ -6,7 +6,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(url: string, init: { method?: string; body?: unknown; accountId?: string } = {}): Promise<T> {
+export async function api<T>(url: string, init: { method?: string; body?: unknown; accountId?: string; signal?: AbortSignal } = {}): Promise<T> {
   // Login/me resolve the current session; other requests must belong to this UI's account.
   const expectedAccount = !['/api/auth/me', '/api/auth/login', '/api/setup'].includes(url) ? (init.accountId ?? store?.accountId) : undefined;
   const res = await fetch(url, {
@@ -14,6 +14,7 @@ export async function api<T>(url: string, init: { method?: string; body?: unknow
     credentials: 'same-origin',
     headers: { ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(expectedAccount ? { 'x-wuerfelchronist-account': expectedAccount } : {}) },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    signal: init.signal,
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new ApiError(res.status, data.error ?? 'fehler');

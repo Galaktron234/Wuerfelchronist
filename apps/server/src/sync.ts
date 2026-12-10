@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SYNC_MAX_CHANGES, type ParentConflict, type SyncConflictReason } from '@wuerfelchronist/shared';
 import { datenstand, nextSeq, type DB } from './db/database';
 
 /**
@@ -29,7 +30,13 @@ export const SyncRequest = z.object({
   cursor: z.number().int().min(0),
   /** Datenstand, mit dem der Browser zuletzt abgeglichen hat (fehlt beim ersten Mal). */
   stand: z.string().optional(),
-  changes: z.array(SyncChange).max(5000),
+  changes: z.array(SyncChange).max(SYNC_MAX_CHANGES).superRefine((changes, ctx) => {
+    const ids = new Set<string>();
+    changes.forEach((c, i) => {
+      if (ids.has(c.id)) ctx.addIssue({ code: 'custom', message: 'Doppelte Dokument-ID', path: [i, 'id'] });
+      ids.add(c.id);
+    });
+  }),
 });
 
 export interface ServerDoc {
@@ -45,7 +52,7 @@ export interface ServerDoc {
 
 export interface SyncResponse {
   accepted: { id: string; version: number }[];
-  conflicts: { id: string; server: ServerDoc | null; reason: 'version' | 'fremd' }[];
+  conflicts: { id: string; server: ServerDoc | null; reason: SyncConflictReason; parent?: ParentConflict }[];
   /** Alle Dokumente, die sich seit dem Cursor geändert haben. */
   pull: ServerDoc[];
   cursor: number;
@@ -91,8 +98,15 @@ export function sync(db: DB, ownerId: string, req: z.infer<typeof SyncRequest>):
     const accepted: SyncResponse['accepted'] = [];
     const conflicts: SyncResponse['conflicts'] = [];
     const get = db.prepare('SELECT * FROM documents WHERE id = ?');
+    const rowsById = new Map<string, DocRow | undefined>();
+    const rowFor = (id: string) => {
+      if (!rowsById.has(id)) rowsById.set(id, get.get(id) as DocRow | undefined);
+      return rowsById.get(id);
+    };
+    // Validate against the whole request. A newly imported parent may follow its child.
+    const candidates = new Map<string, SyncChange>();
     for (const c of req.changes) {
-      const row = get.get(c.id) as DocRow | undefined;
+      const row = rowFor(c.id);
       if (row && row.owner_id !== ownerId) {
         // Jeder SL sieht nur seine eigenen Abenteuer.
         conflicts.push({ id: c.id, server: null, reason: 'fremd' });
@@ -103,7 +117,74 @@ export function sync(db: DB, ownerId: string, req: z.infer<typeof SyncRequest>):
         conflicts.push({ id: c.id, server: row ? toDoc(row) : null, reason: 'version' });
         continue;
       }
-      const version = currentVersion + 1;
+      candidates.set(c.id, c);
+    }
+
+    const ancestry = new Map<string, ParentConflict | null>();
+    const parentProblem = (id: string): ParentConflict | null => {
+      const path = new Set<string>();
+      let next: string | null = id;
+      let problem: ParentConflict | null = null;
+      while (next !== null) {
+        if (path.has(next)) { problem = { id: next, reason: 'zyklus' }; break; }
+        if (ancestry.has(next)) { problem = ancestry.get(next)!; break; }
+        path.add(next);
+        const change = candidates.get(next);
+        const row: DocRow | undefined = change ? undefined : rowFor(next);
+        if (!change && !row) { problem = { id: next, reason: 'fehlt' }; break; }
+        if (row && row.owner_id !== ownerId) { problem = { id: next, reason: 'fremd' }; break; }
+        if (change?.deleted || row?.deleted) { problem = { id: next, reason: 'geloescht' }; break; }
+        next = change ? (change.parentId ?? null) : row!.parent_id;
+      }
+      for (const part of path) ancestry.set(part, problem);
+      return problem;
+    };
+    const problems = new Map<string, ParentConflict>();
+    for (const c of candidates.values()) {
+      const problem = c.deleted ? null : parentProblem(c.id);
+      if (problem) problems.set(c.id, problem);
+    }
+
+    // A stale device must not hide children another device has already uploaded.
+    // Live moves are applied first; remaining children must be deleted in this batch.
+    const deletions = new Set([...candidates.values()].filter((c) => c.deleted).map((c) => c.id));
+    if (deletions.size) {
+      const children = new Map<string, Set<string>>();
+      const childRows = db.prepare('SELECT id, parent_id FROM documents WHERE owner_id = ? AND deleted = 0 AND parent_id IS NOT NULL')
+        .all(ownerId) as { id: string; parent_id: string }[];
+      const addChild = (parent: string, id: string) => {
+        if (!children.has(parent)) children.set(parent, new Set());
+        children.get(parent)!.add(id);
+      };
+      for (const row of childRows) addChild(row.parent_id, row.id);
+      for (const c of candidates.values()) {
+        if (c.deleted || problems.has(c.id)) continue;
+        const old = rowFor(c.id);
+        if (old?.parent_id) children.get(old.parent_id)?.delete(c.id);
+        if (c.parentId) addChild(c.parentId, c.id);
+      }
+      const blocked: { id: string; child: string }[] = [];
+      for (const id of deletions) {
+        const child = [...(children.get(id) ?? [])].find((c) => !deletions.has(c));
+        if (child) blocked.push({ id, child });
+      }
+      for (let i = 0; i < blocked.length; i++) {
+        const { id, child } = blocked[i]!;
+        if (!deletions.delete(id)) continue;
+        problems.set(id, { id: child, reason: 'kinder' });
+        const old = rowFor(id);
+        if (old && !old.deleted && old.parent_id && deletions.has(old.parent_id)) blocked.push({ id: old.parent_id, child: id });
+      }
+    }
+
+    for (const c of candidates.values()) {
+      const row = rowFor(c.id);
+      const problem = problems.get(c.id);
+      if (problem) {
+        conflicts.push({ id: c.id, server: row ? toDoc(row) : null, reason: 'parent', parent: problem });
+        continue;
+      }
+      const version = (row?.version ?? 0) + 1;
       const seq = nextSeq(db);
       db.prepare(
         `INSERT INTO documents (id, owner_id, type, system, parent_id, version, data, deleted, updated_at, updated_by_device, seq)

@@ -14,6 +14,9 @@ const SESSION_DAYS = 30;
 /** Login-Sperre: nach 5 Fehlversuchen innerhalb von 15 Minuten. */
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
+// A precomputed Argon2id hash with the same parameters as hash() for real users.
+// Unknown names must incur one verification, never an additional hash per request.
+const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=19456,t=2,p=1$et3zLNngYUdY/CmjoTA6Bw$xs3m8GRPk+MRunasn0M0T7P4CK5Kjy54hf8gfsVECys';
 
 interface UserRow {
   id: string;
@@ -73,14 +76,28 @@ export function listUsers(db: DB): User[] {
 /** Setzt ein neues Passwort und meldet alle Sitzungen dieses Kontos ab (außer `behalten`). */
 export async function setPassword(db: DB, userId: string, password: string, behalten?: string): Promise<void> {
   if (password.length < 10) throw new Error('Passwort muss mindestens 10 Zeichen haben');
-  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hash(password), userId);
+  const passwordHash = await hash(password);
+  db.transaction(() => writePassword(db, userId, passwordHash, behalten)).immediate();
+}
+
+/** Caller holds the transaction that binds the password update to session revocation. */
+function writePassword(db: DB, userId: string, passwordHash: string, behalten?: string): void {
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, userId);
   db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').run(userId, behalten ?? '');
   db.prepare('DELETE FROM login_attempts WHERE username = (SELECT username FROM users WHERE id = ?)').run(userId);
 }
 
-export async function checkPassword(db: DB, userId: string, password: string): Promise<boolean> {
-  const r = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as { password_hash: string } | undefined;
-  return r ? verify(r.password_hash, password) : false;
+export async function changePassword(db: DB, userId: string, currentPassword: string, password: string, behalten?: string): Promise<boolean> {
+  if (password.length < 10) throw new Error('Passwort muss mindestens 10 Zeichen haben');
+  const previous = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as { password_hash: string } | undefined;
+  if (!previous || !(await verify(previous.password_hash, currentPassword))) return false;
+  const passwordHash = await hash(password);
+  return db.transaction(() => {
+    const current = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as { password_hash: string } | undefined;
+    if (current?.password_hash !== previous.password_hash) return false;
+    writePassword(db, userId, passwordHash, behalten);
+    return true;
+  }).immediate();
 }
 
 export function findUserByName(db: DB, username: string): User | null {
@@ -96,30 +113,32 @@ export type LoginResult = { ok: true; sessionId: string; user: User } | { ok: fa
 
 export async function login(db: DB, username: string, password: string, now = new Date()): Promise<LoginResult> {
   const since = new Date(now.getTime() - LOCK_MINUTES * 60_000).toISOString();
-  const attempts = (
-    db.prepare('SELECT COUNT(*) n FROM login_attempts WHERE username = ? AND at > ?').get(username, since) as { n: number }
-  ).n;
-  if (attempts >= MAX_ATTEMPTS) return { ok: false, reason: 'gesperrt' };
+  // Reserve before awaiting Argon2: concurrent requests count toward the same limit.
+  const allowed = db.transaction(() => {
+    db.prepare('DELETE FROM login_attempts WHERE username = ? AND at <= ?').run(username, since);
+    const attempts = (db.prepare('SELECT COUNT(*) n FROM login_attempts WHERE username = ?').get(username) as { n: number }).n;
+    if (attempts >= MAX_ATTEMPTS) return false;
+    db.prepare('INSERT INTO login_attempts (username, at) VALUES (?, ?)').run(username, now.toISOString());
+    return true;
+  }).immediate();
+  if (!allowed) return { ok: false, reason: 'gesperrt' };
 
   const row = db.prepare('SELECT * FROM users WHERE username = ?').get(username) as UserRow | undefined;
   // Auch bei unbekanntem Namen gleich lange prüfen, damit Namen nicht erraten werden können.
-  const valid = row
-    ? await verify(row.password_hash, password)
-    : (await verify(await hash('x'), password + 'y'), false);
-  if (!row || !valid) {
-    db.prepare('INSERT INTO login_attempts (username, at) VALUES (?, ?)').run(username, now.toISOString());
-    return { ok: false, reason: 'falsch' };
-  }
-  db.prepare('DELETE FROM login_attempts WHERE username = ?').run(username);
-  const sessionId = randomBytes(32).toString('base64url');
-  const expires = new Date(now.getTime() + SESSION_DAYS * 86_400_000).toISOString();
-  db.prepare('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(
-    sessionId,
-    row.id,
-    now.toISOString(),
-    expires,
-  );
-  return { ok: true, sessionId, user: toUser(row) };
+  const valid = await verify(row?.password_hash ?? DUMMY_PASSWORD_HASH, password);
+  if (!row || !valid) return { ok: false, reason: 'falsch' };
+  return db.transaction((): LoginResult => {
+    const current = db.prepare('SELECT * FROM users WHERE id = ?').get(row.id) as UserRow | undefined;
+    // A password reset may have completed while verify() was running.
+    if (!current || current.password_hash !== row.password_hash) return { ok: false, reason: 'falsch' };
+    db.prepare('DELETE FROM login_attempts WHERE username = ?').run(username);
+    const sessionId = randomBytes(32).toString('base64url');
+    const expires = new Date(now.getTime() + SESSION_DAYS * 86_400_000).toISOString();
+    db.prepare('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(
+      sessionId, row.id, now.toISOString(), expires,
+    );
+    return { ok: true, sessionId, user: toUser(current) };
+  }).immediate();
 }
 
 export function userForSession(db: DB, sessionId: string | undefined, now = new Date()): User | null {

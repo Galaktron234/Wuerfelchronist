@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DndMonster } from '../systems/dnd2024/monster';
+import { Dsa5Kreatur } from '../systems/dsa5/kreatur';
 
 export const SystemId = z.enum(['dsa5', 'dnd2024']);
 export type SystemId = z.infer<typeof SystemId>;
@@ -63,3 +65,12 @@ export const LibraryEntry = z.object({
   updatedAt: z.string(),
 });
 export type LibraryEntry = z.infer<typeof LibraryEntry>;
+
+/** Validate structured values once at the storage boundary and retain schema defaults. */
+export function normalizeLibraryEntry(input: unknown): LibraryEntry {
+  const entry = LibraryEntry.parse(input);
+  const schema = entry.system === 'dnd2024' && entry.kind === 'kreatur' ? DndMonster
+    : entry.system === 'dsa5' && (entry.kind === 'kreatur' || entry.kind === 'nsc') ? Dsa5Kreatur : null;
+  // Custom fields remain available in exports; recognized fields get validated defaults.
+  return schema ? { ...entry, data: { ...entry.data, ...schema.parse(entry.data) } } : entry;
+}

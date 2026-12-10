@@ -12,6 +12,7 @@ export interface AppState {
   online: boolean;
   pending: number;
   logout(): void;
+  loggingOut?: boolean;
   /** Gewähltes Abenteuer (Dokument-ID) oder null. */
   abenteuerId: string | null;
   abenteuerSystem: SystemId | null;

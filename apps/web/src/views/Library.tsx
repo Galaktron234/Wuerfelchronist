@@ -1,4 +1,4 @@
-import { dnd2024, type CheckedIssue, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
+import { dnd2024, normalizeLibraryEntry, type CheckedIssue, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -175,15 +175,20 @@ function EntryDetail({ id, system, db }: { id: string; system: SystemId; db: Loc
     return () => { cancelled = true; };
   }, [db, id, system, online]);
   if (!data) return <div className="panel muted">…</div>;
-  const { entry, check } = data;
+  let entry = data.entry;
+  let invalid = false;
+  try { entry = normalizeLibraryEntry(entry); } catch { invalid = true; }
+  const check = invalid ? { ok: false, issues: [], messages: [] } : data.check;
   return (
     <article className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div>
-        <span className="label">{kindLabel(entry.system, entry.kind, locale)}{entry.system === 'dsa5' && typeof entry.data.art === 'string' && ART[entry.data.art] ? ` · ${ART[entry.data.art]![locale]}` : ''}</span>
+        <span className="label">{kindLabel(entry.system, entry.kind, locale)}{entry.system === 'dsa5' && typeof entry.data?.art === 'string' && ART[entry.data.art] ? ` · ${ART[entry.data.art]![locale]}` : ''}</span>
         <h2>{entry.name}</h2>
       </div>
       {check && <CheckBox check={check} />}
-      {entry.system === 'dnd2024' && entry.kind === 'kreatur' ? (
+      {invalid ? (
+        <details><summary>{locale === 'de' ? 'Originaldaten' : 'Original data'}</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(entry.data, null, 2)}</pre></details>
+      ) : entry.system === 'dnd2024' && entry.kind === 'kreatur' ? (
         <DndMonsterView m={entry.data as unknown as dnd2024.DndMonster} />
       ) : entry.system === 'dsa5' && entry.origin === 'regeldaten' ? (
         <Dsa5RegelView data={entry.data} />
@@ -202,8 +207,10 @@ function EntryDetail({ id, system, db }: { id: string; system: SystemId; db: Loc
 }
 
 export function CheckBox({ check }: { check: Check }) {
-  const { t } = useApp();
-  if (check.issues.length === 0) return <p className="ok">{t('bib.geprueft')}</p>;
+  const { t, locale } = useApp();
+  if (check.issues.length === 0) return check.ok
+    ? <p className="ok">{t('bib.geprueft')}</p>
+    : <p className="error" role="alert">{locale === 'de' ? 'Dieser Eintrag enthält ungültige Werte. Prüfe die Originaldaten und importiere den korrigierten Eintrag erneut.' : 'This entry contains invalid values. Check the original data and import the corrected entry again.'}</p>;
   const items = check.issues.map((issue, n) => ({ issue, msg: check.messages[n] }));
   const open = items.filter((x) => !x.issue.ruling);
   const ruled = items.filter((x) => x.issue.ruling);
@@ -299,8 +306,8 @@ export function DndMonsterView({ m }: { m: dnd2024.DndMonster }) {
 }
 
 function GenericData({ data }: { data: Record<string, unknown> }) {
-  const desc = (data.description ?? data.desc) as string | string[] | undefined;
-  const text = Array.isArray(desc) ? desc.join('\n\n') : desc;
+  const desc = data.description ?? data.desc;
+  const text = typeof desc === 'string' ? desc : Array.isArray(desc) ? desc.filter((part) => typeof part === 'string').join('\n\n') : '';
   const rest = Object.entries(data).filter(([k, v]) => !['description', 'desc'].includes(k) && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'));
   return (
     <>

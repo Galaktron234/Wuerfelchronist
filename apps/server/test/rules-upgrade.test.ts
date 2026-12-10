@@ -1,4 +1,4 @@
-import { dsa5, type LibraryEntry } from '@wuerfelchronist/shared';
+import { dnd2024, dsa5, type LibraryEntry } from '@wuerfelchronist/shared';
 import { describe, expect, it } from 'vitest';
 import { openDatabase } from '../src/db/database';
 import { getEntry, recordRuleset, upsertEntry } from '../src/library';
@@ -16,7 +16,7 @@ describe('Aktualisierung der Regeldaten-Darstellung', () => {
       upsertEntry(db, { ...original, data: { ...original.data, hp: -123 } });
       const own: LibraryEntry = {
         id: 'dnd2024:eigen:upgrade-test', system: 'dnd2024', kind: 'kreatur', origin: 'manuell',
-        name: 'Eigener Gegner', data: { hp: 77 }, tags: [], rulings: [], updatedAt: '2026-12-09',
+        name: 'Eigener Gegner', data: { ...dnd2024.parseDndStatblock('Eigener Gegner').value, hp: 77 }, tags: [], rulings: [], updatedAt: '2026-12-09',
       };
       upsertEntry(db, own);
       db.prepare('DELETE FROM meta WHERE key = ?').run(`import:dnd2024:${SRD_VERSION}`);

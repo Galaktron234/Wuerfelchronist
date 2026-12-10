@@ -1,4 +1,4 @@
-import type { LibraryEntry, SystemId } from '@wuerfelchronist/shared';
+import { normalizeLibraryEntry, type LibraryEntry, type ParentConflict, type SyncConflictReason, type SystemId } from '@wuerfelchronist/shared';
 import Dexie, { type Table } from 'dexie';
 import type { WuerfelSatz } from './wuerfel/saetze';
 
@@ -26,7 +26,10 @@ export interface Conflict {
   id: string;
   local: LocalDoc;
   server: LocalDoc | null;
-  reason: 'version' | 'fremd';
+  reason: SyncConflictReason | 'groesse';
+  parent?: ParentConflict;
+  /** UTF-8 request size for a single document that cannot be uploaded. */
+  bytes?: number;
 }
 
 export interface LocalLibraryEntry {
@@ -84,6 +87,7 @@ export class LocalStore extends Dexie {
 
   /** Persist before attempting the network, so offline imports remain recoverable. */
   async saveLibrary(entry: LibraryEntry): Promise<void> {
+    entry = normalizeLibraryEntry(entry);
     await this.library.put({ id: entry.id, system: entry.system, kind: entry.kind, name: entry.name, entry,
       dirty: entry.origin === 'regeldaten' ? 0 : 1, changedAt: crypto.randomUUID() });
   }
@@ -159,6 +163,19 @@ export async function rememberedUser(): Promise<string> {
 
 export async function rememberUser(json: string): Promise<void> {
   await identityMeta.put({ key: 'user', value: json });
+}
+
+/** A late logout must not forget a different account signed in by another tab. */
+export async function forgetUser(accountId: string): Promise<void> {
+  await identities.transaction('rw', identityMeta, async () => {
+    const saved = await identityMeta.get('user');
+    if (!saved) return;
+    try {
+      const user: unknown = JSON.parse(String(saved.value));
+      if (user && typeof user === 'object' && 'id' in user && typeof user.id === 'string' && user.id !== accountId) return;
+    } catch { /* An invalid cached identity cannot be used for offline login. */ }
+    await identityMeta.delete('user');
+  });
 }
 
 export async function activateAccountStore(id: string): Promise<LocalStore> {

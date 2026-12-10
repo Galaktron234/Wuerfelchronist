@@ -1,7 +1,9 @@
 import { liveQuery } from 'dexie';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { store, type LocalDoc, type LocalStore } from './store';
 import { getRecordingState, stopRecording } from './aufnahme';
+import { autosaveRevision, flushAutosave, flushAutosaves, pendingAutosave, queueAutosave, subscribeAutosaves } from './autosave';
+export { flushAutosaves } from './autosave';
 
 /**
  * Lesen und Schreiben der Abenteuer-Dokumente im lokalen Speicher.
@@ -69,6 +71,7 @@ export async function updateData<T>(id: string, change: (data: T) => T): Promise
 
 export async function removeDocTx(id: string): Promise<void> {
   const db = store;
+  await flushAutosaves(db);
   const descendants = (docs: LocalDoc[]) => {
     const ids = new Set([id]);
     const children = new Map<string, string[]>();
@@ -108,50 +111,30 @@ export const removeDoc = (id: string) => removeDocTx(id);
  */
 export function useAutosave<T>(doc: Doc<T> | null | undefined, delay = 500): [T | null, (change: (d: T) => T) => void, boolean, () => Promise<void>] {
   const docStore = store;
-  const [draft, setDraft] = useState<T | null>(doc?.data ?? null);
-  const [dirty, setDirty] = useState(false);
-  // Offene Änderungen als Funktionen: beim Speichern werden sie auf den aktuellen
-  // Stand im Speicher angewendet, damit gleichzeitige Änderungen (z. B. ein neu
-  // gesetzter Ausgang oder ein Abgleich) nicht überschrieben werden.
-  const pending = useRef<{ id: string; db: LocalStore; fns: ((d: T) => T)[] } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const flush = (): Promise<void> => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    const p = pending.current;
-    pending.current = null;
-    if (p) return p.db.updateDoc(p.id, (d) => p.fns.reduce((acc, fn) => fn(acc), d as unknown as T) as unknown as Record<string, unknown>)
-      .then(() => { if (!pending.current) setDirty(false); });
-    return Promise.resolve();
-  };
-
-  // Neues Dokument geladen: offenen Stand des alten speichern, neuen übernehmen.
   const docId = doc?.id ?? null;
-  useEffect(() => {
-    void flush();
-    setDraft(doc?.data ?? null);
-    setDirty(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docId]);
+  const revision = useSyncExternalStore(subscribeAutosaves, autosaveRevision, autosaveRevision);
+  const pending = docId ? pendingAutosave(docStore, docId) : undefined;
+  const [draft, setDraft] = useState<{ id: string | null; data: T | null }>({ id: docId, data: doc?.data ?? null });
+  const flush = () => docId ? flushAutosave(docStore, docId) : Promise.resolve();
 
-  // Änderungen aus dem Speicher übernehmen, solange lokal nichts offen ist.
+  // Keep the displayed draft until the committed live query catches up. Failed
+  // queues can also restore their draft when an editor is opened again.
   useEffect(() => {
-    if (doc && !pending.current) setDraft(doc.data);
-  }, [doc]);
-
-  useEffect(() => () => { void flush(); }, []);
+    if (!pending) setDraft({ id: docId, data: doc?.data ?? null });
+  }, [docId, doc?.doc.changedAt, doc?.doc.version, doc?.doc.data]);
+  useEffect(() => {
+    if (pending) setDraft({ id: docId, data: pending.draft as unknown as T });
+  }, [revision, docId]);
+  useEffect(() => () => {
+    if (docId) void flushAutosave(docStore, docId).catch(() => undefined);
+  }, [docStore, docId]);
 
   const change = (fn: (d: T) => T) => {
     if (!doc) return;
-    if (!pending.current || pending.current.id !== doc.id) pending.current = { id: doc.id, db: docStore, fns: [] };
-    pending.current.fns.push(fn);
-    setDraft((cur) => (cur === null ? cur : fn(cur)));
-    setDirty(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(flush, delay);
+    queueAutosave(docStore, doc.id, (draft.id === doc.id ? draft.data : doc.data) as unknown as Record<string, unknown>,
+      (data) => fn(data as unknown as T) as unknown as Record<string, unknown>, delay);
   };
-  return [draft, change, dirty, flush];
+  return [pending ? pending.draft as unknown as T : draft.id === docId ? draft.data : doc?.data ?? null, change, !!pending, flush];
 }
 
 /**

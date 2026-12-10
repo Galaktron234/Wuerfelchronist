@@ -21,21 +21,32 @@ function feldname(pfad: string): string {
 }
 
 export function WerteblockImport({ system, onSaved }: { system: SystemId; onSaved(): void }) {
-  const { t, user } = useApp();
+  const { t, user, locale } = useApp();
   const [text, setText] = useState('');
   const [result, setResult] = useState<ParseResponse | null>(null);
   const [sourceTitle, setSourceTitle] = useState('');
   const [page, setPage] = useState('');
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   async function parse() {
+    if (busy) return;
+    setBusy(true);
     setMessage('');
-    setResult(await api<ParseResponse>('/api/library/parse', { method: 'POST', body: { system, text } }));
+    setError('');
+    setResult(null);
+    try { setResult(await api<ParseResponse>('/api/library/parse', { method: 'POST', body: { system, text } })); }
+    catch { setError(locale === 'de' ? 'Werteblock konnte nicht gelesen werden. Prüfe den Text und die Verbindung und versuche es erneut.' : 'The stat block could not be read. Check the text and connection and try again.'); }
+    finally { setBusy(false); }
   }
 
   async function save(withRuling: boolean) {
-    if (!result) return;
+    if (!result || busy) return;
+    setBusy(true);
+    setMessage('');
+    setError('');
     const id = `${system}:eigen:${crypto.randomUUID()}`;
     const open = result.check.issues.filter((i) => !i.ruling);
     const entry: LibraryEntry = {
@@ -46,10 +57,13 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
         ? open.map((i) => ({ ruleId: i.ruleId, targetId: id, path: i.path, reason, author: user.displayName, decidedAt: new Date().toISOString() }))
         : [],
     };
-    const r = await api<{ check: Check }>(`/api/library/${encodeURIComponent(id)}`, { method: 'PUT', body: entry });
-    setResult({ ...result, check: r.check });
-    setMessage(t('wb.gespeichert'));
-    onSaved();
+    try {
+      const r = await api<{ check: Check }>(`/api/library/${encodeURIComponent(id)}`, { method: 'PUT', body: entry });
+      setResult({ ...result, check: r.check });
+      setMessage(t('wb.gespeichert'));
+      onSaved();
+    } catch { setError(locale === 'de' ? 'Nicht gespeichert. Prüfe die Werte und die Verbindung; der Entwurf bleibt hier erhalten.' : 'Not saved. Check the values and connection; your draft is retained here.'); }
+    finally { setBusy(false); }
   }
 
   const hasOpen = result ? result.check.issues.some((i) => !i.ruling) : false;
@@ -73,8 +87,9 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
         )}
       </div>
       <div className="row">
-        <button type="button" onClick={parse} disabled={!text.trim()}>{t('wb.erkennen')}</button>
+        <button type="button" onClick={parse} disabled={busy || !text.trim()}>{t('wb.erkennen')}</button>
       </div>
+      {error && <p className="error" role="alert">{error}</p>}
       {result && (
         <>
           <div className="row">
@@ -87,9 +102,9 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             {message && <span className="ok" role="status">{message}</span>}
             {hasOpen ? (
-              <button type="button" className="primary" disabled={!reason.trim() || !sourceTitle.trim()} onClick={() => save(true)}>{t('wb.entscheid')}</button>
+              <button type="button" className="primary" disabled={busy || !reason.trim() || !sourceTitle.trim()} onClick={() => save(true)}>{t('wb.entscheid')}</button>
             ) : (
-              <button type="button" className="primary" disabled={!sourceTitle.trim()} onClick={() => save(false)}>{t('wb.speichern')}</button>
+              <button type="button" className="primary" disabled={busy || !sourceTitle.trim()} onClick={() => save(false)}>{t('wb.speichern')}</button>
             )}
           </div>
         </>

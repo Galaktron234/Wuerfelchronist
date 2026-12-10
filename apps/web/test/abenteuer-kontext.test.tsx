@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor, within, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dnd2024, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
+import { dnd2024, dsa5, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
 import { AppContext, erlaubterBereich, sichtbareBereiche, SECTIONS, type AppState } from '../src/lib/app-context';
 import { activateAccountStore, type LocalStore } from '../src/lib/store';
 import { LibraryView } from '../src/views/Library';
@@ -8,7 +8,7 @@ import { HeroesView } from '../src/views/Heroes';
 
 let db: LocalStore;
 const provider = (system: SystemId, node: React.ReactNode, online = false) => <AppContext.Provider value={{ locale: 'de', online, abenteuerSystem: system } as AppState}>{node}</AppContext.Provider>;
-const entry = (system: SystemId, name: string): LibraryEntry => ({ id: `${system}:monster`, system, kind: 'kreatur', name, origin: 'manuell', data: {}, tags: [], rulings: [], updatedAt: '2026-12-10' });
+const entry = (system: SystemId, name: string): LibraryEntry => ({ id: `${system}:monster`, system, kind: 'kreatur', name, origin: 'manuell', data: system === 'dsa5' ? dsa5.leereKreatur() : dnd2024.parseDndStatblock(name).value, tags: [], rulings: [], updatedAt: '2026-12-10' });
 async function account() { db = await activateAccountStore(crypto.randomUUID()); return db; }
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); if (db) await db.delete(); });
 
