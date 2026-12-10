@@ -30,7 +30,7 @@ const dice = (...werte: number[]): WurfWert[] => werte.map((wert) => ({ art: 'w2
 async function confirm(db: LocalStore, id: string, wuerfel: WurfWert[], overrides: Partial<BestaetigterWurf> = {}) {
   await bestaetigeWurf(db, { id, zeit: new Date().toISOString(), spieler: 'Mira', heldId: null, sitzungId: 'sitzung:test', wuerfel, ...overrides });
 }
-const game = () => render(<AppContext.Provider value={context}><SpieltischView /></AppContext.Provider>);
+const game = () => render(<AppContext.Provider value={{ ...context, user: { id: opened.at(-1)!.accountId! } as AppState['user'] }}><SpieltischView /></AppContext.Provider>);
 async function apply(view: ReturnType<typeof render>, usage: string, id: string, fuerKaempfer?: string) {
   const select = await view.findByLabelText(`Bestätigter Wurf · ${usage}`);
   await waitFor(() => expect(within(select).getByRole('option', { name: /Mira/ })).toBeDefined());

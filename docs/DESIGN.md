@@ -1,97 +1,127 @@
 # Würfelchronist: Gestaltung und Bedienkonzept
 
-Arbeitsstand **1.3.0** · **10.12.2026**.
+Arbeitsstand **1.4.0** · **10.12.2026**.
 
-Die Oberfläche verbindet die Klarheit eines Arbeitswerkzeugs mit der Ruhe eines gesetzten
-Spielleiterbuchs. Linear, Stripe und Braun dienen als Referenzen für Hierarchie und Präzision.
-Die mittelalterliche Anmutung entsteht durch Schrift, Materialfarben und großzügigen Raum.
-Jede Ansicht gewichtet ihre Hauptaufgabe; weitere Werkzeuge werden bei Bedarf geöffnet.
+Die Oberfläche ist ein persönlicher Arbeitsplatz für die Spielleitung. Aus den Referenzen
+D&D Beyond und Roll20 übernimmt das Konzept zwei gewünschte Eigenschaften: gut durchsuchbare
+Inhalte und eine große zentrale Arbeitsfläche. Abenteuer, Regelsystem und aktuelle Aufgabe
+bleiben erkennbar. Der Umfang und die Entscheidungen aus dem Interview stehen im
+[UI/UX-Plan](UI-UX-PLAN.md).
 
-## Farben und Themes
+## Farben und Darstellungen
 
-Die Standardpalette **Aventurien** verwendet folgende Rollen:
+Zwei Darstellungen verwenden dieselben Komponenten und dieselbe Informationshierarchie:
 
-| Rolle | Farbwert | Verwendung |
+| Rolle | Pergament | Abendlicht |
 | --- | --- | --- |
-| Pergament | `#F5F1E8` | Seitenhintergrund |
-| Helles Papier | `#FCFAF5` | Eingaben und Arbeitsflächen |
-| Tinte / Ink | `#292720` | Lesetext und Beschriftungen |
-| Gedämpfte Tinte | `#666055` | ergänzende Angaben |
-| Siegelrot | `#763D32` | Hauptaktionen und Auswahl |
-| Olive | `#475B44` | Bestätigung und positiver Status |
-| Trennlinie | `#D9D2C4` | Gliederung von Abschnitten und Zeilen |
+| Seitenhintergrund | `#F5F1E8` | `#24211F` |
+| Arbeitsflächen und Eingaben | `#FCFAF5` | `#2D2926` |
+| Haupttext | `#292720` | `#F0E9DF` |
+| Ergänzende Angaben | `#666055` | `#C2B5A7` |
+| Hauptaktion und Auswahl | `#763D32` | `#D3A28C` |
+| Trennlinien | `#D9D2C4` | `#514943` |
+| Bestätigung | `#475B44` | `#B3C49C` |
 
-Die vier bestehenden Theme-IDs bleiben erhalten; alle verwenden dieselbe Hierarchie:
+**Pergament** verbindet helles Papier mit Tinte und Siegelrot. **Abendlicht** verwendet warmes
+Dunkelgrau, helle Schrift und Kupfer. Die mittelalterliche Anmutung entsteht durch diese Farben
+und die Schrift; Flächen bleiben ruhig und gut lesbar. Keine Neonverläufe, Glüheffekte oder
+Emoji-Navigation. Ein ausgewähltes Element ist auch an Beschriftung, Rahmen oder Form erkennbar.
 
-| Theme | ID | Charakter |
-| --- | --- | --- |
-| Aventurien | `aventurien` | Helles Pergament, Tinte, Siegelrot |
-| Finsterwald | `finsterwald` | Dunkles Moos, Kreide, Messing |
-| Küste | `kueste` | Kalk, Treibholz, Seegrün |
-| Düster | `duester` | Asche, warmer Stein, Kupfer |
+Die persönliche Auswahl wird im Konto gespeichert und auf dessen Geräte abgeglichen. Die
+Option **Darstellung des Abenteuers verwenden** ist zunächst ausgeschaltet. Erst nach bewusster
+Aktivierung darf das geöffnete Abenteuer die Darstellung bestimmen, auch in dessen allgemeinen
+Einstellungen. Ohne Abenteuer gilt wieder die persönliche Auswahl. Die Einstellungsseite benennt
+Auswahl, wirksame Darstellung und Ursprung getrennt.
 
-Theme-Auswahl erfolgt über auswählbare Zeilen mit Farbproben. Text, Zustände und Auswahl bleiben
-auch durch Beschriftung beziehungsweise Form erkennbar. Browserrahmen und Manifest verwenden
-Farben aus derselben Palette. Die Textkontraste werden anhand der Theme-Tokens geprüft.
+Die technischen IDs bleiben `aventurien` und `duester`. Bereits gespeicherte Werte `kueste` und
+`finsterwald` werden beim Lesen auf Pergament beziehungsweise Abendlicht abgebildet. Das lädt
+bestehende Abenteuer ohne eine Umschreibung ihrer Inhalte. Es gibt keine weiteren auswählbaren
+Farbvarianten.
 
-## Typografie, Maße und Zeichen
+Ein externes Startskript setzt die bekannte Darstellung vor React und den ersten Styles.
+Die effektive Abenteuerdarstellung wird je Tab gesichert, damit ein anderes offenes Abenteuer
+beim Neuladen nicht dessen Farben einsetzen kann. Offline gewählte Änderungen bleiben lokal
+vorgemerkt. Der Kontoabgleich verwendet Revisionsprüfungen, verwirft veraltete Antworten und
+zeigt ausstehende oder fehlgeschlagene Übertragungen an.
 
-- **EB Garamond** für Überschriften und Vorlesetext; **Inter** für Navigation, Eingaben und
-  dichte Informationen. Beide Schriften werden lokal über `@fontsource` ausgeliefert.
-- **8-px-Grundraster** für Abstände: 8, 16, 24, 32, 40 und 48 px. Kleine optische Zwischenräume
-  ergänzen das Raster; Abstände trennen Aufgaben und Informationsstufen.
-- **1-px-Linien** gliedern Register, Tabellen und Nebenbereiche. Flächen sind matt, Ecken knapp
-  gerundet. Breite und Abstand bestimmen die Gewichtung der Bereiche.
-- **1,5-px-Linien** für einfache Funktionszeichen und das reduzierte Würfelzeichen. Aktionen
-  tragen verständliche Textlabels; ein Zeichen ersetzt keine notwendige Beschriftung.
-- Hauptbedienelemente haben mindestens 44 px Höhe; Tastaturfokus erhält einen sichtbaren Umriss.
-  Dekorative Neonfarben, Glüheffekte und Emoji-Navigation gehören nicht zum Konzept.
+## Typografie, Raster und Bedienziele
 
-## Aufbau der Arbeitsbereiche
+- **EB Garamond** für Überschriften und Vorlesetext, **Inter** für Navigation, Eingaben und Tabellen.
+  Beide Schriften werden lokal über `@fontsource` ausgeliefert.
+- **8-px-Grundraster:** 8, 16, 24, 32, 40 und 48 px ordnen Abstände nach Informationsstufe.
+- **1-px-Trennlinien** gliedern Zeilen und Arbeitsbereiche. Breite und Raum gewichten Inhalte;
+  gleichförmige Dreier-Kartenraster gehören nicht zum Aufbau.
+- Einfache **1,5-px-Funktionszeichen** unterstützen wenige Aktionen mit verständlichem Text.
+- Hauptaktionen und Navigation haben mindestens **44 px Bedienhöhe**. Tastaturfokus bleibt
+  sichtbar; der Sprunglink **Zum Inhalt** führt direkt in die Arbeitsfläche.
+- Die geprüften Text-/Flächenpaare der beiden Farbpaletten müssen mindestens **4,5:1** erreichen.
+  Die automatisierte Tokenprüfung ersetzt keine vollständige Browserprüfung.
 
-**Übersicht:** breites Kampagnenregister links, schmaler Importbereich rechts. Abenteuer sind
-Zeilen innerhalb ihrer Kampagne. Import und Beispiele zeigen eine Vorschau mit ausdrücklicher
-Bestätigung. Auf kleineren Bildschirmen folgt der Importbereich unter dem Register.
+## Arbeitsfläche und Navigation
 
-**Spieltisch:** die aktuelle Szene erhält den größten Raum. Vorlesetext, Proben und Fortsetzung
-bilden die Hauptaufgabe; Kampf und Quests stehen daneben oder auf schmalen Bildschirmen darunter.
-Der Lesemodus zeigt den Vorlesetext großflächig.
+Die Kopfleiste enthält Produkt, aktives Abenteuer, Regelsystem und Konto. Die nächste Zeile
+führt unmittelbar zu Übersicht, Spieltisch, Würfelkamera, Logbuch, Bibliothek und Vorbereitung.
+Begegnungen und Helden bleiben erreichbar, ebenso Einstellungen und Abmelden. Eine dauerhafte
+Seitenleiste nimmt keinen Platz von der Arbeitsfläche weg.
 
-**Bibliothek:** eine schmale Ergebnisliste führt zur breiten Detailansicht.
-**Logbuch:** Zusammenfassung und offene Fäden stehen nach dem Abend vorn; Zeitleiste und
-Aufnahmen bleiben über klar benannte Details erreichbar.
+Auf schmaleren Bildschirmen öffnet **Bereiche** dieselbe Navigation. Escape und Bereichswechsel
+schließen sie; danach erhält der passende Auslöser beziehungsweise Arbeitsbereich den Fokus.
+Laufende Kamera und Aufnahme haben eine eigene sichtbare Statuszeile, auch bei geschlossenem
+Menü. Der Verbindungs- und Abgleichstatus mit dem Zugang zu Konflikten steht unter der Arbeitsfläche.
 
-## Interaktion und Fokus
+| Bereich | Gewichtung |
+| --- | --- |
+| Übersicht | Breites Register mit Abenteuerzeilen; Import als schmalerer Nebenbereich |
+| Vorbereitung | Datensatzliste und größere Bearbeitungsfläche; Reiter für Szenen, NSCs, Quests und Prüfung |
+| Spieltisch | Aktuelle Szene und Vorlesetext im Schwerpunkt; Kampf und Quests daneben oder darunter |
+| Würfelkamera | Große Kamerafläche; Einrichtung und Wurfprüfung klar zugeordnet |
+| Bibliothek | Kategorie und Suche über einer schmalen Ergebnisliste; breites Eintragsdetail |
+| Helden | Figurenliste mit ausgewähltem Charakter und dessen Detailansicht |
+| Logbuch | Spielabend oder Chronik; Zusammenfassung und offene Fäden vor der Zeitleiste |
 
-Anlageformulare öffnen erst über **Neue Kampagne** oder **Neues Abenteuer**. Der Fokus wandert
-in das erste Feld; Abbrechen oder Escape führt ihn zum Auslöser zurück und erhält den Entwurf.
-Während Schreibvorgängen verhindern gesperrte Bedienelemente doppelte Aufträge. Fehler werden
-am Vorgang angezeigt und erhalten die Angaben für einen erneuten Versuch.
+Tablet-Ansichten ordnen die Nebenbereiche unter dem Hauptinhalt an, wenn zwei Spalten die
+Bedienung einengen würden. Formulare öffnen bei Bedarf. Sekundäre Werkzeuge wie **Spontaner NSC**,
+**Werte** oder **Aufnahmen und Transkription** bleiben aufklappbar.
 
-Die Navigation zeigt die Hauptaufgaben direkt. **Vorbereitung** öffnet Bibliothek, Begegnungen,
-Helden und Würfelkamera. Mobil öffnet **Bereiche** das Menü. Ein Bereichswechsel schließt es und
-setzt den Fokus in den Arbeitsbereich. Sekundäre Werkzeuge wie **Spontaner NSC**, **Werte** oder
-**Aufnahmen und Transkription** verwenden native aufklappbare Bereiche.
-Aktive Aufnahme und Kamera zeigen ihren Status und die Stopptasten auch bei geschlossenem
-Mobilmenü. Die normale Verbindungsanzeige bleibt im Menü.
+## Verhalten bei Navigation und Neuladen
 
-## Umsetzung
+Ein normaler Einstieg ohne konkrete Adresse öffnet die Übersicht. Gültige Hash-Adressen
+enthalten dagegen Abenteuer, Hauptbereich, Unterreiter und ausgewählten Datensatz. Echte Links
+ermöglichen neue Tabs; Browser-Zurück und -Vorwärts folgen denselben Speicherregeln wie normale
+Navigation. Host-Nginx benötigt für diese Adressen keine zusätzliche Weiterleitung.
 
-Die Grundlage liegt in [styles.css](../apps/web/src/styles.css),
-[themes.ts](../apps/web/src/lib/themes.ts) und [marke.tsx](../apps/web/src/marke.tsx).
-Bedienwege beschreibt die [Anleitung](ANLEITUNG.md), den aktuellen Prüfstand das
-[Handover](HANDOVER.md#aufbau-und-prüfbefehle).
+Beim Bereichswechsel wird die zuletzt benutzte Unteransicht dieses Kontos und Abenteuers
+wieder geöffnet. Suche, Filter und geöffnete Zusatzbereiche sind vorübergehend. Fehlende,
+gelöschte oder unzugängliche Ziele führen zu einem Hinweis; sie werden nicht durch einen
+anderen bearbeitbaren Datensatz ersetzt. Noch ladende Dokumente haben einen eigenen Ladezustand.
 
-## Gemeinsame Würfelmerkmale (1.2.0)
+Neue Texte werden pro Konto und Kontext lokal gesichert. Eine zusätzliche Kopie je Tab
+bewahrt konkurrierende Fassungen; die Auswahl zwischen ihnen erfolgt ausdrücklich. Bereits
+bestehende Editoren führen ein Journal für Neuladen während der Autosave-Verzögerung. Bei
+überlappenden Änderungen, Löschungen oder Speicherfehlern zeigt die Oberfläche die betroffene
+Fassung und bietet Wiederholung beziehungsweise Export an. Ausgeblendete Formulare oder
+fehlgeschlagene Speicherversuche leeren keine Eingaben.
 
-Ein einzelner Abschnitt in der Kameraansicht zeigt Anzahl und Stand der freigegebenen Vorlagen.
-Die Beitragsaktion erscheint nur an einem einzelnen geeigneten Würfel mit gültigem Wert. Erst
-nach der Vorschau folgt der zweite, ausdrückliche Schritt zum Teilen. Keine Änderung an der
-primären Wurfbestätigung. Die Moderation steht getrennt unter den allgemeinen Einstellungen und
-zeigt kompakte Vorschau, Würfelart, Wert und Entscheidung als Zeile, statt eines weiteren Grids.
+## Bestehende Kameraabläufe
 
-## Vortrainierte Erkennung (1.3.0)
+Die Wurfbestätigung bleibt die Hauptaktion der Kamera. Vortrainierte Erkennung zeigt Download,
+Initialisierung, Inferenz oder Fehler am zugehörigen Werkzeug; ein späterer Vorschlag ersetzt
+keine manuelle Korrektur. Ein gemeinsames Würfelmerkmal wird erst nach Vorschau und ausdrücklicher
+Freigabe übertragen. Administrative Moderation liegt in den allgemeinen Einstellungen.
 
-Ein Schalter und ein Status in der Würfelkamera zeigen Download, Initialisierung, laufende
-Inferenz und Fehler. Modellvorschläge werden direkt bei der betreffenden Zahl gekennzeichnet.
-Manuelles Korrigieren und Bestätigen bleiben auch während eines Downloads möglich.
+## Code und Prüfung
+
+- Rahmen und Fokusführung: [WorkspaceShell.tsx](../apps/web/src/views/WorkspaceShell.tsx).
+- Raster und Komponenten: [styles.css](../apps/web/src/styles.css),
+  [WuerfelKamera.css](../apps/web/src/views/WuerfelKamera.css).
+- Darstellung: [themes.ts](../apps/web/src/lib/themes.ts),
+  [appearance.ts](../apps/web/src/lib/appearance.ts), [theme-init.js](../apps/web/public/theme-init.js).
+- Navigation: [navigation.ts](../apps/web/src/lib/navigation.ts) und
+  [view-state.tsx](../apps/web/src/lib/view-state.tsx).
+- Lokale Texte: [drafts.ts](../apps/web/src/lib/drafts.ts) und
+  [autosave-journal.ts](../apps/web/src/lib/autosave-journal.ts).
+
+Die Bedienwege stehen in der [Anleitung](ANLEITUNG.md), tatsächlich ausgeführte Prüfungen und
+verbleibende Grenzen im [Handover](HANDOVER.md). Die Browserprüfung der neuen Gestaltung ist in
+`e2e/ui-ux.spec.ts` und dem UI-Workflow vorbereitet; sie konnte in dieser Arbeitsumgebung nicht
+laufen. Die Codeumsetzung gilt deshalb noch nicht als visuell auf echten Geräten abgenommen.

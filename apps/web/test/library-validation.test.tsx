@@ -9,7 +9,7 @@ import { WerteblockImport } from '../src/views/WerteblockImport';
 
 const monster = { ac: 15, hp: 10, cr: 1, xp: 200, proficiencyBonus: 2, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } };
 const entry = (data: Record<string, unknown>): LibraryEntry => ({ id: 'dnd2024:eigen:test', system: 'dnd2024', kind: 'kreatur', name: 'Testmonster', origin: 'manuell', data, tags: [], rulings: [], updatedAt: '2026-12-10' });
-const wrap = (node: React.ReactNode) => <AppContext.Provider value={{ locale: 'de', online: false, abenteuerSystem: 'dnd2024' } as AppState}>{node}</AppContext.Provider>;
+const wrap = (node: React.ReactNode) => <AppContext.Provider value={{ user: { id: db?.accountId ?? 'read-only-test' }, locale: 'de', online: false, abenteuerSystem: 'dnd2024' } as AppState}>{node}</AppContext.Provider>;
 let db: LocalStore | undefined;
 async function setup() { db = await activateAccountStore(`library-validation-${crypto.randomUUID()}`); return db; }
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); if (db) await db.delete(); db = undefined; });

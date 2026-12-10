@@ -3,12 +3,19 @@
 > Standard für V1 ist die [native Installation mit Host-Nginx](INSTALLATION.md).
 > Diese Anleitung gilt ausschließlich bei bewusst gewähltem Containerbetrieb.
 
-**Version 1.3.0 · Dokumentationsstand: 10.12.2026.** Repository:
+**Version 1.4.0 (Release-Kandidat) · Dokumentationsstand: 10.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 `x86_64` oder `aarch64`/ARM64. Docker führt diese Varianten in seiner
 [Oracle-Linux-Anleitung](https://docs.docker.com/engine/install/oraclelinux/) auf.
 Ein echter Start auf deinem VPS wurde durch die Dokumentationsprüfung nicht ersetzt.
+Vor einer Veröffentlichung müssen die Workflows **Oberfläche – Navigation und Darstellung**
+und **Würfelmodelle – echte Inferenz** sowie die nativen Linux-Builds erfolgreich sein.
+Die Versionsangabe allein bestätigt diese Prüfungen nicht.
+Paketinstallation, automatisierte Codeprüfungen, Typprüfung und Produktionsbuild konnten in der
+Arbeitsumgebung ausgeführt werden. Der Download echter Browser wurde mit HTTP 403 blockiert;
+echte Modellgewichte sind für diesen Arbeitsstand hier nicht verifiziert. Den aktuellen
+Prüfstand und die noch ausstehenden Nachweise beschreibt [HANDOVER.md](HANDOVER.md).
 
 ## Aufbau und Wahl des Webservers
 
@@ -34,10 +41,10 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.3.0**.
+Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.4.0**.
 Alle technischen Kennungen verwenden den
 vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
-das lokale Image `wuerfelchronist:1.3.0`, der Verwaltungsbefehl `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.4.0`, der Verwaltungsbefehl `wuerfelchronist`,
 die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
 `WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
@@ -263,16 +270,20 @@ Gewichte (ca. 183 MB) separat beim ersten ruhigen Wurf im Browser; vorhandene Mu
 manuelle Eingabe funktionieren ohne diese Gewichte. Die globale Bibliothek aus Schema 2
 benötigt keine zusätzlichen Bildmodelldateien. Siehe [Würfelmodelle](WUERFELMODELLE.md).
 
+Beim UI-Update von **1.3.0 auf 1.4.0** bleiben die Modellrevision und Dateien unverändert;
+ein erneuter Modelldownload ist dafür nicht nötig. Ein neues Browsergerät muss die benötigten
+Modelle weiterhin beim ersten Gebrauch laden.
+
 ## Daten, SELinux und Sicherungen
 
 | Speicherort | Inhalt | Durch `wuerfelchronist sichern` enthalten? |
 | --- | --- | --- |
-| `daten/wuerfelchronist.db` | Konten, synchronisierte Dokumente, Bibliothek, Regeldaten und gemeinsame Würfelmerkmale | Ja |
+| `daten/wuerfelchronist.db` | Konten, Darstellungspräferenzen, synchronisierte Dokumente, Bibliothek, Regeldaten und gemeinsame Würfelmerkmale | Ja |
 | `daten/sicherungen/` | Komprimierte Datenbankkopien | Hier werden neue Sicherungen abgelegt |
 | `daten/modelle/` | Heruntergeladene Modelle | Nein; separat kopieren oder erneut laden |
 | `.env` | Domain, Zeitzone und Betriebswerte | Nein |
 | Compose-Volumes `caddy-daten`, `caddy-config` | Caddy-Zertifikate, Schlüssel und Zustand | Nein |
-| Browsergerät | Audio, Kamerakalibrierung, Würfelsätze und lokale Wurfwarteschlange | Nein |
+| Browsergerät | Audio, Kamerakalibrierung, Würfelsätze, lokale Wurfwarteschlange, offene Entwürfe und noch nicht abgeglichene Änderungen | Nein |
 
 `compose.yaml` bindet `./daten:/daten:Z` und die Caddy-Datei mit `:ro,Z` ein. Die `Z`-Kennzeichnung
 berücksichtigt SELinux für diese projektspezifischen Bind-Mounts. Der App-Einstieg richtet den
@@ -349,6 +360,11 @@ Nach fünf falschen Passwörtern ist ein Konto 15 Minuten gesperrt. Ein Admin bz
 
 ## Aktualisieren
 
+Für **1.4.0** zunächst die erfolgreichen UI- und Würfelmodellprüfungen des vorgesehenen
+Repository-Stands prüfen. Die native Release-Pipeline veröffentlicht weiterhin erst nach allen
+Prüfungen und vier vollständigen Dateien: AMD64-/ARM64-Archiv sowie jeweils die SHA-256-Datei.
+Ein Docker-Build aus `main` wartet nicht automatisch auf diese Release-Freigabe.
+
 Im **bisherigen Installationsordner und Compose-Projekt** ausführen:
 
 ```sh
@@ -370,6 +386,19 @@ bereits vorhandenen Images. Bei Bundle-Übertragung kann der Pull-Schritt stattd
 Daten und Caddy-Volumes bleiben bei normalen Containerneustarts erhalten. `docker compose down -v`
 würde benannte Volumes löschen und gehört nicht zu diesem Updateablauf. Wer die Nginx-Alternative
 verwendet, behält deren zusätzliche `-f`-Optionen bei und aktualisiert/startet nur `app`.
+
+Version 1.4.0 verwendet **SQLite-Schema 3** für kontogebundene Themes und den ausdrücklichen
+Abenteuer-Override. Versionen 1.2.0/1.3.0 bringen Schema 2 mit; ältere 1.0.x-/1.1.0-Stände werden
+zunächst von Schema 1 auf 2 und anschließend auf 3 migriert. Bestehende Konten und Abenteuer
+bleiben erhalten. Die Sicherung vor dem Update aufbewahren: Für eine Rückkehr zu 1.3.0 oder
+älter werden sowohl das alte Image als auch die Vorab-Sicherung benötigt. Das alte Programm
+kann Schema 3 nicht öffnen. Die Rückkehr-Sicherung mit dem Verwaltungsbefehl des alten Images
+einspielen; der Wiederherstellungsbefehl aus 1.4.0 migriert ältere Sicherungen erneut auf Schema 3.
+
+Die Navigation nutzt `#/…`-Adressen und benötigt keine zusätzlichen Nginx-Rewrite-Regeln.
+Nach dem Update offene Arbeit speichern, alle App-Tabs und App-Fenster schließen und erneut
+öffnen, damit der neue Offline-Appcache aktiv wird. Browserdaten erhalten: Darin liegen lokale
+Entwürfe, Aufnahmen und Kameraeinstellungen.
 
 ## Domain wechseln
 
@@ -398,10 +427,11 @@ Erstelle neben `compose.yaml` eine eigene Datei `compose.nginx.local.yaml`:
 services:
   app:
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3200:3000"
 ```
 
-Der App-Port ist damit nur am Loopback-Interface des VPS erreichbar. Bei einem Nginx **im Container**
+Der App-Port ist damit am Loopback-Interface unter **127.0.0.1:3200** erreichbar; im Container
+bleibt er 3000. Das Beispiel entspricht dem bereits verwendeten Nginx-Ziel. Bei einem Nginx **im Container**
 zeigt `127.0.0.1` auf diesen Container; dafür ist stattdessen ein gemeinsam eingerichtetes
 Container-Netz erforderlich. Die folgende Vorlage gilt ausdrücklich für Host-Nginx.
 
@@ -422,7 +452,7 @@ bereits vorhandene `location /` entsprechend ersetzen, keinen zweiten gleichnami
 client_max_body_size 20m;
 
 location / {
-    proxy_pass http://127.0.0.1:3000;
+    proxy_pass http://127.0.0.1:3200;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Host $host;

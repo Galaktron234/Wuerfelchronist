@@ -16,8 +16,9 @@ describe('Datensicherung', () => {
     const dir = tmp();
     const dbDatei = join(dir, 'wuerfelchronist.db');
     const db = openDatabase(dbDatei);
-    expect(db.pragma('user_version', { simple: true })).toBe(2);
+    expect(db.pragma('user_version', { simple: true })).toBe(3);
     db.prepare("INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES ('u1','anna','Anna','x','2026')").run();
+    db.prepare("INSERT INTO appearance_preferences VALUES ('u1', 'duester', 1, 4)").run();
     const s = await sicherungAnlegen(db, join(dir, 'sicherungen'), { now: new Date(2026, 11, 9, 3) });
     expect(s.datei).toBe('wuerfelchronist-2026-12-09.db.gz');
     expect(s.groesse).toBeGreaterThan(0);
@@ -29,6 +30,7 @@ describe('Datensicherung', () => {
     expect(existsSync(alt)).toBe(true);
     const neu = new Database(dbDatei, { readonly: true });
     expect(neu.prepare('SELECT username FROM users').all()).toEqual([{ username: 'anna' }]);
+    expect(neu.prepare('SELECT * FROM appearance_preferences').all()).toEqual([{ user_id: 'u1', theme_id: 'duester', allow_adventure_theme: 1, revision: 4 }]);
     neu.close();
   });
 

@@ -1,6 +1,6 @@
 /**
- * Themes pro Abenteuer. Jedes Theme setzt CSS-Variablen; die Oberfläche nutzt nur diese.
- * Gedämpfte Papier-, Tinten- und Erdtöne; Theme-IDs bleiben für gespeicherte Abenteuer stabil.
+ * Zwei Darstellungen für die gesamte Anwendung. Alte Abenteuer-IDs werden beim Lesen
+ * zugeordnet; gespeicherte Abenteuer werden dabei nicht verändert.
  */
 
 export interface Theme {
@@ -25,7 +25,7 @@ export interface Theme {
 export const THEMES: Theme[] = [
   {
     id: 'aventurien',
-    name: 'Aventurien',
+    name: 'Pergament',
     description: 'Helles Pergament, Tinte, Siegelrot',
     bg: '#F5F1E8',
     panel: '#FCFAF5',
@@ -42,44 +42,8 @@ export const THEMES: Theme[] = [
     headFont: "'EB Garamond', Georgia, serif",
   },
   {
-    id: 'finsterwald',
-    name: 'Finsterwald',
-    description: 'Dunkles Moos, Kreide, Messing',
-    bg: '#20251F',
-    panel: '#272C25',
-    line: '#4C5145',
-    ink: '#ECE9DE',
-    muted: '#B9BBAA',
-    accent: '#C8B58D',
-    onAccent: '#20251F',
-    nav: '#1C211B',
-    onNav: '#ECE9DE',
-    warnBg: '#3D3323',
-    warnInk: '#E8C994',
-    okInk: '#B3C49C',
-    headFont: "'EB Garamond', Georgia, serif",
-  },
-  {
-    id: 'kueste',
-    name: 'Küste',
-    description: 'Kalk, Treibholz, Seegrün',
-    bg: '#EEEFE8',
-    panel: '#FAFBF7',
-    line: '#CDD2C7',
-    ink: '#26332D',
-    muted: '#5B655C',
-    accent: '#38574E',
-    onAccent: '#FAFBF7',
-    nav: '#E3E8E1',
-    onNav: '#26332D',
-    warnBg: '#F0E4CC',
-    warnInk: '#674718',
-    okInk: '#475B44',
-    headFont: "'EB Garamond', Georgia, serif",
-  },
-  {
     id: 'duester',
-    name: 'Düster',
+    name: 'Abendlicht',
     description: 'Asche, warmer Stein, Kupfer',
     bg: '#24211F',
     panel: '#2D2926',
@@ -97,7 +61,20 @@ export const THEMES: Theme[] = [
   },
 ];
 
+export function normaliseThemeId(id: unknown): 'aventurien' | 'duester' {
+  return id === 'duester' || id === 'finsterwald' ? 'duester' : 'aventurien';
+}
+
+export function knownThemeId(id: unknown): boolean {
+  return typeof id === 'string' && ['aventurien', 'duester', 'finsterwald', 'kueste'].includes(id);
+}
+
+export function themeFor(id: unknown): Theme {
+  return THEMES.find((theme) => theme.id === normaliseThemeId(id))!;
+}
+
 export function applyTheme(theme: Theme, root: HTMLElement = document.documentElement): void {
+  root.dataset.theme = theme.id;
   const vars: Record<string, string> = {
     '--bg': theme.bg,
     '--panel': theme.panel,

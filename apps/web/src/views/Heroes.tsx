@@ -1,9 +1,10 @@
 import { dnd2024, type dsa5, type SystemId } from '@wuerfelchronist/shared';
 import { DndHeldEditor } from './DndHeld';
-import { WuerfelKameraView } from './WuerfelKamera';
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useApp } from '../lib/app-context';
+import { useDraft } from '../lib/drafts';
+import { SelectionPending, useViewItem } from '../lib/view-state';
 import { useLive } from '../lib/docs';
 import { store, type LocalDoc, type LocalStore } from '../lib/store';
 import { CloseIcon } from './ui';
@@ -50,37 +51,20 @@ const ABGELEITET: [keyof Held['abgeleitet'], string, string][] = [
   ['aw', 'AW', 'DO'], ['ini', 'INI', 'INI'], ['gs', 'GS', 'MOV'], ['schip', 'SchiP', 'FP'],
 ];
 
-const TABS = {
-  de: { helden: 'Helden', kamera: 'Würfelkamera', bereich: 'Helden und Würfel' },
-  en: { helden: 'Heroes', kamera: 'Dice camera', bereich: 'Heroes and dice' },
-};
-
-/** Helden und Würfelkamera. Die Kameralaufzeit bleibt beim Wechsel des Reiters aktiv. */
+/** Die Würfelkamera hat einen eigenen, direkt erreichbaren Arbeitsbereich. */
 export function HeroesView({ system }: { system: SystemId }) {
   return <SystemHelden key={system} system={system} />;
 }
 
 function SystemHelden({ system }: { system: SystemId }) {
   const [db] = useState(() => store);
-  const { locale } = useApp();
-  const t = TABS[locale];
-  const [tab, setTab] = useState<'helden' | 'kamera'>('helden');
-  return (
-    <>
-      <div role="tablist" aria-label={t.bereich} className="row" style={{ gap: 6 }}>
-        {(['helden', 'kamera'] as const).map((x) => (
-          <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} onClick={() => setTab(x)}>{t[x]}</button>
-        ))}
-      </div>
-      {tab === 'helden' ? <HeldenListe db={db} system={system} /> : <WuerfelKameraView />}
-    </>
-  );
+  return <HeldenListe db={db} system={system} />;
 }
 
 function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
-  const { locale, online, t } = useApp();
+  const { locale, online, t, go } = useApp();
   const l = L[locale];
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useViewItem();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -91,11 +75,12 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
     list.sort((a, b) => String((a.data as unknown as HeldDoc).held.name).localeCompare(String((b.data as unknown as HeldDoc).held.name)));
     return list;
   };
-  const docs = useLive(load, [db.name, system], [] as LocalDoc[]);
+  const loaded = useLive<LocalDoc[] | undefined>(load, [db.name, system], undefined);
+  const docs = loaded ?? [];
   // Ersten Helden vorauswählen. Eine gerade angelegte Auswahl nicht zurücksetzen, auch wenn sie
   // einen Moment später in der Liste erscheint.
   useEffect(() => {
-    if (!selected && docs[0]) setSelected(docs[0].id);
+    if (!selected && docs[0]) setSelected(docs[0].id, true);
   }, [docs, selected]);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -133,7 +118,7 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
     setSelected(list[0]?.id ?? null);
   };
 
-  const [ddbLink, setDdbLink] = useState('');
+  const [ddbLink, setDdbLink, clearDdbLink] = useDraft(`helden/${system}/beyond-link`);
   const ddbSpeichern = async (r: { held: dnd2024.DndHeld; pruefen: ('rk' | 'tp')[] }) => {
     if (system !== 'dnd2024') return;
     const alle = await load();
@@ -150,7 +135,7 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
     setBusy(true);
     try {
       await ddbSpeichern(await api<{ held: dnd2024.DndHeld; pruefen: ('rk' | 'tp')[] }>('/api/heroes/dndbeyond', { method: 'POST', body: { link: ddbLink }, accountId: db.accountId }));
-      setDdbLink('');
+      clearDdbLink(ddbLink);
     } catch (err) {
       const key = `ddb.${err instanceof ApiError ? err.message : 'nicht-erreichbar'}` as keyof Lx;
       setMeldung({ ok: false, text: l[key] ?? l.fehler });
@@ -186,6 +171,7 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
           <p className="eyebrow">{t(`system.${system}`)}</p>
           <h1>{l.titel}</h1>
         </div>
+        <button type="button" className="quiet-action" onClick={() => go('wuerfelkamera')}>{locale === 'de' ? 'Würfelkamera öffnen' : 'Open dice camera'}</button>
         {system === 'dsa5' ? <>
         <input ref={fileRef} type="file" accept=".json,application/json" className="sr-only" aria-label={l.importieren} onChange={(e) => void onFile(e)} />
         <button type="button" className="primary" disabled={busy} onClick={() => fileRef.current?.click()}>{l.importieren}</button>
@@ -203,10 +189,10 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
         </label>
       </form>}
       {meldung && <p className={meldung.ok ? 'ok' : 'warn'} role="status" style={{ margin: 0 }}>{meldung.text}</p>}
-      {docs.length === 0 ? (
+      {loaded === undefined ? <p className="panel muted" role="status">{locale === 'de' ? 'Charaktere werden geladen …' : 'Loading characters …'}</p> : docs.length === 0 ? (
         <section className="panel muted">{system === 'dsa5' ? l.leer : locale === 'de' ? 'Noch keine D&D-Charaktere. Lege einen an oder importiere ihn aus D&D Beyond.' : 'No D&D characters yet. Create one or import it from D&D Beyond.'}</section>
       ) : (
-        <div className="row" style={{ alignItems: 'flex-start' }}>
+        <div className="hero-workspace">
           <ul className="panel hero-list" aria-label={l.titel}>
             {docs.map((d) => {
               const h = (d.data as unknown as HeldDoc).held;
@@ -228,6 +214,7 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
           {current && (current.system === 'dnd2024'
             ? <DndHeldEditor key={current.id} id={current.id} onRemove={() => void remove(current)} />
             : <HeldBogen key={current.id} doc={current.data as unknown as HeldDoc} l={l} onRemove={() => void remove(current)} />)}
+          {selected && !current && <SelectionPending />}
         </div>
       )}
     </>

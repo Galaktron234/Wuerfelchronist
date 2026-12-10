@@ -19,7 +19,7 @@ afterEach(async () => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); aw
 
 function show(offen: string | null = null) {
   const onOpen = vi.fn(), go = vi.fn();
-  const view = render(<AppContext.Provider value={{ locale: 'de', abenteuerId: offen, setAbenteuerId: onOpen, go } as unknown as AppState}><Uebersicht /></AppContext.Provider>);
+  const view = render(<AppContext.Provider value={{ user: { id: db.accountId! }, locale: 'de', abenteuerId: offen, setAbenteuerId: onOpen, go } as unknown as AppState}><Uebersicht /></AppContext.Provider>);
   return { ...view, onOpen, go };
 }
 
@@ -89,7 +89,7 @@ describe('Kampagnenregister', () => {
     act(() => { fireEvent.submit(north.getByRole('form', { name: 'Abenteuer anlegen' })); fireEvent.submit(north.getByRole('form', { name: 'Abenteuer anlegen' })); });
     await waitFor(() => expect(view.onOpen).toHaveBeenCalledOnce());
     const [stored] = await db.docs.where('type').equals('abenteuer').toArray();
-    expect(stored).toMatchObject({ id: view.onOpen.mock.calls[0]![0], parentId: 'north', system: 'dnd2024', data: { name: 'Der letzte Pass', themeId: 'finsterwald' } });
+    expect(stored).toMatchObject({ id: view.onOpen.mock.calls[0]![0], parentId: 'north', system: 'dnd2024', data: { name: 'Der letzte Pass', themeId: 'duester' } });
   });
 
   it('behält Öffnen und Exportieren in der Zeile und löscht eine Kampagne erst nach Bestätigung', async () => {

@@ -1,6 +1,6 @@
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import { checkAll, dnd2024, dsa5, normalizeLibraryEntry, pruefeGlobalMuster, SYNC_MAX_BYTES, SystemId, t, type LibraryEntry, type CheckResult, type Locale } from '@wuerfelchronist/shared';
+import { AppearanceState, checkAll, dnd2024, dsa5, normalizeLibraryEntry, pruefeGlobalMuster, SYNC_MAX_BYTES, SystemId, t, type LibraryEntry, type CheckResult, type Locale } from '@wuerfelchronist/shared';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync } from 'node:fs';
@@ -13,6 +13,7 @@ import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
 import { dsa5Regeldaten, readOptolith } from './rules-import';
 import { sync, SyncRequest } from './sync';
 import { globaleMuster, musterEinreichen, musterEntscheiden, musterVerwaltung } from './wuerfelmuster';
+import { readAppearance, writeAppearance } from './appearance';
 
 export interface AppOptions {
   db: DB;
@@ -155,6 +156,16 @@ export function buildApp(opts: AppOptions) {
   });
 
   app.get('/api/auth/me', { preHandler: requireUser }, async (req) => ({ user: req.user }));
+
+  app.get('/api/preferences/appearance', { preHandler: requireUser }, async (req, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    return readAppearance(db, req.user!.id);
+  });
+  app.put('/api/preferences/appearance', { preHandler: requireUser, bodyLimit: 1024 }, async (req, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const saved = writeAppearance(db, req.user!.id, AppearanceState.parse(req.body));
+    return saved ?? reply.code(409).send({ error: 'darstellung-geaendert' });
+  });
 
   app.post('/api/auth/passwort', { preHandler: requireUser }, async (req, reply) => {
     const body = z.object({ alt: z.string(), neu: z.string().min(10).max(200) }).parse(req.body);

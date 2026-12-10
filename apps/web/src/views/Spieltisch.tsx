@@ -25,7 +25,9 @@ import {
 } from '@wuerfelchronist/shared';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../lib/app-context';
-import { newId, saveData, updateData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { useDraft, useDraftFields, useDraftSubmit } from '../lib/drafts';
+import { ViewLoading } from '../lib/view-state';
+import { newId, updateData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
 import { ereignis, gegnerAusBegegnung, heldenKaempfer, kaempferAusEintrag, kampfStarten, sitzungBeenden, sitzungStarten, trefferAnwenden, useAktiveSitzung, type TrefferErgebnis } from '../lib/kampf';
 import { stopRecording } from '../lib/aufnahme';
 import { store } from '../lib/store';
@@ -95,6 +97,7 @@ export function SpieltischView() {
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const sitzung = useAktiveSitzung(abenteuerId);
   const szenen = useSzenen(abenteuerId);
+  if (abenteuerId && abenteuer === undefined) return <ViewLoading title={l.titel} />;
   if (!abenteuer) return <><header className="page-header"><h1>{l.titel}</h1></header><p className="panel muted">{l.keinAbenteuer}</p></>;
   if (!sitzung) {
     return (
@@ -124,11 +127,13 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
   const { go } = useApp();
   const szenen = useSzenen(abenteuer.id);
   const [jetzt, setJetzt] = useState(Date.now());
-  const [notiz, setNotiz] = useState('');
+  const [notiz, setNotiz, clearNotiz] = useDraft(`${sitzung.id}/spieltisch/notiz`);
+  const notizSubmit = useDraftSubmit();
   const notizRef = useRef<HTMLInputElement>(null);
   const [bearbeiten, setBearbeiten] = useState(false);
   const [lesen, setLesen] = useState(false);
-  const [spontanTitel, setSpontanTitel] = useState('');
+  const [spontanTitel, setSpontanTitel, clearSpontanTitel] = useDraft(`${abenteuer.id}/spieltisch/neue-szene`);
+  const szeneSubmit = useDraftSubmit();
   // Gerade angelegte Szene: bis sie in der Liste auftaucht, keine andere Szene ersatzweise zeigen.
   const [erwartet, setErwartet] = useState<string | null>(null);
   useEffect(() => {
@@ -154,11 +159,11 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
   const wartet = erwartet !== null && !szenen.some((x) => x.id === erwartet);
   const aktuell = wartet ? null : (gefunden ?? szenen[0] ?? null);
 
-  const notieren = () => {
+  const notieren = async () => {
     const text = notiz.trim();
     if (!text) return;
-    void updateData<Sitzung>(sitzung.id, (x) => ({ ...x, ereignisse: [...x.ereignisse, ereignis('notiz', text, aktuell?.id)] }));
-    setNotiz('');
+    await updateData<Sitzung>(sitzung.id, (x) => ({ ...x, ereignisse: [...x.ereignisse, ereignis('notiz', text, aktuell?.id)] }));
+    clearNotiz(notiz);
   };
   const szeneWechseln = (id: string) => {
     const z = szenen.find((x) => x.id === id);
@@ -177,17 +182,23 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
     const titel = spontanTitel.trim();
     if (!titel) return;
     const id = newId('szene');
+    const db = store;
     setErwartet(id);
     const nr = Math.max(0, ...szenen.map((x) => x.data.nr)) + 1;
-    await saveData('szene', id, abenteuer.id, abenteuer.data.system, SzeneSchema.parse({ titel, nr }));
-    if (aktuell) await updateData<Szene>(aktuell.id, (d) => (d.ausgaenge.includes(id) ? d : { ...d, ausgaenge: [...d.ausgaenge, id] }));
-    await updateData<Sitzung>(sitzung.id, (x) => ({
-      ...x,
-      aktuelleSzeneId: id,
-      besuchteSzenen: [...x.besuchteSzenen, id],
-      ereignisse: [...x.ereignisse, ereignis('szene', `${titel} (${l.spontan})`, id)],
-    }));
-    setSpontanTitel('');
+    try {
+      await db.transaction('rw', db.docs, async () => {
+        await db.saveDoc({ id, type: 'szene', parentId: abenteuer.id, system: abenteuer.data.system, deleted: false, data: SzeneSchema.parse({ titel, nr }) });
+        if (aktuell) await db.updateDoc(aktuell.id, (data) => {
+          const d = data as unknown as Szene;
+          return d.ausgaenge.includes(id) ? data : { ...data, ausgaenge: [...d.ausgaenge, id] };
+        });
+        await db.updateDoc(sitzung.id, (data) => {
+          const x = data as unknown as Sitzung;
+          return { ...data, aktuelleSzeneId: id, besuchteSzenen: [...x.besuchteSzenen, id], ereignisse: [...x.ereignisse, ereignis('szene', `${titel} (${l.spontan})`, id)] };
+        });
+      });
+    } catch (error) { setErwartet(null); throw error; }
+    clearSpontanTitel(spontanTitel);
     setBearbeiten(true);
   };
   const beenden = async () => {
@@ -215,13 +226,14 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
         </div>
       </header>
       <div className="row cockpit-leiste session-toolbar">
-        <form className="row session-note" onSubmit={(e) => { e.preventDefault(); notieren(); }}>
+        <form className="row session-note" onSubmit={(e) => { e.preventDefault(); void notizSubmit.run(notieren); }}>
           <input ref={notizRef} aria-label={l.notiz} placeholder={l.notiz} value={notiz} onChange={(e) => setNotiz(e.target.value)} />
-          <button type="submit" disabled={!notiz.trim()}>{l.notieren}</button>
+          <button type="submit" disabled={!notiz.trim() || notizSubmit.busy}>{l.notieren}</button>
         </form>
         <AufnahmeKnopf sitzung={sitzung} />
         <ConfirmButton label={l.beenden} confirm={l.wirklich} onConfirm={beenden} />
       </div>
+      {notizSubmit.error && <p className="error" role="alert">{notizSubmit.error}</p>}
       {lesen && aktuell?.data.vorlesetext && (
         <div className="lesemodus" role="dialog" aria-modal="true" aria-label={l.lesemodus}>
           <p className="prose">{aktuell.data.vorlesetext}</p>
@@ -241,10 +253,11 @@ function Cockpit({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; sitzung
           )}
           <details className="table-disclosure szene-werkzeug">
             <summary>{l.spontaneSzene}</summary>
-            <form className="row" onSubmit={(e) => { e.preventDefault(); void spontaneSzene(); }}>
+            <form className="row" onSubmit={(e) => { e.preventDefault(); void szeneSubmit.run(spontaneSzene); }}>
               <input className="grow" aria-label={l.spontanTitel} placeholder={l.spontanTitel} value={spontanTitel} onChange={(e) => setSpontanTitel(e.target.value)} />
-              <button type="submit" disabled={!spontanTitel.trim()}>{l.anlegen}</button>
+              <button type="submit" disabled={!spontanTitel.trim() || szeneSubmit.busy}>{l.anlegen}</button>
             </form>
+            {szeneSubmit.error && <p className="error" role="alert">{szeneSubmit.error}</p>}
           </details>
         </div>
         <div className="cockpit-seite">
@@ -299,17 +312,21 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
   const [probe, setProbe] = useState<Probe | null>(null);
   const [frei, setFrei] = useState<'waehlen' | Probe | null>(null);
   const [geheim, setGeheim] = useState(true);
-  const [nscName, setNscName] = useState('');
-  const [nscRolle, setNscRolle] = useState('');
+  const [nscName, setNscName, clearNscName] = useDraft(`${szene.id}/neuer-nsc/name`);
+  const [nscRolle, setNscRolle, clearNscRolle] = useDraft(`${szene.id}/neuer-nsc/rolle`);
+  const nscSubmit = useDraftSubmit();
   const nscSpontan = async () => {
     const name = nscName.trim();
     if (!name) return;
     const id = newId('nsc');
-    await saveData('nsc', id, abenteuer.id, abenteuer.data.system, NscSchema.parse({ name, rolle: nscRolle.trim() }));
-    await updateData<Szene>(szene.id, (x) => ({ ...x, beteiligte: [...x.beteiligte, { art: 'nsc', ref: id, name, notiz: '' }] }));
-    await updateData<Sitzung>(sitzung.id, (x) => ({ ...x, ereignisse: [...x.ereignisse, ereignis('notiz', `${l.nscSpontan}: ${name}${nscRolle.trim() ? ` (${nscRolle.trim()})` : ''}`, szene.id)] }));
-    setNscName('');
-    setNscRolle('');
+    const db = store;
+    await db.transaction('rw', db.docs, async () => {
+      await db.saveDoc({ id, type: 'nsc', parentId: abenteuer.id, system: abenteuer.data.system, deleted: false, data: NscSchema.parse({ name, rolle: nscRolle.trim() }) });
+      await db.updateDoc(szene.id, (data) => ({ ...data, beteiligte: [...(data as unknown as Szene).beteiligte, { art: 'nsc', ref: id, name, notiz: '' }] }));
+      await db.updateDoc(sitzung.id, (data) => ({ ...data, ereignisse: [...(data as unknown as Sitzung).ereignisse, ereignis('notiz', `${l.nscSpontan}: ${name}${nscRolle.trim() ? ` (${nscRolle.trim()})` : ''}`, szene.id)] }));
+    });
+    clearNscName(nscName);
+    clearNscRolle(nscRolle);
   };
   const ausgaenge = d.ausgaenge.map((id) => szenen.find((s) => s.id === id)).filter(Boolean) as typeof szenen;
 
@@ -382,11 +399,12 @@ function SzeneAmTisch({ szene, nr, szenen, abenteuer, sitzung, onWechsel, l }: {
         )}
         <details className="table-disclosure">
           <summary>{l.nscSpontan}</summary>
-          <form className="row" onSubmit={(e) => { e.preventDefault(); void nscSpontan(); }}>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); void nscSubmit.run(nscSpontan); }}>
             <input aria-label={`${l.nscSpontan}: ${l.nscName}`} placeholder={l.nscName} value={nscName} onChange={(e) => setNscName(e.target.value)} />
             <input aria-label={`${l.nscSpontan}: ${l.nscRolle}`} placeholder={l.nscRolle} value={nscRolle} onChange={(e) => setNscRolle(e.target.value)} />
-            <button type="submit" disabled={!nscName.trim()}>{l.nscNeu}</button>
+            <button type="submit" disabled={!nscName.trim() || nscSubmit.busy}>{l.nscNeu}</button>
           </form>
+          {nscSubmit.error && <p className="error" role="alert">{nscSubmit.error}</p>}
         </details>
       </section>
       <section className="scene-section scene-exits">
@@ -630,10 +648,11 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuer.id);
   const passend = useMemo(() => [...begegnungen].sort((a, b) => Number(b.data.szeneId === szeneId) - Number(a.data.szeneId === szeneId)), [begegnungen, szeneId]);
   const [wahl, setWahl] = useState('');
-  const [frei, setFrei] = useState({ name: '', lp: '', rs: '' });
+  const [frei, setFrei, clearFrei] = useDraftFields(`${sitzung.id}/neuer-kaempfer`, { name: '', lp: '', rs: '' });
+  const freiSubmit = useDraftSubmit();
 
   const setKampf = (fn: (k: Kampf) => Kampf, log?: ReturnType<typeof ereignis>) =>
-    void db.updateDoc(sitzung.id, (data) => {
+    db.updateDoc(sitzung.id, (data) => {
       const x = data as unknown as Sitzung;
       return { ...kampfAendern(x, fn), ereignisse: log ? [...x.ereignisse, log] : x.ereignisse };
     });
@@ -703,14 +722,14 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
           const lp = zahl(frei.lp);
           if (!name || lp === null || lp < 1) return;
           const neu: Kaempfer = { id: crypto.randomUUID(), name, seite: 'gegner', ref: null, ini: null, iniBasis: 0, lp, lpMax: lp, ap: null, apMax: null, rs: zahl(frei.rs) ?? 0, zustaende: [], besiegt: false };
-          setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, neu] }));
-          setFrei({ name: '', lp: '', rs: '' });
+          void freiSubmit.run(async () => { await setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, neu] })); clearFrei(frei); });
         }}>
           <input aria-label={`${l.freierGegner}: ${l.gegnerName}`} placeholder={`${l.freierGegner}: ${l.gegnerName}`} value={frei.name} onChange={(e) => setFrei({ ...frei, name: e.target.value })} style={{ flex: '1 1 140px' }} />
           <input aria-label={`${l.freierGegner}: ${l.lp}`} type="number" placeholder={l.lp} value={frei.lp} onChange={(e) => setFrei({ ...frei, lp: e.target.value })} style={{ width: 70 }} />
           <input aria-label={`${l.freierGegner}: ${l.rs}`} type="number" placeholder={l.rs} value={frei.rs} onChange={(e) => setFrei({ ...frei, rs: e.target.value })} style={{ width: 60 }} />
-          <button type="submit" disabled={!frei.name.trim() || !(zahl(frei.lp) ?? 0)}>{l.hinzu}</button>
+          <button type="submit" disabled={!frei.name.trim() || !(zahl(frei.lp) ?? 0) || freiSubmit.busy}>{l.hinzu}</button>
         </form>
+        {freiSubmit.error && <p className="error" role="alert">{freiSubmit.error}</p>}
       </details>
       <ConfirmButton label={l.kampfEnde} confirm={l.wirklich} onConfirm={() => void updateData<Sitzung>(sitzung.id, (x) => ({
         ...kampfAbschliessen(x, new Date().toISOString()),
@@ -984,15 +1003,19 @@ function QuestsAmTisch({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; s
     () => [...quests].sort((a, b) => QUEST_STATUS.indexOf(a.data.status === 'aktiv' ? 'offen' : a.data.status) - QUEST_STATUS.indexOf(b.data.status === 'aktiv' ? 'offen' : b.data.status) || a.data.titel.localeCompare(b.data.titel)),
     [quests],
   );
-  const [neu, setNeu] = useState('');
+  const [neu, setNeu, clearNeu] = useDraft(`${abenteuer.id}/spieltisch/neue-quest`);
+  const questSubmit = useDraftSubmit();
   const log = (text: string, ref: string) => void updateData<Sitzung>(sitzung.id, (x) => ({ ...x, ereignisse: [...x.ereignisse, ereignis('quest', text, ref)] }));
   const anlegen = async () => {
     const titel = neu.trim();
     if (!titel) return;
     const id = newId('quest');
-    await saveData('quest', id, abenteuer.id, abenteuer.data.system, QuestSchema.parse({ titel, status: 'aktiv' }));
-    log(`${l.questNeu}: ${titel}`, id);
-    setNeu('');
+    const db = store;
+    await db.transaction('rw', db.docs, async () => {
+      await db.saveDoc({ id, type: 'quest', parentId: abenteuer.id, system: abenteuer.data.system, deleted: false, data: QuestSchema.parse({ titel, status: 'aktiv' }) });
+      await db.updateDoc(sitzung.id, (data) => ({ ...data, ereignisse: [...(data as unknown as Sitzung).ereignisse, ereignis('quest', `${l.questNeu}: ${titel}`, id)] }));
+    });
+    clearNeu(neu);
   };
   return (
     <aside className="panel quests-tisch" aria-label={l.quests}>
@@ -1003,10 +1026,11 @@ function QuestsAmTisch({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; s
         </ul>
         <details className="table-disclosure">
           <summary>{l.questNeu}</summary>
-          <form className="row" aria-label={l.questNeu} onSubmit={(e) => { e.preventDefault(); void anlegen(); }}>
+          <form className="row" aria-label={l.questNeu} onSubmit={(e) => { e.preventDefault(); void questSubmit.run(anlegen); }}>
             <input aria-label={l.questNeu} placeholder={l.questNeu} value={neu} onChange={(e) => setNeu(e.target.value)} style={{ flex: '1 1 160px' }} />
-            <button type="submit" disabled={!neu.trim()}>{l.hinzu}</button>
+            <button type="submit" disabled={!neu.trim() || questSubmit.busy}>{l.hinzu}</button>
           </form>
+          {questSubmit.error && <p className="error" role="alert">{questSubmit.error}</p>}
         </details>
       </Section>
     </aside>
@@ -1015,12 +1039,21 @@ function QuestsAmTisch({ abenteuer, sitzung, l }: { abenteuer: Doc<Abenteuer>; s
 
 function QuestZeile({ quest, l, onLog }: { quest: Doc<Quest>; l: Lx; onLog(text: string): void }) {
   // Lokaler Zustand sofort, gespeichert wird im Hintergrund: Häkchen und Status reagieren ohne Flackern.
-  const [d, change] = useAutosave(quest);
+  const [d, change, , flush] = useAutosave(quest);
   const [offen, setOffen] = useState(quest.data.status === 'aktiv');
-  const [ziel, setZiel] = useState('');
+  const [ziel, setZiel, clearZiel] = useDraft(`${quest.id}/spieltisch/neues-ziel`);
+  const zielSubmit = useDraftSubmit();
   if (!d) return null;
   const q = d;
   const set = (fn: (x: Quest) => Quest) => change(fn);
+  const zielAnlegen = async () => {
+    const text = ziel.trim();
+    if (!text) return;
+    const db = store;
+    await flush();
+    await db.updateDoc(quest.id, (data) => ({ ...data, ziele: [...(data as unknown as Quest).ziele, { id: crypto.randomUUID(), text, erledigt: false }] }));
+    clearZiel(ziel);
+  };
   return (
     <li className={`quest-zeile ${q.status}`}>
       <div className="row" style={{ gap: 6 }}>
@@ -1045,16 +1078,11 @@ function QuestZeile({ quest, l, onLog }: { quest: Doc<Quest>; l: Lx; onLog(text:
               <span className={z.erledigt ? 'muted' : undefined}>{z.text}</span>
             </label>
           ))}
-          <form className="row" style={{ gap: 6 }} onSubmit={(e) => {
-            e.preventDefault();
-            const text = ziel.trim();
-            if (!text) return;
-            set((x) => ({ ...x, ziele: [...x.ziele, { id: crypto.randomUUID(), text, erledigt: false }] }));
-            setZiel('');
-          }}>
+          <form className="row" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); void zielSubmit.run(zielAnlegen); }}>
             <input aria-label={`${l.ziel} ${q.titel}`} placeholder={l.ziel} value={ziel} onChange={(e) => setZiel(e.target.value)} style={{ flex: '1 1 140px' }} />
-            <button type="submit" disabled={!ziel.trim()}>{l.zielHinzu}</button>
+            <button type="submit" disabled={!ziel.trim() || zielSubmit.busy}>{l.zielHinzu}</button>
           </form>
+          {zielSubmit.error && <p className="error" role="alert">{zielSubmit.error}</p>}
         </div>
       )}
     </li>

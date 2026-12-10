@@ -131,7 +131,9 @@ export class LocalStore extends Dexie {
   async updateDoc(id: string, change: (data: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
     await this.transaction('rw', this.docs, async () => {
       const d = await this.docs.get(id);
-      if (!d || d.deleted) return;
+      // Callers clear input only after this promise resolves. A removed target
+      // must not look like a successful save or revive a deleted document.
+      if (!d || d.deleted) throw new Error('Das Dokument ist nicht mehr verfügbar.');
       await this.saveDoc({ ...d, data: change(d.data) });
     });
   }

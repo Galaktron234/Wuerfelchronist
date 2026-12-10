@@ -28,9 +28,9 @@ describe('Globale Muster: Authentifizierung, Freigabe und Datenschutz', () => {
   it('migriert eine bestehende V1-Datenbank ohne Konten oder Dokumente zu löschen', () => {
     db.prepare("INSERT INTO documents (id, owner_id, type, version, data, updated_at, seq) VALUES ('doc','a','abenteuer',1,'{}','2026',1)").run();
     // Reconstruct the prior schema; the first migration must remain unchanged.
-    db.exec('DROP TABLE wuerfelmuster; DROP TABLE wuerfelmuster_limit; PRAGMA user_version=1');
+    db.exec('DROP TABLE appearance_preferences; DROP TABLE wuerfelmuster; DROP TABLE wuerfelmuster_limit; PRAGMA user_version=1');
     migrate(db); migrate(db);
-    expect(db.pragma('user_version', { simple: true })).toBe(2);
+    expect(db.pragma('user_version', { simple: true })).toBe(3);
     expect(db.prepare('SELECT owner_id FROM documents WHERE id = ?').get('doc')).toEqual({ owner_id: 'a' });
     expect(db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 3 });
     expect(musterEinreichen(db, 'a', beispiel())).toBe('eingereicht');

@@ -7,7 +7,7 @@ import { LibraryView } from '../src/views/Library';
 import { HeroesView } from '../src/views/Heroes';
 
 let db: LocalStore;
-const provider = (system: SystemId, node: React.ReactNode, online = false) => <AppContext.Provider value={{ locale: 'de', online, abenteuerSystem: system } as AppState}>{node}</AppContext.Provider>;
+const provider = (system: SystemId, node: React.ReactNode, online = false) => <AppContext.Provider value={{ user: { id: db.accountId! }, locale: 'de', online, abenteuerSystem: system } as AppState}>{node}</AppContext.Provider>;
 const entry = (system: SystemId, name: string): LibraryEntry => ({ id: `${system}:monster`, system, kind: 'kreatur', name, origin: 'manuell', data: system === 'dsa5' ? dsa5.leereKreatur() : dnd2024.parseDndStatblock(name).value, tags: [], rulings: [], updatedAt: '2026-12-10' });
 async function account() { db = await activateAccountStore(crypto.randomUUID()); return db; }
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); if (db) await db.delete(); });
@@ -29,15 +29,15 @@ describe('Abenteuerkontext', () => {
     const view = render(provider('dsa5', <LibraryView system="dsa5" />));
     await view.findByRole('button', { name: 'Aventurischer Wolf' });
     expect(view.queryByRole('button', { name: 'Goblin Warrior' })).toBeNull();
-    expect(view.getByRole('button', { name: 'Liturgien' })).toBeDefined();
-    expect(view.queryByRole('button', { name: 'Klassen' })).toBeNull();
+    expect(view.getByRole('option', { name: 'Liturgien' })).toBeDefined();
+    expect(view.queryByRole('option', { name: 'Klassen' })).toBeNull();
     fireEvent.change(view.getByRole('searchbox'), { target: { value: 'Wolf' } });
     view.rerender(provider('dnd2024', <LibraryView system="dnd2024" />));
     expect((view.getByRole('searchbox') as HTMLInputElement).value).toBe('');
     await view.findByRole('button', { name: 'Goblin Warrior' });
     expect(view.queryByRole('button', { name: 'Aventurischer Wolf' })).toBeNull();
-    expect(view.queryByRole('button', { name: 'Liturgien' })).toBeNull();
-    expect(view.getByRole('button', { name: 'Klassen' })).toBeDefined();
+    expect(view.queryByRole('option', { name: 'Liturgien' })).toBeNull();
+    expect(view.getByRole('option', { name: 'Klassen' })).toBeDefined();
   });
 
   it('verwirft eine verspätete Online-Suchantwort des vorigen Systems', async () => {

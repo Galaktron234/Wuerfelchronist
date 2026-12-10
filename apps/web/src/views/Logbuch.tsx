@@ -1,7 +1,9 @@
 import { Sitzung, sprecherName, type Abenteuer, type Kampagne, type Logbuch as LogbuchT } from '@wuerfelchronist/shared';
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
-import { useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { useDraft, useDraftSubmit } from '../lib/drafts';
+import { SelectionPending, useViewSelection, useViewTab, ViewLoading } from '../lib/view-state';
 import { store } from '../lib/store';
 import { Aufnahmen } from './Aufnahme';
 import { ConfirmButton, Field, fmt, LiveInput, Section, TextBlock, useT } from './ui';
@@ -42,8 +44,10 @@ export function LogbuchView() {
   const l = useT(L);
   const { abenteuerId } = useApp();
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
-  const [chronik, setChronik] = useState(false);
+  const [tab, setTab] = useViewTab('sitzungen', ['sitzungen', 'chronik']);
+  const chronik = tab === 'chronik';
   const [druck, setDruck] = useState(false);
+  if (abenteuerId && abenteuer === undefined) return <ViewLoading title={l.titel} />;
   if (!abenteuer) return <><header className="page-header"><h1>{l.titel}</h1></header><p className="panel muted">{l.keinAbenteuer}</p></>;
   return (
     <>
@@ -58,8 +62,8 @@ export function LogbuchView() {
         </div>
       </header>
       <div role="tablist" aria-label={l.titel} className="row journal-tabs no-print">
-        <button type="button" role="tab" className="chip" aria-selected={!chronik} onClick={() => setChronik(false)}>{l.sitzungen}</button>
-        <button type="button" role="tab" className="chip" aria-selected={chronik} onClick={() => setChronik(true)}>{l.chronik}</button>
+        <button type="button" role="tab" className="chip" aria-selected={!chronik} onClick={() => setTab('sitzungen')}>{l.sitzungen}</button>
+        <button type="button" role="tab" className="chip" aria-selected={chronik} onClick={() => setTab('chronik')}>{l.chronik}</button>
       </div>
       {druck && <ChronikDruck abenteuer={abenteuer} l={l} onClose={() => setDruck(false)} />}
       {chronik ? <Chronik abenteuer={abenteuer} l={l} /> : <Sitzungen abenteuer={abenteuer} l={l} />}
@@ -78,7 +82,7 @@ function useSitzungen(abenteuerId: string): Doc<Sitzung>[] {
 function Sitzungen({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const { locale } = useApp();
   const sitzungen = useSitzungen(abenteuer.id);
-  const { aktuell, waehle } = useAuswahl(sitzungen);
+  const { aktuell, warten, waehle } = useViewSelection(sitzungen);
   if (sitzungen.length === 0) return <p className="panel muted">{l.leer}</p>;
   return (
     <div className="arbeit journal-layout">
@@ -98,6 +102,7 @@ function Sitzungen({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
         </ul>
       </nav>
       {aktuell && <SitzungEditor key={aktuell.id} sitzung={aktuell} l={l} />}
+      {warten && <SelectionPending />}
     </div>
   );
 }
@@ -106,7 +111,8 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
   const { locale } = useApp();
   const [roh, change, dirty, flush] = useAutosave(sitzung);
   const [transcribing, setTranscribing] = useState(false);
-  const [neuText, setNeuText] = useState('');
+  const [neuText, setNeuText, clearNeuText] = useDraft(`${sitzung.id}/logbuch/eintrag`);
+  const notizSubmit = useDraftSubmit();
   const [druck, setDruck] = useState(false);
   if (!roh) return null;
   const d = normalisiere(roh);
@@ -114,6 +120,17 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
   const setLb = (fn: (x: LogbuchT) => LogbuchT) => change((x) => ({ ...x, logbuch: fn(normalisiere(x).logbuch) }));
   const laeuft = !d.ende;
   const gesperrt = lb.abgeschlossen;
+  const eintragen = async () => {
+    const text = neuText.trim();
+    if (!text) return;
+    const db = store;
+    await flush();
+    await db.updateDoc(sitzung.id, (data) => {
+      const current = normalisiere(data as unknown as Sitzung);
+      return { ...data, ereignisse: [...current.ereignisse, { zeit: current.ende ?? new Date().toISOString(), art: 'notiz', text }] };
+    });
+    clearNeuText(neuText);
+  };
 
   return (
     <article className="panel editor-main logbuch" style={{ flex: '1 1 640px' }}>
@@ -145,16 +162,12 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
           ))}
         </ol>
         {!gesperrt && !laeuft && (
-          <form className="row no-print" onSubmit={(e) => {
-            e.preventDefault();
-            if (!neuText.trim()) return;
-            change((x) => ({ ...x, ereignisse: [...x.ereignisse, { zeit: x.ende ?? new Date().toISOString(), art: 'notiz', text: neuText.trim() }] }));
-            setNeuText('');
-          }}>
+          <form className="row no-print" onSubmit={(e) => { e.preventDefault(); void notizSubmit.run(eintragen); }}>
             <input className="grow" value={neuText} onChange={(e) => setNeuText(e.target.value)} placeholder={l.eintragHinzu} aria-label={l.eintragHinzu} />
-            <button type="submit" disabled={!neuText.trim()}>{l.eintragHinzu}</button>
+            <button type="submit" disabled={!neuText.trim() || notizSubmit.busy}>{l.eintragHinzu}</button>
           </form>
         )}
+        {notizSubmit.error && <p className="error" role="alert">{notizSubmit.error}</p>}
       </details>
 
       {!laeuft && (
@@ -170,7 +183,10 @@ function SitzungEditor({ sitzung, l }: { sitzung: Doc<Sitzung>; l: Lx }) {
               <TextBlock label={l.belohnungen} value={lb.belohnungen} onChange={(v) => setLb((x) => ({ ...x, belohnungen: v }))} rows={2} />
             </>
           )}
-          <Section title={l.faeden} actions={gesperrt ? undefined : <button type="button" className="no-print" onClick={() => setLb((x) => ({ ...x, offeneFaeden: [...x.offeneFaeden, { id: crypto.randomUUID(), text: '', erledigt: false }] }))}>{l.fadenHinzu}</button>}>
+          <Section title={l.faeden} actions={gesperrt ? undefined : <button type="button" className="no-print" onClick={() => {
+            const faden = { id: crypto.randomUUID(), text: '', erledigt: false };
+            setLb((x) => ({ ...x, offeneFaeden: [...x.offeneFaeden, faden] }));
+          }}>{l.fadenHinzu}</button>}>
             <ul className="check-liste">
               {lb.offeneFaeden.map((f) => (
                 <li key={f.id}>

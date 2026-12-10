@@ -41,13 +41,13 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByText('Gespeichert.')).toBeVisible();
 
-  await nav.getByRole('button', { name: 'Abenteuer', exact: true }).click();
+  await bereichOeffnen(page, 'Vorbereitung');
   await expect(nav.getByText('Hexerpfade · DSA5')).toBeVisible();
 
   // Einstellungen: Held zuordnen, Theme wählen
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
   await page.getByRole('checkbox', { name: 'TEst' }).check();
-  await page.getByRole('radio', { name: /Finsterwald/ }).check();
+  await page.getByRole('radio', { name: /Abendlicht/ }).check();
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
 
   // Szenen
@@ -141,7 +141,7 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await expect(page.getByLabel('Schnellnotiz (N)')).toHaveValue('');
 
   // Druckansicht des Abenteuers mit Gegnerkarten
-  await nav.getByRole('button', { name: 'Abenteuer', exact: true }).click();
+  await bereichOeffnen(page, 'Vorbereitung');
   await page.getByRole('button', { name: 'Drucken …' }).click();
   const druck = page.getByRole('dialog', { name: 'Abend 1: Die Prüfung' });
   await expect(druck.getByRole('heading', { name: '1 · Das Lager' })).toBeVisible();
@@ -156,5 +156,5 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await druck.getByRole('button', { name: 'Schließen' }).click();
   await expect(druck).toHaveCount(0);
   // Alles auf dem Server, bevor das Gerät zugeklappt wird
-  await expect(nav.getByText('Alles abgeglichen')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Alles abgeglichen')).toBeVisible({ timeout: 30_000 });
 });

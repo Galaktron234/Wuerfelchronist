@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import Dexie from 'dexie';
 import { activateAccountStore, type LocalStore } from '../src/lib/store';
 import { useAutosave } from '../src/lib/docs';
 import { failedAutosaves, flushAutosaves, pendingAutosave, queueAutosave } from '../src/lib/autosave';
@@ -40,10 +41,11 @@ describe('Autosave bei Schreibfehlern', () => {
   it('erhält Reihenfolge und zwischenzeitlich gespeicherte Felder, wenn während des Fehlers weiter editiert wird', async () => {
     const { db, doc } = await setup();
     let reject!: (reason: Error) => void;
-    vi.spyOn(db, 'updateDoc').mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+    vi.spyOn(db, 'updateDoc').mockImplementationOnce(() => Dexie.waitFor(new Promise<void>((_resolve, fail) => { reject = fail; })));
     queueAutosave(db, doc.id, doc.data, (d) => ({ ...d, n: Number(d.n) + 1 }), 60_000);
     const writing = flushAutosaves(db);
     const failed = expect(writing).rejects.toThrow('quota');
+    await waitFor(() => expect(reject).toBeTypeOf('function'));
     queueAutosave(db, doc.id, doc.data, (d) => ({ ...d, n: Number(d.n) * 10 }), 60_000);
     reject(new Error('quota'));
     await failed;
@@ -81,11 +83,12 @@ describe('Autosave bei Schreibfehlern', () => {
     const update = db.updateDoc.bind(db);
     let release!: () => void;
     vi.spyOn(db, 'updateDoc').mockImplementationOnce(async (...args) => {
-      await new Promise<void>((resolve) => { release = resolve; });
+      await Dexie.waitFor(new Promise<void>((resolve) => { release = resolve; }));
       await update(...args);
     });
     queueAutosave(db, doc.id, doc.data, (d) => ({ ...d, n: Number(d.n) + 1 }), 60_000);
     const first = flushAutosaves(db), second = flushAutosaves(db);
+    await waitFor(() => expect(release).toBeTypeOf('function'));
     release();
     await Promise.all([first, second]);
     expect((await db.docs.get(doc.id))?.data.n).toBe(1);

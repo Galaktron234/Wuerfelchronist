@@ -1,3 +1,4 @@
+import { bereichOeffnen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -28,7 +29,7 @@ test('M3: Konflikt zwischen zwei Geräten sichtbar machen und lösen', async ({ 
   await anmelden(laptop);
   const navL = laptop.getByRole('navigation', { name: 'Hauptnavigation' });
 
-  await navL.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
+  await bereichOeffnen(laptop, 'Kampagnen & Abenteuer');
   const wechseln = laptop.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
   await laptop.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
@@ -40,12 +41,13 @@ test('M3: Konflikt zwischen zwei Geräten sichtbar machen und lösen', async ({ 
   await laptop.getByRole('tab', { name: 'Quests' }).click();
   await laptop.getByRole('button', { name: '+ Quest anlegen' }).click();
   await laptop.getByLabel('Titel').fill('Der Schlüssel');
-  await expect(navL.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
+  await expect(laptop.getByText('Automatisch gespeichert')).toBeVisible();
+  await expect(laptop.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
 
   // Tablet holt den Stand und öffnet dieselbe Quest
   await anmelden(tablet);
   const navT = tablet.getByRole('navigation', { name: 'Hauptnavigation' });
-  await navT.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
+  await bereichOeffnen(tablet, 'Kampagnen & Abenteuer');
   const region = tablet.getByRole('region', { name: 'Konfliktprobe' });
   await region.getByRole('listitem').filter({ hasText: 'Zwei Geräte' }).getByRole('button', { name: 'Öffnen' }).click();
   await tablet.getByRole('tab', { name: 'Quests' }).click();
@@ -61,9 +63,9 @@ test('M3: Konflikt zwischen zwei Geräten sichtbar machen und lösen', async ({ 
   await expect(tablet.getByText('Automatisch gespeichert')).toBeVisible();
 
   await laptop.context().setOffline(false);
-  await expect(navL.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
+  await expect(laptop.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
   await tablet.context().setOffline(false);
-  const knopf = navT.getByRole('button', { name: '1 Konflikt(e) lösen' });
+  const knopf = tablet.getByRole('button', { name: '1 Konflikt(e) lösen' });
   await expect(knopf).toBeVisible({ timeout: 20_000 });
   await knopf.click();
   const dialog = tablet.getByRole('dialog', { name: 'Abgleich-Konflikte' });
@@ -75,11 +77,11 @@ test('M3: Konflikt zwischen zwei Geräten sichtbar machen und lösen', async ({ 
   await dialog.getByRole('button', { name: 'Schließen' }).click();
   await expect(tablet.getByRole('navigation', { name: 'Quests' }).getByRole('button', { name: 'Der rostige Schlüssel (Kopie)' })).toBeVisible();
   await expect(tablet.getByRole('navigation', { name: 'Quests' }).getByRole('button', { name: 'Der goldene Schlüssel' })).toBeVisible();
-  await expect(navT.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
+  await expect(tablet.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
 
   // Laptop bekommt die Kopie beim nächsten Abgleich
   await laptop.reload();
-  await navL.getByRole('button', { name: 'Abenteuer', exact: true }).click();
+  await bereichOeffnen(laptop, 'Vorbereitung');
   await laptop.getByRole('tab', { name: 'Quests' }).click();
   await expect(laptop.getByRole('navigation', { name: 'Quests' }).getByRole('button', { name: 'Der rostige Schlüssel (Kopie)' })).toBeVisible({ timeout: 20_000 });
 });

@@ -9,6 +9,11 @@ export interface AppState {
   setLocale(l: Locale): void;
   themeId: string;
   setThemeId(id: string): void;
+  allowAdventureTheme?: boolean;
+  setAllowAdventureTheme?(allow: boolean): void;
+  effectiveThemeId?: string;
+  appearanceStatus?: 'loading' | 'synced' | 'pending' | 'error';
+  appearanceStorageError?: boolean;
   online: boolean;
   pending: number;
   logout(): void;
@@ -19,6 +24,10 @@ export interface AppState {
   setAbenteuerId(id: string | null): void;
   section: Section;
   go(section: Section): void;
+  href?(section: Section): string;
+  navigationPending?: boolean;
+  view?: { tab?: string; item?: string };
+  setView?(patch: { tab?: string | null; item?: string | null }, options?: { replace?: boolean }): void;
 }
 
 export const SECTIONS = ['uebersicht', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'spieltisch', 'wuerfelkamera', 'logbuch', 'einstellungen'] as const;

@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.3.0** · Stand: **10.12.2026**.
+Version **1.4.0** · Stand: **10.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
@@ -24,14 +24,45 @@ am Tisch lässt sich alles sofort ändern.
 ## Navigation
 
 Ohne geöffnetes Abenteuer stehen **Kampagnen & Abenteuer** und **Einstellungen** zur Verfügung.
-Mit einem Abenteuer erreichst du **Abenteuer**, **Spieltisch** und **Logbuch** direkt.
-Klappe **Vorbereitung** auf, um **Bibliothek**, **Begegnungen**, **Helden** oder **Würfelkamera**
-zu öffnen. Diese Bereiche verwenden immer das Regelsystem des gewählten Abenteuers.
+Mit einem Abenteuer erreichst du **Spieltisch**, **Würfelkamera**, **Logbuch**, **Bibliothek** und
+**Vorbereitung** direkt. **Begegnungen** und **Helden** stehen daneben. Vorbereitung öffnet die
+Szenen, NSCs, Quests und Einstellungen des Abenteuers. Alle Spielbereiche verwenden das
+Regelsystem des gewählten Abenteuers; Name und System bleiben oben sichtbar.
 
 Auf kleinen Bildschirmen öffnet der Knopf **Bereiche** die Navigation. Nach einem Bereichswechsel
 wird sie wieder geschlossen und der Arbeitsbereich erhält den Tastaturfokus. Mit Escape lässt
-sich das geöffnete Menü schließen. Abgleichstatus, Aufnahme, Kamera und **Abmelden** findest du
-ebenfalls in dieser Navigation. Über **Zum Inhalt** kannst du sie mit der Tastatur überspringen.
+sich das geöffnete Menü schließen. **Abmelden** steht ebenfalls in der Navigation. Laufende
+Aufnahme und Kamera haben darunter eine eigene Statuszeile, die auch bei geschlossenem Menü
+sichtbar bleibt. Den Abgleichstatus und den Zugang zu Konflikten findest du unter der Arbeitsfläche.
+Über **Zum Inhalt** kannst du die Navigation mit der Tastatur überspringen.
+
+### Wieder öffnen und weiterarbeiten
+
+Öffnest du die normale Startadresse, beginnt die App in der Kampagnenübersicht. Ein Neuladen,
+Lesezeichen oder geteilter Direktlink behält dagegen die konkrete Seite: Abenteuer, Bereich,
+Unterreiter und ausgewählter Datensatz bleiben in der Adresse erhalten. Browser-Zurück und
+-Vorwärts funktionieren ebenso. Du kannst einen Bereich über seinen Link in einem neuen Tab öffnen.
+Ein fremdes oder gelöschtes Ziel zeigt einen Hinweis; es öffnet keinen anderen Datensatz an seiner Stelle.
+
+Beim Wechsel zurück in einen Bereich erscheint seine zuletzt gewählte Unteransicht für dieses
+Konto und Abenteuer. Suchtexte, Filter und aufgeklappte Zusatzbereiche werden zurückgesetzt.
+Neue Texteingaben bleiben lokal erhalten, auch wenn du das Formular schließt oder die Seite neu
+lädst. Nach dem Neuladen musst du ein geschlossenes Anlageformular gegebenenfalls erneut öffnen.
+Noch nicht gespeicherte Entwürfe werden nicht auf andere Geräte übertragen.
+
+### Persönliche Darstellung
+
+Unter **Einstellungen → Aussehen** wählst du **Pergament** oder **Abendlicht**. Die Auswahl
+gehört zu deinem Konto und wird auf dessen Geräte abgeglichen. Der angezeigte Status sagt,
+ob die Übertragung abgeschlossen ist. Ohne Verbindung gilt deine Auswahl sofort auf diesem
+Gerät und wird später erneut abgeglichen.
+
+**Darstellung des Abenteuers verwenden** ist zunächst ausgeschaltet. Aktivierst du diese Option,
+verwendet ein geöffnetes Abenteuer seine eigene Darstellung; ohne Abenteuer gilt deine
+persönliche Auswahl. Die Einstellungsseite benennt die tatsächlich verwendete Darstellung und
+ihren Ursprung. Die Abenteuerdarstellung änderst du unter **Vorbereitung → Einstellungen**.
+Ältere Varianten werden den beiden aktuellen Darstellungen zugeordnet: Küste zu Pergament,
+Finsterwald zu Abendlicht.
 
 ## Vorbereitung
 
@@ -69,7 +100,7 @@ bei Seitenwechseln aktiv. Auch vor Beginn eines Spielabends bestätigte neue Kam
   begründest du es als **SL-Entscheid**, dann verschwindet die Warnung.
 - *Einstellungen*: Helden der Gruppe, Stufen (D&D) und Theme des Abenteuers.
 
-**Vorbereitung → Bibliothek**: Nur Regeldaten und eigene Werteblöcke des gewählten Systems (Optolith für DSA5, SRD 5.2.1 für D&D) durchsuchen. Einträge bleiben über Abenteuer desselben Systems hinweg wiederverwendbar. Eigene Gegner legst
+**Bibliothek**: Über **Kategorie** und Suche nur Regeldaten und eigene Werteblöcke des gewählten Systems (Optolith für DSA5, SRD 5.2.1 für D&D) durchsuchen. Einträge bleiben über Abenteuer desselben Systems hinweg wiederverwendbar. Eigene Gegner legst
 du mit *Werteblock einfügen* an: Text aus Regelwiki oder Abenteuer kopieren, „Werte erkennen“,
 Quelle angeben, speichern. Regelverstöße zeigt die App wie Optolith an; jede Regel ist zum
 Nachlesen verlinkt.
@@ -79,9 +110,9 @@ fehlerhafte Einträge zeigen eine Warnung und ihre Originaldaten; sie bleiben er
 den betroffenen Werteblock und importiere ihn erneut. Eigene Einträge sind für die Spielleiter
 dieser Serverinstallation gemeinsam nutzbar; persönliche Abenteuer sind nach Konten getrennt.
 
-**Vorbereitung → Helden**: Im DSA5-Abenteuer werden nur DSA5-Helden mit Optolith-Import angezeigt. Im D&D-Abenteuer stehen nur D&D-Charaktere mit D&D-Beyond-Link (öffentlich), JSON-Import oder manuellem Formular zur Verfügung. Die Charaktere sind weiterhin innerhalb desselben Systems wiederverwendbar; die aktive Gruppe wird in den Abenteuer-Einstellungen ausgewählt.
+**Helden**: Im DSA5-Abenteuer werden nur DSA5-Helden mit Optolith-Import angezeigt. Im D&D-Abenteuer stehen nur D&D-Charaktere mit D&D-Beyond-Link (öffentlich), JSON-Import oder manuellem Formular zur Verfügung. Die Charaktere sind weiterhin innerhalb desselben Systems wiederverwendbar; die aktive Gruppe wird in den Abenteuer-Einstellungen ausgewählt.
 
-**Vorbereitung → Begegnungen**: Gegner aus der Bibliothek zusammenstellen, einer Szene zuordnen, Taktik notieren.
+**Begegnungen**: Gegner aus der Bibliothek zusammenstellen, einer Szene zuordnen, Taktik notieren.
 Für D&D berechnet die App die Schwierigkeit aus den Stufen der Gruppe; für DSA5 stellt sie die Werte
 gegenüber. *Gegnerkarten drucken* macht Karten für den Tisch.
 
@@ -113,13 +144,13 @@ Kampf und Quests stehen daneben, auf kleineren Bildschirmen darunter. Jede Szene
 - **Quests** abhaken oder unter **Neue Quest** ergänzen. **Ziel hinzufügen** legt ein weiteres
   Ziel an. **Schnellnotiz** erreichst du mit der Taste `N`.
 - **Aufnahme** (optional): nimmt den Abend auf und läuft beim Wechsel zwischen den Bereichen
-  weiter. Aufnahmestatus und Stoppknopf stehen in der Navigation, mobil unter **Bereiche**. Beim Beenden
+  weiter. Aufnahmestatus und Stoppknopf stehen unter der Kopfleiste, auch bei geschlossenem **Bereiche**-Menü. Beim Beenden
   des Spielabends oder Abmelden wird die Aufnahme gestoppt und gespeichert. Das Audio bleibt
   auf deinem Gerät.
 
 ## Würfelkamera
 
-Unter **Vorbereitung → Würfelkamera** (auch unter **Vorbereitung → Helden → Würfelkamera**) richtest du
+Unter **Würfelkamera** in der Hauptnavigation richtest du
 eine Kamera über der Schale ein. Die App erkennt still liegende Würfel, schlägt Spieler und Werte
 vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben überall möglich.
 
@@ -159,7 +190,7 @@ W10-Zehnerwürfel, nicht zuverlässig erkannte W4 und W6 mit Augen manuell prüf
 
 ### Gemeinsame Würfelmuster nutzen und beitragen
 
-In **Vorbereitung → Würfelkamera** zeigt die globale Würfelbibliothek an, wie viele freigegebene
+In **Würfelkamera** zeigt die globale Würfelbibliothek an, wie viele freigegebene
 Merkmale auf dem Gerät verfügbar sind. Der Stand wird beim Öffnen, Kamerastart und während des
 Betriebs regelmäßig aktualisiert. Ist der Server nicht erreichbar, bleibt der letzte gültige Stand
 lokal nutzbar. Ohne gespeicherten Stand funktioniert die persönliche Erkennung wie bisher.
@@ -198,8 +229,8 @@ bestätigen. Ein einzelner Zehnerwürfel kann nicht versehentlich als normaler W
 
 ### Am Spieltisch verwenden
 
-Die Kamera läuft beim Wechsel zwischen Bereichen weiter. In der Navigation, mobil unter
-**Bereiche**, findest du Status, Prüfknopf und *Kamera aus*. Am Spieltisch kannst du ausstehende Würfe unter
+Die Kamera läuft beim Wechsel zwischen Bereichen weiter. Unter der Kopfleiste findest du
+Status, Prüfknopf und *Kamera aus*, auch bei geschlossenem **Bereiche**-Menü. Am Spieltisch kannst du ausstehende Würfe unter
 *Kamerawürfe prüfen* direkt bestätigen. In den jeweiligen Eingaben wählst du anschließend einen
 **bestätigten Wurf** aus und klickst auf *Werte übernehmen*:
 
@@ -267,7 +298,7 @@ dafür vorher online; die normale App-Installation lädt diese großen optionale
 Die Modelle stellt die Serververwaltung unter [Installation](INSTALLATION.md) bereit.
 
 Dokumentänderungen werden lokal gespeichert und abgeglichen, sobald wieder Verbindung besteht
-(Anzeige in der Navigation: „Alles abgeglichen“). Haben zwei Geräte dasselbe offline geändert, zeigt die
+(Anzeige unter der Arbeitsfläche: „Alles abgeglichen“). Haben zwei Geräte dasselbe offline geändert, zeigt die
 App einen **Konflikt**: eigene Fassung behalten, Serverfassung übernehmen oder beide behalten.
 Wurde das übergeordnete Abenteuer oder die Kampagne auf einem anderen Gerät gelöscht, bleibt
 dein lokaler Eintrag im Konfliktdialog erhalten. Dort kannst du ihn einem passenden bestehenden
@@ -279,10 +310,28 @@ Eigene importierte Bibliothekseinträge werden ebenfalls vorgemerkt und später 
 Der lokale Dokumentenspeicher und die Abenteuerauswahl sind nach Konten getrennt. Audio und die
 lokalen Daten der Würfelkamera bleiben auf dem jeweiligen Gerät.
 
-**Speicherfehler:** Erscheint „Änderungen konnten nicht gespeichert werden“, bleibt der Entwurf
-im geöffneten Tab erhalten, auch bei einem Ansichtswechsel. Prüfe freien Gerätespeicher und nutze
-**Erneut speichern**. Schließe oder lade den Tab erst neu, nachdem die Meldung verschwunden ist.
-Vor Navigation und Abmelden versucht die App, noch offene Editoränderungen vollständig zu speichern.
+### Entwürfe und Speicherfehler
+
+Neue Texte wie Kampagnennamen, Schnellnotizen und Werteblockimporte werden sofort im lokalen
+Browserspeicher gesichert. Änderungen in bestehenden Editoren haben zusätzlich eine Sicherung
+je Tab für die kurze Verzögerung bis zum automatischen Speichern. Beim Neuladen stellt die App
+passende Änderungen wieder her, bevor sie den normalen Dokumentabgleich beginnt.
+
+Bearbeiten zwei Tabs denselben neuen Entwurf, zeigt die App beide Fassungen. Mit **Fassung dieses
+Tabs behalten** oder **Gespeicherte Fassung übernehmen** wählst du ausdrücklich aus. Der Text
+dieses Tabs übersteht ein Neuladen; bei einem ungelösten Konflikt vor dem Schließen sichern oder
+kopieren. Die zusätzliche Tabsicherung ist kein dauerhafter Ersatz für gespeicherte Dokumente.
+
+Hat sich ein vorhandenes Dokument seit der Entwurfssicherung überschneidend geändert oder wurde
+es gelöscht, wird es nicht automatisch überschrieben oder neu angelegt. Vergleiche die Fassungen
+und nutze die angebotene Übernahme, **Entwurf herunterladen** oder **Entwurf verwerfen**. Verwerfen
+entfernt nur den Entwurf. Die Wiederherstellung bleibt jeweils an das ursprüngliche Konto gebunden.
+
+Erscheint ein Speicherfehler, prüfe freien Gerätespeicher und nutze **Erneut speichern**.
+Lass den Tab geöffnet, bis der Fehler geklärt ist. Bei blockiertem oder vollem Browserspeicher
+kann auch die Wiederherstellungskopie fehlschlagen; davor warnt die App ausdrücklich. Kopiere
+wichtige Texte in diesem Fall vor einem Neuladen. Navigation und Abmelden versuchen zuerst,
+offene Editoränderungen vollständig zu speichern, und bleiben bei einem Fehler stehen.
 
 ## Daten sichern und weitergeben
 
@@ -298,7 +347,9 @@ Vor Navigation und Abmelden versucht die App, noch offene Editoränderungen voll
 
 **Audioaufnahmen, Kamerakalibrierung, persönliche angelernte Würfelsätze und die lokale Liste bestätigter
 Kamerawürfe sind in diesen Exporten und Server-Sicherungen nicht enthalten.** Die gemeinsame Würfelbibliothek
-ist dagegen Teil der SQLite-Server-Sicherung und nicht Teil des persönlichen JSON-Exports. Bereits im Logbuch
+ist dagegen zusammen mit den abgeglichenen persönlichen Darstellungspräferenzen Teil der
+SQLite-Server-Sicherung und nicht Teil des persönlichen JSON-Exports. Noch offene lokale
+Formularentwürfe und die Tabsicherung sind ebenfalls keine Server-Sicherung. Bereits im Logbuch
 gespeicherte Wurftexte und Transkripte gehören dagegen zu den Dokumenten und werden mitgesichert.
 Der Browserbestand ist an Gerät, Browserprofil und Adresse der App gebunden. Vor einem Wechsel
 der Domain oder des Geräts Dokumente abgleichen und exportieren sowie benötigte Aufnahmen

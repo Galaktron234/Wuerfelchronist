@@ -1,3 +1,4 @@
+import { bereichOeffnen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -26,7 +27,7 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await anmelden(page);
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
 
-  await nav.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
+  await bereichOeffnen(page, 'Kampagnen & Abenteuer');
   const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
   await page.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
@@ -39,7 +40,7 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Ohne Plan' })).toBeVisible();
 
   // Ohne vorbereitete Szene starten: alles entsteht am Tisch
-  await nav.getByRole('button', { name: 'Spieltisch' }).click();
+  await bereichOeffnen(page, 'Spieltisch');
   await page.getByRole('button', { name: 'Spielabend beginnen' }).click();
   await expect(page.getByText('Dieses Abenteuer hat noch keine Szene.')).toBeVisible();
   const spontaneSzene = page.locator('details.szene-werkzeug');
@@ -119,13 +120,14 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
 
   // Transkript mit anonym erkannten Sprechern (wie es die lokale Erkennung liefert) einspielen
+  await expect(page.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
   await page.evaluate(async () => {
     const { user } = await fetch('/api/auth/me').then((r) => r.json());
     const name = `wuerfelchronist-konto-${encodeURIComponent(user.id)}`;
     const db: IDBDatabase = await new Promise((ok, err) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
     const tx = db.transaction('docs', 'readwrite');
     const st = tx.objectStore('docs');
-    const alle: { id: string; type: string; data: { titel: string; logbuch: Record<string, unknown> } }[] = await new Promise((ok) => { const r = st.getAll(); r.onsuccess = () => ok(r.result); });
+    const alle: { id: string; type: string; dirty: number; changedAt: string; data: { titel: string; logbuch: Record<string, unknown> } }[] = await new Promise((ok) => { const r = st.getAll(); r.onsuccess = () => ok(r.result); });
     const s = alle.find((d) => d.type === 'sitzung' && d.data.titel === 'Abend in Gareth')!;
     s.data.logbuch.transkript = {
       sprache: 'german', modell: 'Whisper base + pyannote/WeSpeaker (lokal)', erstellt: new Date().toISOString(), sprecher: {},
@@ -136,12 +138,14 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
         { start: 10, ende: 12, text: 'Der Wirt nickt euch zu.', sprecher: 'S1' },
       ],
     };
+    s.dirty = 1;
+    s.changedAt = new Date(Math.max(Date.now(), Date.parse(s.changedAt) + 1)).toISOString();
     st.put(s);
     await new Promise((ok) => { tx.oncomplete = ok; });
     db.close();
   });
   await page.reload();
-  await nav.getByRole('button', { name: 'Logbuch' }).click();
+  await bereichOeffnen(page, 'Logbuch');
   await page.getByRole('button', { name: /Abend in Gareth/ }).click();
   await page.getByLabel('Name für S1').fill('SL');
   await page.getByLabel('Name für S2').fill('Mira');

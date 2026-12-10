@@ -32,7 +32,7 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Hauptnavigatio
 const gespeichert = (page: Page) => expect(page.getByText('Automatisch gespeichert').first()).toBeVisible();
 
 async function abenteuerAnlegen(page: Page, kampagne: string, system: 'dsa5' | 'dnd2024', titel: string) {
-  await nav(page).getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
+  await bereichOeffnen(page, 'Kampagnen & Abenteuer');
   const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
   await page.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
@@ -126,10 +126,10 @@ async function begegnungenAnlegen(page: Page, liste: Begegnung[]) {
 }
 
 async function pruefenUndExportieren(page: Page, kampagne: string, titel: string, datei: string) {
-  await nav(page).getByRole('button', { name: new RegExp(kampagne) }).first().click();
+  await nav(page).getByRole('link', { name: new RegExp(kampagne) }).first().click();
   await page.getByRole('tab', { name: 'Prüfung' }).click();
   await expect(page.getByText('Keine Hinweise. Das Abenteuer ist vollständig verknüpft.')).toBeVisible();
-  await expect(nav(page).getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Abenteuer wechseln' }).click();
   const zeile = page.getByRole('region', { name: kampagne }).getByRole('listitem').filter({ hasText: titel });
   const [download] = await Promise.all([page.waitForEvent('download'), zeile.getByRole('button', { name: 'Exportieren' }).click()]);
@@ -160,7 +160,7 @@ test('M4: Testabenteuer DSA5 über die Oberfläche anlegen', async ({ page }) =>
     await expect(page.getByText('Gespeichert.')).toBeVisible();
   }
 
-  await nav(page).getByRole('button', { name: 'Abenteuer', exact: true }).click();
+  await bereichOeffnen(page, 'Vorbereitung');
   await nscsAnlegen(page, [
     { name: 'Vogt Ulfried', rolle: 'Auftraggeber', beschreibung: 'Grauer Bart, müde Augen, hält Wolfsfurt mit Mühe zusammen.', geheim: 'Hat Schulden beim Müller und schweigt deshalb über die Diebstähle.' },
     { name: 'Alrike', rolle: 'Kräuterfrau am Waldrand', beschreibung: 'Spricht in Rätseln, kennt jeden Pfad im Wald.', geheim: 'Sie hat das „Heulen“ selbst erfunden, um Leute vom Wald fernzuhalten.' },

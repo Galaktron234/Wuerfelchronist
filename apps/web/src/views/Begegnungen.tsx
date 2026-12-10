@@ -1,7 +1,8 @@
 import { Begegnung, dnd2024, type Abenteuer, type dsa5, type LibraryEntry } from '@wuerfelchronist/shared';
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
-import { newId, removeDoc, saveData, useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { newId, removeDoc, saveData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { SelectionPending, useViewSelection, ViewLoading } from '../lib/view-state';
 import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungStarten, useAktiveSitzung } from '../lib/kampf';
 import { store } from '../lib/store';
 import { useSzenen } from './Abenteuer';
@@ -41,13 +42,14 @@ export function BegegnungenView() {
   const { abenteuerId } = useApp();
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuerId ?? '__keins__');
-  const { aktuell, warten, waehle: setSel, neu } = useAuswahl(begegnungen);
+  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(begegnungen);
   const [druck, setDruck] = useState(false);
+  if (abenteuerId && abenteuer === undefined) return <ViewLoading title={l.titel} />;
   if (!abenteuer) return <><header className="page-header"><div className="page-heading-copy"><h1>{l.titel}</h1></div></header><p className="panel muted">{l.keinAbenteuer}</p></>;
   const anlegen = async () => {
     const id = newId('begegnung');
-    neu(id);
     await saveData('begegnung', id, abenteuer.id, abenteuer.data.system, Begegnung.parse({ name: l.neue }));
+    neu(id);
   };
   return (
     <>
@@ -70,7 +72,7 @@ export function BegegnungenView() {
           </ul>
           <button type="button" className="add" onClick={() => void anlegen()}>{l.anlegen}</button>
         </nav>
-        {warten ? <div className="panel muted grow">…</div> : aktuell ? <BegegnungEditor key={aktuell.id} begegnung={aktuell} abenteuer={abenteuer} l={l} /> : <p className="panel muted grow">{l.leer}</p>}
+        {warten ? <SelectionPending /> : aktuell ? <BegegnungEditor key={aktuell.id} begegnung={aktuell} abenteuer={abenteuer} l={l} /> : <p className="panel muted grow">{l.leer}</p>}
       </div>
     </>
   );

@@ -19,9 +19,11 @@ import {
 } from '@wuerfelchronist/shared';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApp } from '../lib/app-context';
-import { newId, removeDoc, saveData, updateData, useAuswahl, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { newId, removeDoc, saveData, updateData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
+import { useDraft, useDraftFields, useDraftSubmit } from '../lib/drafts';
+import { SelectionPending, useViewSelection, useViewTab, ViewLoading } from '../lib/view-state';
 import { store } from '../lib/store';
-import { THEMES } from '../lib/themes';
+import { normaliseThemeId, THEMES } from '../lib/themes';
 import { AbenteuerDruck } from './Druck';
 import { abenteuerExportieren, abenteuerImportieren, dateiLesen, type ImportErgebnis } from '../lib/austausch';
 import type { Austausch } from '@wuerfelchronist/shared';
@@ -94,10 +96,10 @@ const L = {
 type Lx = (typeof L)['de'];
 
 export function AbenteuerView() {
-  const { abenteuerId } = useApp();
+  const { abenteuerId, locale } = useApp();
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   if (!abenteuerId || abenteuer === null) return <Uebersicht />;
-  if (abenteuer === undefined) return <div className="panel muted">…</div>;
+  if (abenteuer === undefined) return <ViewLoading title={locale === 'de' ? 'Abenteuer' : 'Adventure'} />;
   return <AbenteuerArbeit abenteuer={abenteuer} />;
 }
 
@@ -108,8 +110,9 @@ export function Uebersicht() {
   const { setAbenteuerId, abenteuerId, t } = useApp();
   const kampagnen = useDocs<Kampagne>('kampagne');
   const alleAbenteuer = useDocs<Abenteuer>('abenteuer');
-  const [name, setName] = useState('');
-  const [system, setSystem] = useState<SystemId>('dsa5');
+  const [name, setName, clearName] = useDraft('uebersicht/neue-kampagne/name');
+  const [systemDraft, setSystem, clearSystem] = useDraft('uebersicht/neue-kampagne/system', 'dsa5');
+  const system: SystemId = systemDraft === 'dnd2024' ? 'dnd2024' : 'dsa5';
   const [formularOffen, setFormularOffen] = useState(false);
   const [neueKampagneId, setNeueKampagneId] = useState<string | null>(null);
   const [speichert, setSpeichert] = useState(false);
@@ -135,7 +138,8 @@ export function Uebersicht() {
     try {
       const id = newId('kampagne');
       await saveData('kampagne', id, null, system, Kampagne.parse({ name: name.trim(), system }));
-      setName('');
+      clearName(name);
+      clearSystem(systemDraft);
       setFormularOffen(false);
       setNeueKampagneId(id);
     } catch (error) {
@@ -310,7 +314,7 @@ function KampagneKarte({ kampagne, abenteuer, offen, onOpen, fokusAbenteuer, l }
   l: Lx;
 }) {
   const { go } = useApp();
-  const [name, setName] = useState('');
+  const [name, setName, clearName] = useDraft(`${kampagne.id}/neues-abenteuer/name`);
   const [formularOffen, setFormularOffen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -340,9 +344,9 @@ function KampagneKarte({ kampagne, abenteuer, offen, onOpen, fokusAbenteuer, l }
     if (!name.trim()) return;
     await ausfuehren(async () => {
       const id = newId('abenteuer');
-      const theme = kampagne.data.system === 'dsa5' ? 'aventurien' : 'finsterwald';
+      const theme = kampagne.data.system === 'dsa5' ? 'aventurien' : 'duester';
       await saveData('abenteuer', id, kampagne.id, kampagne.data.system, Abenteuer.parse({ name: name.trim(), system: kampagne.data.system, themeId: theme }));
-      setName('');
+      clearName(name);
       setFormularOffen(false);
       onOpen(id);
     });
@@ -403,7 +407,7 @@ type Tab = 'szenen' | 'nscs' | 'quests' | 'pruefung' | 'einstellungen';
 function AbenteuerArbeit({ abenteuer }: { abenteuer: Doc<Abenteuer> }) {
   const l = useT(L);
   const { setAbenteuerId } = useApp();
-  const [tab, setTab] = useState<Tab>('szenen');
+  const [tab, setTab] = useViewTab<Tab>('szenen', ['szenen', 'nscs', 'quests', 'pruefung', 'einstellungen']);
   const [druck, setDruck] = useState(false);
   return (
     <>
@@ -480,12 +484,12 @@ export function ProbeWaehlen({ system, onProbe }: { system: SystemId; onProbe(p:
 
 function SzenenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const szenen = useSzenen(abenteuer.id);
-  const { aktuell, warten, waehle: setSel, neu } = useAuswahl(szenen);
+  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(szenen);
   const anlegen = async () => {
     const id = newId('szene');
-    neu(id);
     const nr = (szenen.at(-1)?.data.nr ?? 0) + 1;
     await saveData('szene', id, abenteuer.id, abenteuer.data.system, Szene.parse({ titel: l.neueSzene, nr }));
+    neu(id);
     // Vorherige letzte Szene führt automatisch hierher, wenn sie noch keinen Ausgang hat.
     const vorher = szenen.at(-1);
     if (vorher && vorher.data.ausgaenge.length === 0 && !vorher.data.ende) {
@@ -497,7 +501,7 @@ function SzenenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
     <div className="arbeit">
       <Liste items={szenen} selected={aktuell?.id ?? null} onSelect={setSel} label={l.szenen} render={(s, i) => `${i + 1} · ${s.data.titel}`} onAdd={() => void anlegen()} addLabel={l.szeneAnlegen} />
       {warten ? (
-        <div className="panel muted grow">…</div>
+        <SelectionPending />
       ) : aktuell ? (
         <SzeneEditor key={aktuell.id} szene={aktuell} abenteuer={abenteuer} szenen={szenen} l={l} onMove={(d) => void verschieben(aktuell.id, d)} />
       ) : (
@@ -746,16 +750,16 @@ function ProbenEditor({ system, proben, onChange, l }: { system: SystemId; probe
 function NscTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const nscs = useDocs<Nsc>('nsc', abenteuer.id);
   const sorted = useMemo(() => [...nscs].sort((a, b) => a.data.name.localeCompare(b.data.name)), [nscs]);
-  const { aktuell, warten, waehle: setSel, neu } = useAuswahl(sorted);
+  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(sorted);
   const anlegen = async () => {
     const id = newId('nsc');
-    neu(id);
     await saveData('nsc', id, abenteuer.id, abenteuer.data.system, Nsc.parse({ name: l.neuerNsc }));
+    neu(id);
   };
   return (
     <div className="arbeit">
       <Liste items={sorted} selected={aktuell?.id ?? null} onSelect={setSel} label={l.nscs} render={(n) => n.data.name} onAdd={() => void anlegen()} addLabel={l.nscAnlegen} />
-      {!warten && aktuell && <NscEditor key={aktuell.id} nsc={aktuell} system={abenteuer.data.system} l={l} />}
+      {warten ? <SelectionPending /> : aktuell && <NscEditor key={aktuell.id} nsc={aktuell} system={abenteuer.data.system} l={l} />}
     </div>
   );
 }
@@ -796,16 +800,16 @@ function NscEditor({ nsc, system, l }: { nsc: Doc<Nsc>; system: SystemId; l: Lx 
 
 function QuestTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const quests = useDocs<Quest>('quest', abenteuer.id);
-  const { aktuell, warten, waehle: setSel, neu } = useAuswahl(quests);
+  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(quests);
   const anlegen = async () => {
     const id = newId('quest');
-    neu(id);
     await saveData('quest', id, abenteuer.id, abenteuer.data.system, Quest.parse({ titel: l.neueQuest }));
+    neu(id);
   };
   return (
     <div className="arbeit">
       <Liste items={quests} selected={aktuell?.id ?? null} onSelect={setSel} label={l.quests} render={(q) => `${q.data.titel} (${l[q.data.status]})`} onAdd={() => void anlegen()} addLabel={l.questAnlegen} />
-      {!warten && aktuell && <QuestEditor key={aktuell.id} quest={aktuell} l={l} />}
+      {warten ? <SelectionPending /> : aktuell && <QuestEditor key={aktuell.id} quest={aktuell} l={l} />}
     </div>
   );
 }
@@ -880,7 +884,8 @@ function PruefungTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
     [refs.join(',')],
     new Map<string, { name: string; hatQuelle: boolean }>(),
   );
-  const [grund, setGrund] = useState<Record<string, string>>({});
+  const [grund, setGrund] = useDraftFields<Record<string, string>>(`${abenteuer.id}/pruefung/begruendungen`, {});
+  const entscheidSubmit = useDraftSubmit();
 
   const ergebnis = checkAll(
     { abenteuer: abenteuer.data, szenen, nscs, quests, begegnungen },
@@ -890,13 +895,19 @@ function PruefungTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
     abenteuer.data.entscheide,
   );
   const key = (i: { ruleId: string; path?: string }) => `${i.ruleId}|${i.path ?? ''}`;
-  const entscheiden = (i: { ruleId: string; path?: string }) => {
+  const entscheiden = async (i: { ruleId: string; path?: string }) => {
     const reason = (grund[key(i)] ?? '').trim();
     if (!reason) return;
-    void updateData<Abenteuer>(abenteuer.id, (a) => ({
+    await updateData<Abenteuer>(abenteuer.id, (a) => ({
       ...a,
       entscheide: [...a.entscheide, { ruleId: i.ruleId, targetId: abenteuer.id, path: i.path, reason, author: user.displayName, decidedAt: new Date().toISOString() }],
     }));
+    setGrund((old) => {
+      if (old[key(i)] !== grund[key(i)]) return old;
+      const next = { ...old };
+      delete next[key(i)];
+      return next;
+    });
   };
   const aufheben = (i: { ruleId: string; path?: string }) =>
     void updateData<Abenteuer>(abenteuer.id, (a) => ({ ...a, entscheide: a.entscheide.filter((e) => !(e.ruleId === i.ruleId && e.path === i.path)) }));
@@ -916,12 +927,13 @@ function PruefungTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
             ) : (
               <span className="row" style={{ gap: 8 }}>
                 <input placeholder={l.begruendung} aria-label={`${l.begruendung}: ${tRule(locale, i.messageKey, i.params)}`} value={grund[key(i)] ?? ''} onChange={(e) => setGrund({ ...grund, [key(i)]: e.target.value })} />
-                <button type="button" disabled={!(grund[key(i)] ?? '').trim()} onClick={() => entscheiden(i)}>{l.entscheiden}</button>
+                <button type="button" disabled={!(grund[key(i)] ?? '').trim() || entscheidSubmit.busy} onClick={() => void entscheidSubmit.run(() => entscheiden(i))}>{l.entscheiden}</button>
               </span>
             )}
           </li>
         ))}
       </ul>
+      {entscheidSubmit.error && <p className="error" role="alert">{entscheidSubmit.error}</p>}
     </section>
   );
 }
@@ -929,13 +941,23 @@ function PruefungTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
 // ------------------------------------------------------------------ Einstellungen
 
 function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
-  const [d, change, dirty] = useAutosave(abenteuer, 400);
+  const { locale, allowAdventureTheme } = useApp();
+  const [d, change, dirty, flush] = useAutosave(abenteuer, 400);
   const helden = useDocs<{ held: dsa5.Dsa5Held }>('held');
   const [stufenText, setStufenText] = useState(() => abenteuer.data.gruppenstufen.join(', '));
-  const [kapitelName, setKapitelName] = useState('');
+  const [kapitelName, setKapitelName, clearKapitelName] = useDraft(`${abenteuer.id}/kapitel/name`);
+  const kapitelSubmit = useDraftSubmit();
   if (!d) return null;
   const set = <K extends keyof Abenteuer>(k: K, v: Abenteuer[K]) => change((x) => ({ ...x, [k]: v }));
   const passende = helden.filter((h) => h.doc.system === d.system);
+  const kapitelAnlegen = async () => {
+    const name = kapitelName.trim();
+    if (!name) return;
+    const db = store;
+    await flush();
+    await db.updateDoc(abenteuer.id, (data) => ({ ...data, kapitel: [...(data as unknown as Abenteuer).kapitel, { id: crypto.randomUUID(), name }] }));
+    clearKapitelName(kapitelName);
+  };
   return (
     <section className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="row">
@@ -948,12 +970,15 @@ function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }
         <div className="row">
           {THEMES.map((th) => (
             <label key={th.id} className="theme-mini" style={{ background: th.bg, color: th.ink, borderColor: th.line }}>
-              <input type="radio" name="abenteuer-theme" checked={d.themeId === th.id} onChange={() => set('themeId', th.id)} />
+              <input type="radio" name="abenteuer-theme" checked={normaliseThemeId(d.themeId) === th.id} onChange={() => set('themeId', th.id)} />
               <span style={{ background: th.accent }} aria-hidden="true" />
               {th.name}
             </label>
           ))}
         </div>
+        <p className="muted">{locale === 'de'
+          ? allowAdventureTheme ? 'Abenteuer-Themes sind für dein Konto aktiviert. Diese Auswahl gilt, solange dieses Abenteuer geöffnet ist.' : 'Dein persönliches Theme bleibt aktiv. Abenteuer-Themes kannst du ausdrücklich in deinen persönlichen Einstellungen einschalten.'
+          : allowAdventureTheme ? 'Adventure themes are enabled for your account. This choice applies while this adventure is open.' : 'Your personal theme stays active. Enable adventure themes explicitly in your personal settings.'}</p>
       </fieldset>
       <Section title={l.kapitel}>
         <ul className="tag-liste">
@@ -964,10 +989,11 @@ function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }
             </li>
           ))}
         </ul>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (kapitelName.trim()) { set('kapitel', [...d.kapitel, { id: crypto.randomUUID(), name: kapitelName.trim() }]); setKapitelName(''); } }}>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); void kapitelSubmit.run(kapitelAnlegen); }}>
           <input aria-label={l.kapitel} value={kapitelName} onChange={(e) => setKapitelName(e.target.value)} placeholder={l.kapitel} />
-          <button type="submit" disabled={!kapitelName.trim()}>{l.hinzufuegen}</button>
+          <button type="submit" disabled={!kapitelName.trim() || kapitelSubmit.busy}>{l.hinzufuegen}</button>
         </form>
+        {kapitelSubmit.error && <p className="error" role="alert">{kapitelSubmit.error}</p>}
       </Section>
       <Section title={l.helden}>
         {passende.length === 0 ? (

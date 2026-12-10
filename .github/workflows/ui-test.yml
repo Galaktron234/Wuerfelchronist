@@ -1,0 +1,54 @@
+name: Oberfläche – Navigation und Darstellung
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'e2e/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/ui-test.yml'
+permissions:
+  contents: read
+jobs:
+  browser-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      WUERFELCHRONIST_SICHERUNG: aus
+      WUERFELCHRONIST_UI_TEST_URL: http://127.0.0.1:3001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r --workspace-concurrency=1 test
+      - run: pnpm -r typecheck
+      - run: pnpm --filter @wuerfelchronist/web build
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Vollständige Browserprüfung auf frischen Testdaten
+        run: |
+          set -euo pipefail
+          WUERFELCHRONIST_DATA_DIR="$RUNNER_TEMP/ui-legacy" PORT=3000 pnpm --filter @wuerfelchronist/server start > "$RUNNER_TEMP/ui-legacy.log" 2>&1 &
+          legacy=$!
+          WUERFELCHRONIST_DATA_DIR="$RUNNER_TEMP/ui-new" PORT=3001 pnpm --filter @wuerfelchronist/server start > "$RUNNER_TEMP/ui-new.log" 2>&1 &
+          current=$!
+          trap 'kill "$legacy" "$current" 2>/dev/null || true; cat "$RUNNER_TEMP/ui-legacy.log" "$RUNNER_TEMP/ui-new.log"' EXIT
+          for i in {1..120}; do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/api/health && curl -fsS -o /dev/null http://127.0.0.1:3001/api/health; then break; fi
+            sleep 1
+          done
+          pnpm exec playwright test -c e2e/playwright.config.ts
+          pnpm exec playwright test -c e2e/ui-ux.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-browser-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore

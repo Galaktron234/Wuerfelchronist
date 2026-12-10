@@ -10,6 +10,7 @@ vi.mock('../src/lib/sync', async (importOriginal) => ({ ...await importOriginal<
 let db: LocalStore;
 beforeEach(() => {
   localStorage.clear();
+  history.replaceState(null, '', '/');
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
 });
 afterEach(async () => {
@@ -85,7 +86,7 @@ describe('Abmelden in der Oberfläche', () => {
     vi.spyOn(recording, 'stopRecording').mockReturnValueOnce(new Promise<void>((resolve) => { finishRecording = resolve; }));
     fireEvent.click(logout);
     await waitFor(() => expect(view.container.querySelector('main')?.hasAttribute('inert')).toBe(true));
-    expect(view.container.querySelector('nav')?.hasAttribute('inert')).toBe(true);
+    expect(!!view.container.querySelector('nav')?.closest('[inert]')).toBe(true);
     expect(fetcher.mock.calls.map(([url]) => url)).not.toContain('/api/auth/logout');
     finishRecording();
     await waitFor(() => expect(finishRequest).toBeDefined());
@@ -93,7 +94,16 @@ describe('Abmelden in der Oberfläche', () => {
     finishRequest(json({ error: 'serverfehler' }, 500));
     await view.findByText(/Die Abmeldung beim Server ist fehlgeschlagen/);
     expect(view.container.querySelector('main')?.hasAttribute('inert')).toBe(false);
-    expect(view.container.querySelector('nav')?.hasAttribute('inert')).toBe(false);
+    expect(!!view.container.querySelector('nav')?.closest('[inert]')).toBe(false);
     expect(store.syncSignal.aborted).toBe(false);
   });
+  it('zeigt bei gesperrtem Browserspeicher einen verständlichen Fehler statt beim Rendern abzustürzen', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new DOMException('blocked', 'SecurityError'); });
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    const view = render(<App />);
+    expect((await view.findByRole('alert')).textContent).toContain('lokale Speicher');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
 });

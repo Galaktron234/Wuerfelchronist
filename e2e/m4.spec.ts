@@ -57,7 +57,7 @@ test('M4: Leistung von Suche und Spieltisch', async ({ page }) => {
 
   await abenteuerAnlegen(page, 'M4 Leistung', 'dnd2024', 'Leistungstest');
   const t0 = Date.now();
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Spieltisch', exact: true }).click();
+  await bereichOeffnen(page, 'Spieltisch');
   await expect(page.getByRole('heading', { name: 'Spieltisch', level: 1, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Spielabend beginnen', exact: true })).toBeVisible();
   const cockpit = Date.now() - t0;
@@ -75,7 +75,7 @@ test('M4: Konten und Sicherungen verwalten', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const bea = `bea${Date.now() % 100000}`;
   await anmelden(page);
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Einstellungen' }).click();
+  await bereichOeffnen(page, 'Einstellungen');
 
   const konten = page.getByRole('region', { name: 'Spielleiter-Konten' });
   await konten.getByLabel('Benutzername').fill(bea);
@@ -98,7 +98,7 @@ test('M4: Konten und Sicherungen verwalten', async ({ page, browser }) => {
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
   const p2 = await ctx.newPage();
   await anmelden(p2, bea, 'bea-start-123');
-  await p2.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Einstellungen' }).click();
+  await bereichOeffnen(p2, 'Einstellungen');
   await expect(p2.getByRole('region', { name: 'Spielleiter-Konten' })).toHaveCount(0);
   const konto = p2.getByRole('region', { name: 'Mein Konto' });
   await konto.getByLabel('Aktuelles Passwort').fill('bea-start-123');
@@ -107,7 +107,7 @@ test('M4: Konten und Sicherungen verwalten', async ({ page, browser }) => {
   await konto.getByRole('button', { name: 'Passwort ändern' }).click();
   await expect(konto.getByText('Passwort geändert.', { exact: false })).toBeVisible();
   // Bea sieht keine Abenteuer von Galak.
-  await p2.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Kampagnen & Abenteuer', exact: true }).click();
+  await bereichOeffnen(p2, 'Kampagnen & Abenteuer');
   await expect(p2.getByText('Hexerpfade')).toHaveCount(0);
   await ctx.close();
 });
@@ -115,7 +115,7 @@ test('M4: Konten und Sicherungen verwalten', async ({ page, browser }) => {
 test('M4: Beispielabenteuer mit einem Klick laden', async ({ page }) => {
   await anmelden(page);
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  await nav.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
+  await bereichOeffnen(page, 'Kampagnen & Abenteuer');
   const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
   const imp = page.getByRole('region', { name: 'Abenteuer aus Datei importieren' });

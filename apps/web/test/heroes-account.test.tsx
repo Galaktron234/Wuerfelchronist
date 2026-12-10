@@ -2,12 +2,12 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dnd2024 } from '@wuerfelchronist/shared';
 import { AppContext, type AppState } from '../src/lib/app-context';
-import { activateAccountStore, type LocalStore } from '../src/lib/store';
+import { activateAccountStore, store, type LocalStore } from '../src/lib/store';
 import { HeroesView } from '../src/views/Heroes';
 
 const opened: LocalStore[] = [];
 const account = async () => { const s = await activateAccountStore(crypto.randomUUID()); opened.push(s); return s; };
-const renderHeroes = (system: 'dsa5' | 'dnd2024') => render(<AppContext.Provider value={{ locale: 'de', online: true } as AppState}><HeroesView system={system} /></AppContext.Provider>);
+const renderHeroes = (system: 'dsa5' | 'dnd2024') => render(<AppContext.Provider value={{ user: { id: store.accountId! }, locale: 'de', online: true } as AppState}><HeroesView system={system} /></AppContext.Provider>);
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); for (const s of opened.splice(0)) await s.delete(); });
 
 describe('Laufende Heldenimporte beim Kontowechsel', () => {

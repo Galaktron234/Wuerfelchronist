@@ -8,5 +8,6 @@ export * from './model/austausch';
 export * from './model/sprecher';
 export * from './model/sync';
 export * from './model/wuerfelmuster';
+export * from './model/appearance';
 
 export * from "./model/diecamera";

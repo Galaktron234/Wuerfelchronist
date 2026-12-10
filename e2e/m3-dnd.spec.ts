@@ -56,7 +56,7 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   await page.screenshot({ path: 'e2e/out/m3-dnd-held.png', fullPage: true });
 
   // Abenteuer mit beiden Helden
-  await nav.getByRole('button', { name: 'Abenteuer', exact: true }).click();
+  await bereichOeffnen(page, 'Vorbereitung');
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
   await page.getByRole('checkbox', { name: 'Mira' }).check();
   await page.getByRole('checkbox', { name: 'Bobby' }).check();
@@ -70,7 +70,7 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
 
   // Am Tisch: Bonus kommt vom Helden
-  await nav.getByRole('button', { name: 'Spieltisch' }).click();
+  await bereichOeffnen(page, 'Spieltisch');
   await page.getByRole('button', { name: 'Spielabend beginnen' }).click();
   await page.getByRole('button', { name: /Heimlichkeit · DEX · SG 15/ }).click();
   await page.getByRole('combobox', { name: 'Held', exact: true }).selectOption({ label: 'Mira' });

@@ -2,6 +2,7 @@ import { dnd2024, normalizeLibraryEntry, type CheckedIssue, type LibraryEntry, t
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
+import { useViewItem, useViewTab } from '../lib/view-state';
 import { store, type LocalStore } from '../lib/store';
 import { WerteblockImport } from './WerteblockImport';
 import { Dsa5RegelView } from './Dsa5Eintrag';
@@ -66,12 +67,15 @@ export function LibraryView({ system }: { system: SystemId }) {
 function SystemBibliothek({ system }: { system: SystemId }) {
   const { t, locale, online } = useApp();
   const [db] = useState(() => store);
-  const [kind, setKind] = useState('kreatur');
+  const [kind, setKind] = useViewTab('kreatur', KINDS[system].map((kind) => kind.id));
   const [q, setQ] = useState('');
-  const [result, setResult] = useState<{ hits: Hit[]; total: number }>({ hits: [], total: 0 });
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useViewItem();
   const [importOpen, setImportOpen] = useState(false);
   const [reload, setReload] = useState(0);
+  const searchKey = JSON.stringify([db.name, system, kind, q, online, reload]);
+  const [search, setSearch] = useState<{ key: string; hits: Hit[]; total: number; error: boolean }>({ key: '', hits: [], total: 0, error: false });
+  const searching = search.key !== searchKey;
+  const result = searching ? { hits: [], total: 0, error: false } : search;
 
   useEffect(() => {
     let cancelled = false;
@@ -81,7 +85,8 @@ function SystemBibliothek({ system }: { system: SystemId }) {
             searchOffline(db, system, kind, q),
           )
         : searchOffline(db, system, kind, q);
-      void run.then((r) => !cancelled && setResult(r));
+      void run.then((result) => { if (!cancelled) setSearch({ key: searchKey, ...result, error: false }); })
+        .catch(() => { if (!cancelled) setSearch({ key: searchKey, hits: [], total: 0, error: true }); });
     }, 150);
     return () => {
       cancelled = true;
@@ -100,21 +105,26 @@ function SystemBibliothek({ system }: { system: SystemId }) {
 
       {importOpen && <WerteblockImport system={system} onSaved={() => setReload((n) => n + 1)} />}
 
-      <div className="row" role="group" aria-label="Kategorie">
-        {KINDS[system].map((k) => (
-          <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setSelected(null); }}>
-            {k[locale]}
-          </button>
-        ))}
+      <div className="library-tools">
+        <label className="field">
+          {locale === 'de' ? 'Kategorie' : 'Category'}
+          <select value={kind} onChange={(event) => { setKind(event.target.value); setQ(''); }}>
+            {KINDS[system].map((kind) => <option key={kind.id} value={kind.id}>{kind[locale]}</option>)}
+          </select>
+        </label>
+        <label className="field grow">
+          {t('bib.suche')}
+          <input type="search" placeholder={t('bib.suche')} value={q} onChange={(event) => setQ(event.target.value)} />
+        </label>
       </div>
 
       <div className="library-layout">
         <section className="library-index" aria-label={t('bib.titel')}>
           <div className="row" style={{ padding: 12 }}>
-            <input type="search" className="grow" aria-label={t('bib.suche')} placeholder={t('bib.suche')} value={q} onChange={(e) => setQ(e.target.value)} />
-            <span className="muted">{t('bib.treffer', { n: result.total })}</span>
+            <strong className="grow">{kindLabel(system, kind, locale)}</strong>
+            <span className="muted" role="status">{searching ? locale === 'de' ? 'Suche läuft …' : 'Searching …' : t('bib.treffer', { n: result.total })}</span>
           </div>
-          {result.hits.length === 0 ? (
+          {result.error ? <p className="error" role="alert">{locale === 'de' ? 'Die Bibliothek konnte nicht gelesen werden. Versuche es erneut.' : 'The library could not be read. Try again.'}<button type="button" onClick={() => setReload((n) => n + 1)}>{locale === 'de' ? 'Erneut versuchen' : 'Retry'}</button></p> : searching ? null : result.hits.length === 0 ? (
             <p className="muted" style={{ padding: '0 16px 16px' }}>{t('bib.leer')}</p>
           ) : (
             <ul className="library-results">
@@ -149,10 +159,10 @@ function kindLabel(system: SystemId, kind: string, locale: 'de' | 'en'): string 
 
 function EntryDetail({ id, system, db }: { id: string; system: SystemId; db: LocalStore }) {
   const { online, locale } = useApp();
-  const [data, setData] = useState<{ entry: LibraryEntry; check: Check | null } | null>(null);
+  const [data, setData] = useState<{ entry: LibraryEntry; check: Check | null } | null | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
-    setData(null);
+    setData(undefined);
     const load = async () => {
       if (online) {
         try {
@@ -164,10 +174,12 @@ function EntryDetail({ id, system, db }: { id: string; system: SystemId; db: Loc
       const local = await db.library.get(id);
       return local ? { entry: local.entry, check: null } : null;
     };
-    void load().then((next) => { if (!cancelled) setData(next?.entry.system === system ? next : null); });
+    void load().then((next) => { if (!cancelled) setData(next?.entry.system === system ? next : null); })
+      .catch(() => { if (!cancelled) setData(null); });
     return () => { cancelled = true; };
   }, [db, id, system, online]);
-  if (!data) return <div className="panel muted">…</div>;
+  if (data === undefined) return <div className="panel muted" role="status">{locale === 'de' ? 'Eintrag wird geladen …' : 'Loading entry …'}</div>;
+  if (!data) return <p className="panel muted" role="status">{locale === 'de' ? 'Dieser Eintrag ist nicht verfügbar. Wähle einen anderen Eintrag oder stelle die Verbindung zum Server wieder her.' : 'This entry is unavailable. Select another entry or reconnect to the server.'}</p>;
   let entry = data.entry;
   let invalid = false;
   try { entry = normalizeLibraryEntry(entry); } catch { invalid = true; }

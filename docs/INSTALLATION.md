@@ -1,33 +1,53 @@
-# Würfelchronist 1.3.0 – Installation auf Oracle Linux
+# Würfelchronist 1.4.0 – Installation auf Oracle Linux
 
 Stand: 10.12.2026 · [Repository](https://github.com/Galaktron234/Wuerfelchronist) ·
 Standard: natives Linux-Release mit eigenem Benutzer und Host-Nginx.
 Die [Docker-Variante](INSTALLATION-DOCKER.md) ist optional und für diese Anleitung nicht erforderlich.
 
-## Bereits installiert: auf 1.3.0 aktualisieren
+**Stand 1.4.0 ist ein Release-Kandidat.** Diese Anleitung beschreibt den vorbereiteten Stand,
+keine bereits erfolgte Veröffentlichung oder Installation. Vor dem Release müssen die
+UI-Browserprüfung, die Prüfung der echten Würfelmodelle und die nativen Linux-Builds erfolgreich sein.
 
-Sobald das Release **v1.3.0** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
+## Bereits installiert: auf 1.4.0 aktualisieren
+
+Sobald das Release **v1.4.0** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
 per SSH als `wuerfelchronist` anmelden und im bestehenden Installationsordner ausführen:
 
 ```sh
 cd ~/wuerfelchronist
+./wuerfelchronist backup
 ./wuerfelchronist update
 ./wuerfelchronist version
 ./wuerfelchronist status
 ```
 
-`version` muss danach **1.3.0** anzeigen. Das Update erhält Datenbank, Modelle und
+`version` muss danach **1.4.0** anzeigen. Das Update erhält Datenbank, Modelle und
 `configuration/environment`; den Installationsassistenten nicht erneut ausführen. Beim bestehenden
-VPS bleibt **127.0.0.1:3200** mit Host-Nginx bestehen. Bei einem Upgrade von 1.1.0 oder älter auf 1.3.0 wird das SQLite-Schema von 1 auf 2 erweitert; die bisherige Datenbank
-und Benutzerkonten bleiben erhalten. Die Sicherung vor dem Update aufbewahren. Ein Rückwechsel
-auf die alte Anwendung erfordert gegebenenfalls das Zurückspielen der vorherigen Sicherung.
+VPS bleibt **127.0.0.1:3200** mit Host-Nginx bestehen. Die neue Navigation verwendet Adressen
+mit `#/…`; dafür sind keine Änderungen an Nginx erforderlich.
+
+Version 1.4.0 erweitert SQLite auf **Schema 3**. Konten, Abenteuer und bestehende Würfelmerkmale
+bleiben erhalten; hinzu kommt die kontogebundene Darstellung mit ausdrücklich aktivierbaren
+Abenteuer-Themes. Die Migration erfolgt beim ersten Start:
+
+| Ausgangsstand | Migration auf 1.4.0 |
+| --- | --- |
+| 1.0.x oder 1.1.0, Schema 1 | Schema 2 für globale Würfelmerkmale, anschließend Schema 3 für Darstellungspräferenzen |
+| 1.2.0 oder 1.3.0, Schema 2 | Schema 3 für Darstellungspräferenzen |
+
+Die Sicherung **vor diesem Update** aufbewahren. Version 1.3.0 und ältere Anwendungen können
+Schema 3 nicht öffnen. Eine Rückkehr erfordert den passenden alten Anwendungsstand und die
+Vorab-Sicherung; nur das Programm zurückzusetzen genügt nicht. Die Wiederherstellung dafür mit
+dem Verwaltungsbefehl der alten Zielversion durchführen: Der Befehl aus 1.4.0 würde eine ältere
+Sicherung erneut auf Schema 3 migrieren.
 Offene Browseransichten vorher speichern lassen, anschließend alle Würfelchronist-Tabs schließen und
 die App neu öffnen, damit der neue Offline-Appcache aktiv wird. Browserdaten nicht löschen.
-Die neue gemeinsame Würfelbibliothek ist in der [Anleitung für Spielleiter](ANLEITUNG.md)
-beschrieben. Freigegebene Merkmale werden in SQLite gespeichert. Für die zusätzliche vortrainierte Erkennung
-einmalig `./wuerfelchronist modelle wuerfel` ausführen (ca. 183 MB). Bestehende Sprachmodelle
-bleiben erhalten. Ohne Argument lädt `modelle` beide Modellgruppen; `modelle sprache` nur die
-Sprachmodelle. Details: [Würfelmodelle](WUERFELMODELLE.md).
+**Beim UI-Update von 1.3.0 auf 1.4.0 ist kein erneuter Modelldownload nötig.** Die Modellrevision
+und vorhandenen Dateien bleiben unverändert. Nur wenn die Würfelmodelle bisher nicht installiert
+wurden, für die vortrainierte Erkennung einmalig `./wuerfelchronist modelle wuerfel` ausführen
+(ca. 183 MB). Ohne Argument lädt `modelle` beide Modellgruppen; `modelle sprache` nur die
+Sprachmodelle. Details: [Würfelmodelle](WUERFELMODELLE.md). Die Bedienung der neuen Oberfläche
+beschreibt die [Anleitung für Spielleiter](ANLEITUNG.md).
 
 Die folgenden Abschnitte beschreiben eine **Neuinstallation**. Deren Standardport ist 3000.
 
@@ -79,8 +99,8 @@ Die Dateien werden erst durch die Release-Pipeline erzeugt.
 
 | Hostarchitektur | Release-Datei |
 | --- | --- |
-| `x86_64` | `wuerfelchronist-1.3.0-linux-amd64.tar.gz` |
-| `aarch64` | `wuerfelchronist-1.3.0-linux-arm64.tar.gz` |
+| `x86_64` | `wuerfelchronist-1.4.0-linux-amd64.tar.gz` |
+| `aarch64` | `wuerfelchronist-1.4.0-linux-arm64.tar.gz` |
 
 Als Benutzer `wuerfelchronist`, Beispiel ARM64 (für AMD64 `architecture=amd64` setzen).
 Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
@@ -88,9 +108,9 @@ Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
 ```sh
 cd ~
 architecture=arm64
-archive="wuerfelchronist-1.3.0-linux-$architecture.tar.gz"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.3.0/$archive"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.3.0/$archive.sha256"
+archive="wuerfelchronist-1.4.0-linux-$architecture.tar.gz"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.0/$archive"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.0/$archive.sha256"
 sha256sum -c "$archive.sha256"
 ```
 
@@ -152,13 +172,14 @@ HTTPS-Zertifikat mit automatischer Erneuerung für die gewünschte Domain einric
 
 Im vorhandenen **HTTPS-Serverblock** für die Domain die folgende Konfiguration ergänzen.
 Eine vorhandene `location /` entsprechend ersetzen. Den Port aus der Ausgabe von
-`./wuerfelchronist start` verwenden:
+`./wuerfelchronist start` verwenden. Das Beispiel zeigt den vorhandenen Nutzer-VPS mit **3200**;
+bei einer unveränderten Neuinstallation stattdessen den ausgegebenen Standardport **3000** einsetzen:
 
 ```nginx
 client_max_body_size 20m;
 
 location / {
-    proxy_pass http://127.0.0.1:3000;
+    proxy_pass http://127.0.0.1:3200;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Host $host;
@@ -216,7 +237,7 @@ Alle Befehle als eigener Dienstbenutzer unter `~/wuerfelchronist` ausführen:
 | `./wuerfelchronist backup --list` | Sicherungen auflisten |
 | `./wuerfelchronist restore DATEI` | Dienst stoppen, bisherigen Stand sichern, DB wiederherstellen, zuvor laufenden Dienst wieder starten |
 | `./wuerfelchronist update` | Neuestes stabiles öffentliches GitHub-Release beziehen und installieren |
-| `./wuerfelchronist update 1.3.0` | Bestimmtes veröffentlichtes Release installieren |
+| `./wuerfelchronist update 1.4.0` | Bestimmtes veröffentlichtes Release installieren |
 | `./wuerfelchronist update ARCHIV` | Lokales Release-Archiv mit gleichnamiger `.sha256` prüfen und installieren |
 | `./wuerfelchronist version` | Installierte Version und Architektur |
 | `./wuerfelchronist konto NAME "Anzeigename" [--admin]` | Konto anlegen |
@@ -235,7 +256,7 @@ gewolltem Stillstand `systemctl --user disable --now wuerfelchronist.service` au
 ~/wuerfelchronist/
   wuerfelchronist           Verwaltungsbefehl (Verweis auf current)
   current                   Verweis auf aktive Version
-  releases/1.3.0/           Anwendung, Node-Laufzeit, Dienstdatei
+  releases/1.4.0/           Anwendung, Node-Laufzeit, Dienstdatei
   configuration/environment
   data/wuerfelchronist.db   SQLite-Datenbank
   data/sicherungen/         Komprimierte Datenbanksicherungen
@@ -243,11 +264,11 @@ gewolltem Stillstand `systemctl --user disable --now wuerfelchronist.service` au
   state/                    Startstatus und Verwaltungssperre
 ```
 
-Tägliche und manuelle Sicherungen enthalten serverseitige Konten, Dokumente, Bibliothek sowie
-freigegebene und wartende globale Würfelmerkmale;
+Tägliche und manuelle Sicherungen enthalten serverseitige Konten einschließlich persönlicher
+Darstellungspräferenzen, Dokumente, Bibliothek sowie freigegebene und wartende globale Würfelmerkmale;
 Aufbewahrung: 14 Sicherungstage. Regelmäßig eine Kopie **außerhalb des VPS** aufbewahren. Die
 Konfiguration separat sichern, Modelle lassen sich erneut herunterladen. Browserlokales Audio,
-persönliche Kameramuster, Kalibrierung und noch nicht synchronisierte Änderungen sind nicht in der
+persönliche Kameramuster, Kalibrierung, noch offene lokale Entwürfe und noch nicht synchronisierte Änderungen sind nicht in der
 Serverdatenbank enthalten. Transkripte und Wurftexte sind enthalten, sobald sie synchronisiert sind.
 
 Wiederherstellung (Beispieldatei ersetzen):
@@ -270,7 +291,7 @@ Updates beziehen Archive und SHA-256-Prüfsummen aus dem offiziellen Release. Be
 Repository beide Dateien manuell herunterladen/übertragen und lokal aktualisieren:
 
 ```sh
-./wuerfelchronist update ~/wuerfelchronist-1.3.0-linux-arm64.tar.gz
+./wuerfelchronist update ~/wuerfelchronist-1.4.0-linux-arm64.tar.gz
 ```
 
 Version und Architektur im Beispiel ersetzen. Das Release muss zuvor erfolgreich gebaut und auf GitHub veröffentlicht worden sein. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
@@ -299,17 +320,23 @@ Sicherung und Wiederherstellung geprüft. Docker ist dabei nur Build-/Testwerkze
 
 Ein manueller Lauf von `Linux-Release` baut und prüft zunächst Actions-Artefakte. Das öffentliche
 Release für den Update-Befehl entsteht durch einen **Tag-Push**. Nach erfolgreichen Tests den
-sauberen Repository-Stand mit Version 1.3.0 pushen, zunächst den manuellen Workflow
-**Würfelmodelle – echte Inferenz** (alle Browser) prüfen und erst nach erfolgreicher Prüfung
-und Klärung der Lizenzpflichten taggen:
+sauberen Repository-Stand mit Version 1.4.0 pushen und beide manuellen Prüfworkflows auf diesem
+Stand ausführen:
+
+- **Oberfläche – Navigation und Darstellung** (`.github/workflows/ui-test.yml`): Pakettests,
+  TypeScript, Produktionsbuild und Browserprüfungen für Navigation, Themes sowie Desktop und Tablet.
+- **Würfelmodelle – echte Inferenz** (`.github/workflows/dice-model-test.yml`), mit allen Browsern:
+  Prüfung der tatsächlichen Modellgewichte und ihrer Integration.
+
+Erst nach erfolgreichen Prüfungen und Klärung der Lizenzpflichten taggen:
 
 ```sh
 git push origin main
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
-Erst wenn beide Architektur-Builds, Smoke-Tests und der Test mit den echten ONNX-Gewichten erfolgreich sind und alle vier Dateien vollständig
+Erst wenn beide Architektur-Builds, Smoke-Tests, der UI-Testworkflow und der Test mit den echten ONNX-Gewichten erfolgreich sind und alle vier Dateien vollständig
 im Entwurf liegen, veröffentlicht der Workflow das GitHub-Release. Die automatisch angebotenen
 Dateien **Source code (zip/tar.gz)** sind keine installierbaren Linux-Pakete. Vor jedem neuen Release die Versionen der Paketmanifeste und die Dokumentation
 angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Checks wiederholen.
@@ -321,17 +348,21 @@ angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Chec
 | `systemctl --user` nicht erreichbar | Direkte SSH-Anmeldung als Dienstbenutzer; `loginctl enable-linger` und Benutzersitzung |
 | Port belegt | `ss -ltnp`, Konfiguration ändern, `restart`, Nginx-Ziel anpassen |
 | Dienst startet nicht | `./wuerfelchronist logs`, Speicher/Platz, Release-Architektur und native Module |
-| Nginx 502 | `./wuerfelchronist status`, `curl http://127.0.0.1:3000/api/health`, Nginx-Logs, SELinux |
+| Nginx 502 | `./wuerfelchronist status`, beim vorhandenen VPS `curl http://127.0.0.1:3200/api/health`, Nginx-Logs, SELinux; bei Neuinstallation den ausgegebenen Port verwenden |
 | 413 bei Import | Nginx `client_max_body_size 20m`; auch die App begrenzt Requests auf 20 MiB |
 | Login-/Kamera-/Mikrofonfehler | Gültiges HTTPS, Browser-Berechtigungen, Konto prüfen |
 | Passwort vergessen | `./wuerfelchronist passwort NAME` |
 | Modell fehlt | `./wuerfelchronist modelle`, anschließend Browser-Download abschließen |
-| Release enthält nur Source Code | Erfolgreichen Tag-Lauf von `Linux-Release` und vier Assets prüfen; keine Source-Archive an `update` übergeben |
+| Release enthält nur Source Code | Tag-Lauf von `Linux-Release` einschließlich UI- und Würfelmodellprüfung sowie vier Assets prüfen; keine Source-Archive an `update` übergeben |
 | Nach Update alte Oberfläche | Offene Arbeit speichern, alle Tabs und installierte App-Fenster schließen, App erneut öffnen; Browserdaten erhalten |
 
 Der Shell-Regressionstest prüft Installation, Portwechsel, Sicherung, Update und den Rückwechsel
-bei einem Startfehler mit Testdoubles. Der native Build von **1.3.0** und seine Oracle-Linux-Matrix
+bei einem Startfehler mit Testdoubles. Der native Build von **1.4.0** und seine Oracle-Linux-Matrix
 werden beim Tag-Lauf geprüft. Der Nutzer hatte seine vorhandene Installation mit Nginx und HTTPS
-bestätigt; Version 1.3.0 wurde hier nicht auf seinem VPS installiert oder veröffentlicht. Die npm-Registry und
-Hugging Face waren nicht erreichbar; die lokale Browserrichtlinie blockierte den Testserver. Kamera- und Audio-Praxistests
-bleiben von den automatisierten Codeprüfungen getrennt.
+bestätigt; Version 1.4.0 wurde hier nicht auf seinem VPS installiert oder veröffentlicht. Die
+npm-Abhängigkeiten konnten in der Arbeitsumgebung installiert und Pakettests, Typprüfung sowie
+Produktionsbuild ausgeführt werden. Den vollständigen aktuellen Prüfstand dokumentiert
+[HANDOVER.md](HANDOVER.md). Die Installation echter Browser wurde hier mit HTTP 403 blockiert;
+echte Modellgewichte wurden für diesen Stand hier nicht verifiziert. Die verpflichtenden
+CI-Prüfungen ersetzen diese offenen Nachweise vor der Veröffentlichung. Kamera- und
+Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich erforderlich.

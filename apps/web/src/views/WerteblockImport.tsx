@@ -2,6 +2,7 @@ import type { LibraryEntry, SystemId } from '@wuerfelchronist/shared';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
+import { useDraft } from '../lib/drafts';
 import { CheckBox, type Check } from './Library';
 
 interface ParseResponse {
@@ -22,11 +23,11 @@ function feldname(pfad: string): string {
 
 export function WerteblockImport({ system, onSaved }: { system: SystemId; onSaved(): void }) {
   const { t, user, locale } = useApp();
-  const [text, setText] = useState('');
+  const [text, setText, clearText] = useDraft(`bibliothek/${system}/import/text`);
   const [result, setResult] = useState<ParseResponse | null>(null);
-  const [sourceTitle, setSourceTitle] = useState('');
-  const [page, setPage] = useState('');
-  const [reason, setReason] = useState('');
+  const [sourceTitle, setSourceTitle, clearSourceTitle] = useDraft(`bibliothek/${system}/import/quelle`);
+  const [page, setPage, clearPage] = useDraft(`bibliothek/${system}/import/seite`);
+  const [reason, setReason, clearReason] = useDraft(`bibliothek/${system}/import/begruendung`);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,7 +38,7 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
     setMessage('');
     setError('');
     setResult(null);
-    try { setResult(await api<ParseResponse>('/api/library/parse', { method: 'POST', body: { system, text } })); }
+    try { setResult(await api<ParseResponse>('/api/library/parse', { method: 'POST', body: { system, text }, accountId: user.id })); }
     catch { setError(locale === 'de' ? 'Werteblock konnte nicht gelesen werden. Prüfe den Text und die Verbindung und versuche es erneut.' : 'The stat block could not be read. Check the text and connection and try again.'); }
     finally { setBusy(false); }
   }
@@ -58,9 +59,13 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
         : [],
     };
     try {
-      const r = await api<{ check: Check }>(`/api/library/${encodeURIComponent(id)}`, { method: 'PUT', body: entry });
+      const r = await api<{ check: Check }>(`/api/library/${encodeURIComponent(id)}`, { method: 'PUT', body: entry, accountId: user.id });
       setResult({ ...result, check: r.check });
       setMessage(t('wb.gespeichert'));
+      clearText(text);
+      clearSourceTitle(sourceTitle);
+      clearPage(page);
+      clearReason(reason);
       onSaved();
     } catch { setError(locale === 'de' ? 'Nicht gespeichert. Prüfe die Werte und die Verbindung; der Entwurf bleibt hier erhalten.' : 'Not saved. Check the values and connection; your draft is retained here.'); }
     finally { setBusy(false); }

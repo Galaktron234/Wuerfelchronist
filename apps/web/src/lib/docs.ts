@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { store, type LocalDoc, type LocalStore } from './store';
 import { getRecordingState, stopRecording } from './aufnahme';
 import { autosaveRevision, flushAutosave, flushAutosaves, pendingAutosave, queueAutosave, subscribeAutosaves } from './autosave';
-export { flushAutosaves } from './autosave';
+export { flushAutosaves, restoreAutosaves } from './autosave';
 
 /**
  * Lesen und Schreiben der Abenteuer-Dokumente im lokalen Speicher.
@@ -106,8 +106,9 @@ export const removeDoc = (id: string) => removeDocTx(id);
 
 /**
  * Bearbeitungsstand mit automatischem Speichern: Änderungen gehen sofort in den
- * lokalen Zustand und nach kurzer Pause in den Speicher. Ein Wechsel des Dokuments
- * speichert vorher, was noch offen ist.
+ * lokalen Zustand und das synchrone, kontogebundene Tab-Journal. Nach kurzer Pause
+ * folgt die Datenbanktransaktion. Das Journal wird vor dem ersten Editor nach einem
+ * Reload wiederhergestellt; ein Wechsel des Dokuments leert die Schreibwarteschlange.
  */
 export function useAutosave<T>(doc: Doc<T> | null | undefined, delay = 500): [T | null, (change: (d: T) => T) => void, boolean, () => Promise<void>] {
   const docStore = store;

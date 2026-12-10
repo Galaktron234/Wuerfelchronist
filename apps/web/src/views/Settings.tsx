@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Austausch } from '@wuerfelchronist/shared';
 import { useApp } from '../lib/app-context';
 import { backupEinspielen, backupExportieren, dateiLesen } from '../lib/austausch';
-import { THEMES, themeContrastProblems } from '../lib/themes';
+import { THEMES, themeFor } from '../lib/themes';
 import { fmt, useT } from './ui';
 import { Verwaltung } from './Verwaltung';
 import { GlobaleMusterVerwaltung } from './GlobaleWuerfelmuster';
@@ -77,36 +77,44 @@ function Datensicherung() {
 }
 
 export function SettingsView() {
-  const { t, themeId, setThemeId, locale, setLocale, logout, loggingOut, user } = useApp();
-  const current = THEMES.find((th) => th.id === themeId) ?? THEMES[0]!;
-  const problems = themeContrastProblems(current);
+  const { t, themeId, setThemeId, locale, setLocale, logout, loggingOut, user, abenteuerId,
+    allowAdventureTheme = false, setAllowAdventureTheme, effectiveThemeId = themeId,
+    appearanceStatus = 'synced', appearanceStorageError = false } = useApp();
+  const current = themeFor(effectiveThemeId);
+  const de = locale === 'de';
   return (
     <>
-      <header className="page-header"><h1>{t('einst.titel')}</h1></header>
+      <header className="page-header"><div className="page-heading-copy"><p className="eyebrow">{de ? 'Persönlicher Arbeitsbereich' : 'Personal workspace'}</p><h1>{t('einst.titel')}</h1><p className="muted">{de ? 'Darstellung, Konto und Sicherungen.' : 'Appearance, account and backups.'}</p></div></header>
       <section className="panel" aria-labelledby="theme-h">
         <h2 id="theme-h">{t('einst.theme')}</h2>
+        <p className="muted">{de ? 'Deine persönliche Darstellung gilt auf allen Geräten, auf denen du mit diesem Konto angemeldet bist.' : 'Your personal appearance follows this account across your devices.'}</p>
         <div role="radiogroup" aria-labelledby="theme-h" className="theme-options">
           {THEMES.map((th) => (
-            <button
-              key={th.id}
-              type="button"
-              role="radio"
-              className="theme-option"
-              aria-checked={th.id === themeId}
-              onClick={() => setThemeId(th.id)}
-            >
+            <label key={th.id} className="theme-option" data-selected={th.id === themeId}>
+              <input type="radio" name="personal-theme" value={th.id} checked={th.id === themeId} onChange={() => setThemeId(th.id)} />
               <span className="theme-swatches" style={{ background: th.bg }} aria-hidden="true">
                 {[th.panel, th.accent, th.ink].map((c) => (
                   <span key={c} style={{ background: c, borderColor: th.line }} />
                 ))}
               </span>
               <span className="theme-option-text"><strong>{th.name}</strong><span className="muted">{th.description}</span></span>
-            </button>
+            </label>
           ))}
         </div>
-        <p className={problems.length ? 'error' : 'ok'} style={{ marginTop: 12 }}>
-          {problems.length ? t('einst.kontrastProblem', { liste: problems.join(', ') }) : t('einst.kontrast')}
-        </p>
+        <div className="appearance-scope">
+          <label className="row"><input type="checkbox" checked={allowAdventureTheme} onChange={(event) => setAllowAdventureTheme?.(event.target.checked)} />
+            {de ? 'Darstellung des Abenteuers verwenden' : 'Use the adventure’s appearance'}</label>
+          <p className="muted">{de ? 'Wenn eingeschaltet, bestimmt das geöffnete Abenteuer die Darstellung. Ohne geöffnetes Abenteuer gilt deine persönliche Auswahl.' : 'When enabled, the open adventure controls appearance. Without an open adventure, your personal choice applies.'}</p>
+          <p>{de ? 'Aktuell angezeigt: ' : 'Currently displayed: '}<strong>{current.name}</strong>{allowAdventureTheme && abenteuerId
+            ? (de ? ' · Vorgabe des geöffneten Abenteuers' : ' · Open adventure’s choice')
+            : (de ? ' · Deine persönliche Auswahl' : ' · Your personal choice')}</p>
+        </div>
+        <p className="muted appearance-status" role="status">{de ? {
+          loading: 'Kontoeinstellung wird geladen.', synced: 'Darstellung mit deinem Konto abgeglichen.', pending: 'Auswahl auf diesem Gerät übernommen. Der Kontoabgleich steht noch aus.', error: 'Der Kontoabgleich ist momentan nicht möglich. Deine lokale Auswahl bleibt erhalten und wird erneut abgeglichen.',
+        }[appearanceStatus] : {
+          loading: 'Loading account preference.', synced: 'Appearance synced with your account.', pending: 'Choice applied on this device. Account sync is pending.', error: 'Account sync is unavailable. Your local choice is retained and will be synced again.',
+        }[appearanceStatus]}</p>
+        {appearanceStorageError && <p className="warn" role="alert">{de ? 'Der Browser konnte die Auswahl nicht dauerhaft speichern. Sie gilt für den geöffneten Tab; offline kann sie beim Neuladen verloren gehen.' : 'The browser could not save this choice permanently. It applies to this tab, but may be lost on an offline reload.'}</p>}
       </section>
       <Datensicherung />
       <Verwaltung />

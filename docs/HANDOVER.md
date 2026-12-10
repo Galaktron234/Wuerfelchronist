@@ -1,8 +1,104 @@
 # Übergabe: Würfelchronist (Stand 10.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.3.0 (Release-Kandidat)**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.0 (Release-Kandidat)**. Bitte zuerst ganz lesen.
 
-## Aktueller Arbeitsstand 1.3.0
+## Aktueller Arbeitsstand 1.4.0
+
+Ausgangspunkt ist Remote-main **`e16f96207b74db56dad9d9d985ced25516a32544`** (1.3.0).
+Dieser Stand enthält die globale Würfelbibliothek und die dieCamera-Integration bereits.
+Der neue Patch enthält ausschließlich die darauf aufbauende UI/UX-Überarbeitung. Nicht mit den
+früheren Gesamtpatches kombinieren. Die Änderungen entstehen in einer isolierten Arbeitskopie;
+Mac-Checkout und Nutzer-VPS wurden nicht verändert. Der Nutzer pusht und veröffentlicht selbst.
+
+### Vereinbarter Umfang
+
+Interviewantworten: `1 A`, `2 B`, `3 B,D,E,F`, `4 C,B`, `5 A,B`, `6 B`, `7 C`, `8 B`.
+Würfelchronist bleibt ein Werkzeug für die Spielleitung. Einstieg ist die Kampagnenübersicht;
+konkrete Direktlinks und Refresh erhalten dagegen die Seite. Priorität haben Kamera, Chronik,
+Bibliothek und Vorbereitung auf Desktop/Laptop und Tablet. Die Arbeitsfläche orientiert sich an
+Roll20, die Inhaltsübersichten an D&D Beyond. Zwei mittelalterliche Darstellungen, persönliche
+Kontopräferenz und ausdrücklich aktivierbare Abenteuerdarstellung. Abenteuer, Datensatz,
+Unterreiter und unfertige Texte bleiben erhalten; Filter und offene Zusatzbereiche starten neu.
+Der vor der Umsetzung geschriebene [UI/UX-Plan](UI-UX-PLAN.md) hält Entscheidungen und Abnahme fest.
+
+### Implementierung
+
+- **Navigation:** `lib/navigation.ts` bildet validierte Hash-Adressen ab. `App.tsx` verwendet
+  eine gemeinsame Route für Inhalt, Kontext und History. Bestehende Kontotrennung bleibt erhalten.
+  Normale Startadresse öffnet die Übersicht; direkte Adressen und Refresh erhalten das Ziel.
+  Unterreiter/Datensätze liegen in der URL und werden zusätzlich pro Konto/Abenteuer/Bereich
+  gemerkt. Aktuelle Links erzeugen keine doppelten History-Einträge. Abgebrochene History-Navigation
+  stellt die Position wieder her, ohne den vorherigen Eintrag zu überschreiben.
+- **Ansichten:** `lib/view-state.tsx` bindet Vorbereitung, Helden, Bibliothek, Logbuch und
+  Begegnungen an die Route. Ladezustände sind von fehlenden Dokumenten getrennt. Explizit
+  ausgewählte fehlende oder fremde Datensätze werden niemals durch einen anderen Editor ersetzt.
+  Suchergebnisse werden bei einer neuen Anfrage geleert; verspätete Ergebnisse werden verworfen.
+- **Darstellung:** `appearance-state.ts` und `appearance.ts` verbinden lokale Startkopie,
+  Offline-Warteschlange und autorisierten Kontoabgleich. `public/theme-init.js` setzt bekannte
+  Farben vor React und Styles. Tabs behalten ihre eigene effektive Abenteuerdarstellung.
+  Persönliche Auswahl und tatsächlich wirksame Darstellung sind sichtbar getrennt.
+  Nur Pergament (`aventurien`) und Abendlicht (`duester`) sind auswählbar. Alte IDs werden beim
+  Lesen zugeordnet; Abenteuerinhalte bleiben erhalten.
+- **Server:** authentifiziertes `GET`/`PUT /api/preferences/appearance`, strikt validierte Daten
+  und Revisionsvergleich. SQLite-Schema **3** ergänzt `appearance_preferences`. Sicherungen und
+  Wiederherstellung sind angepasst. Ein Downgrade benötigt das Vorabbackup; ältere Server
+  akzeptieren Schema 3 nicht. Native Verwaltung, Host-Nginx und Bindung bleiben unverändert.
+- **Neue Texte:** `lib/drafts.ts` sichert Werte unmittelbar pro Konto und Kontext. Eine lokale
+  gemeinsame Fassung und eine eigene Tabsicherung verhindern stillen Verlust bei parallelen
+  Bearbeitungen. Ein Konflikt zeigt beide Fassungen zur Auswahl. Erfolgreiches Speichern löscht
+  nur die tatsächlich gespeicherte Fassung; neue Eingaben während eines Auftrags bleiben erhalten.
+  Fehler und doppelte Formularübermittlung werden abgefangen. Spontane Szene/NSC/Quest werden
+  einschließlich Verknüpfungen und Protokoll transaktional angelegt.
+- **Bestehende Editoren:** `autosave-journal.ts` sichert den Zustand vor der Verzögerung in
+  SessionStorage. Nach Kontowahl wird das Journal vor normalem Sync wiederhergestellt.
+  Transaktionale Empfangsmarken verhindern doppelte Anwendung nach Refresh oder in kopierten Tabs.
+  Überschneidungen, gelöschte Dokumente und ungültige Sicherungen führen zur bewussten
+  Wiederherstellung mit Vergleich/Export/Verwerfen. Die Tabsicherung ist kein dauerhafter Ersatz
+  für gespeicherte Dokumente und kann bei blockiertem Speicher ebenfalls fehlschlagen.
+- **Arbeitsfläche:** `WorkspaceShell.tsx`, zentrale Styles und Kamera-Styles bilden Kopfleiste,
+  breite Arbeitsfläche, direkt erreichbare Aufgaben, Tabletmenü und Statusfußzeile. Laufende
+  Aufnahme und Kamera bleiben außerhalb des Menüs bedienbar. Der doppelte Kamera-Unterbereich
+  bei Helden entfällt zugunsten des Hauptbereichs. Kamera und Aufnahme überleben normale Navigation.
+
+### Prüfung und Freigabe
+
+**Finaler lokaler Prüfstand vom 10.12.2026:** Node 24.24.0, Corepack/pnpm 10.28.0,
+frische Installation mit unverändertem Lockfile. **429/429 Tests** in 58 Testdateien bestanden:
+82 Shared, 68 Server und 279 Web. TypeScript aller drei Pakete bestanden. Der native
+Verwaltungs-Regressionstest bestand, einschließlich Updatefehler, Prüfsummenfehler und Rollback.
+Der Web-Produktionsbuild einschließlich Service Worker bestand: 73 Dateien im Offline-Cache,
+Buildkennung `c79ba1dee5fd1867572e`. Die vorhandene Warnung über große JavaScript-Chunks bleibt
+sichtbar; es wurde keine Warnschwelle angehoben. Der Hauptchunk umfasst etwa 804 kB beziehungsweise
+253 kB gzip. Große optionale Modell-/WASM-Dateien gehören weiterhin nicht zum ersten Offline-Cache.
+
+Die 13 Entwurftests, acht Ansichtsprüfungen, zehn App-Navigationstests und sechs Shelltests
+prüfen die veränderten Abläufe. Weitere Tests decken Konto-/Tabtrennung, veraltete Antworten,
+Offline-Präferenzen, Speicherfehler, Reload vor Autosave und abgebrochene History-Navigation ab.
+Zwei echte konkurrierende IndexedDB-Verbindungen reproduzieren das Löschen eines Spielabends
+während eines Logbucheintrags: Der Schreibvorgang schlägt jetzt fehl und erhält den Text,
+statt einen erfolgreichen No-op zu melden. Auch ein späterer erfolgreicher Versuch ist geprüft.
+Die Headerhöhe wird dynamisch gemessen; Tests prüfen Größenwechsel und Observer-Cleanup, damit
+Kamera-/Aufnahmestatus keine feststehenden Inhaltslisten verdecken.
+
+Alle 26 Browserfälle (14 bestehende plus zwölf neue) sind von Playwright erkannt; eine separate
+strikte TypeScript-Prüfung der E2E-Dateien bestand. Das ist eine Syntax-/Konfigurationsprüfung,
+kein erfolgreicher Browserlauf. Workflow-YAML ist syntaktisch gelesen, Versionsangaben sind
+konsistent und `git diff --check` ist sauber.
+
+**Browsergrenze:** Der Download der Playwright-Browser wurde mit HTTP 403 durch die
+Umgebungsrichtlinie abgewiesen. Der Cloud-Browser konnte den lokalen Testserver nicht erreichen.
+Kein echter Browserlauf und keine visuelle Desktop-/Tablet-Abnahme werden für 1.4.0 behauptet.
+Die zwölf neuen Browserfälle (vier Szenarien in Chromium, Firefox und Tablet-WebKit) sowie die
+bestehenden Funktionsabläufe sind über `.github/workflows/ui-test.yml` eingerichtet. Der Workflow
+baut die Produktions-App, nutzt zwei getrennte leere Testdatenbanken und archiviert die Ergebnisse.
+Release-Publishing wartet jetzt zusätzlich auf diesen Workflow. Der bestehende Pflichtlauf mit
+echten dieCamera-Gewichten bleibt erhalten. Kamera-/Audiohardware muss weiterhin vor Ort geprüft werden.
+
+Kein Tag, kein GitHub-Release und kein VPS-Update wurden durch diese Arbeitsumgebung ausgelöst.
+Für das bestehende native Setup bleibt `127.0.0.1:3200` bestehen; Hash-Routen brauchen keine neuen
+Nginx-Regeln. Bereits installierte Modelle müssen für das UI-Update nicht erneut geladen werden.
+
+## Historischer Arbeitsstand 1.3.0
 
 Ausgangspunkt ist der globale Bibliotheksstand 1.2.0 (lokaler Baum `dd7402737894487d583e3d3269e033ed29d3727c`),
 aufgebaut auf dem exakten Remote-Stand 1.1.0 `f18ecc74`. 1.2.0 war bei der Prüfung noch nicht
@@ -67,7 +163,8 @@ ist **127.0.0.1:3200**, die Konfiguration liegt unter `~/wuerfelchronist/configu
 Dieser Betriebsstand wurde hier nicht erneut auf dem VPS geprüft. Der Updatebefehl ist
 `./wuerfelchronist update`. Die tatsächlich installierte Version vor einem Eingriff mit
 `./wuerfelchronist version` prüfen. Das Update auf 1.2.0 migriert SQLite von Schema 1 auf 2. Es erhält Daten, Modelle, Konfiguration
-sowie den bestehenden Kontospeicher im Browser. Vor dem Update die vorhandene Serversicherung behalten.
+sowie den bestehenden Kontospeicher im Browser. Das aktuelle 1.4.0 ergänzt anschließend Schema 3
+für Kontopräferenzen. Vor dem Update die vorhandene Serversicherung behalten.
 
 ### Oberfläche in 1.1.0
 
@@ -147,7 +244,8 @@ persönliche Kampagnen, Abenteuer und Sitzungen sind kontogetrennt. Audio bleibt
 ## Nutzer und Regeln
 
 - Deutsch, kurz und in ganzen Sätzen antworten. Aktueller Auftrag: funktionale, ruhige Oberfläche
-  mit klarer Hierarchie und mittelalterlicher Anmutung; Referenzen Linear, Stripe und Braun.
+  mit klarer Hierarchie und mittelalterlicher Anmutung; aktuelle Referenzen D&D Beyond und Roll20.
+  Zwei Darstellungen, große Arbeitsfläche, Desktop und Tablet, ausschließlich Spielleitungswerkzeug.
   Keine Neonfarben, Glüheffekte, Emoji-Navigation oder gleichgewichtige Dreier-Kartenraster.
   Die Reviewkorrekturen erhalten und Bedienungsanleitung, Tests sowie Releaseangaben angleichen.
 - Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
@@ -164,7 +262,8 @@ persönliche Kampagnen, Abenteuer und Sitzungen sind kontogetrennt. Audio bleibt
 - `packages/shared`: Zod-Schemas, Regeln, Parser und gemeinsame Sync-Grenzen.
 - `apps/server`: Fastify 5, better-sqlite3, läuft mit tsx und liefert `apps/web/dist` aus.
 - `apps/web`: React 19, Vite 7 und Dexie; Datenbanken sind nach Konto getrennt.
-- `e2e`: Playwright mit Browserkanal Chrome; Ergebnisse unter `e2e/out`.
+- `e2e`: bestehende Playwright-Reihe mit Chromium; neue UI-Reihe mit Chromium, Firefox und
+  Tablet-WebKit. Ergebnisse unter `e2e/out`, `test-results` und `playwright-report/ui-ux`.
 - Native Releases: `deployment/native/`, `.github/workflows/release.yml`, systemd und Host-Nginx.
   Docker/Caddy bleibt optional; der Produktname ist in jeder Sprache **Würfelchronist**.
 - Entwicklung: Node.js ab 22 und **pnpm 10.28.0**. Die gebündelte native Node-Version steht in
@@ -172,7 +271,7 @@ persönliche Kampagnen, Abenteuer und Sitzungen sind kontogetrennt. Audio bleibt
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm -r test
+pnpm -r --workspace-concurrency=1 test
 pnpm -r typecheck
 pnpm --filter @wuerfelchronist/web build
 bash deployment/native/test-management.sh
@@ -184,7 +283,8 @@ Alle **14 echten Browser-E2E-Tests** bestehen mit frischer SQLite-Datenbank und 
 kein Test wurde übersprungen oder wiederholt. Der vollständige Lauf dauerte rund 146 Sekunden.
 Der Browser wurde in der Prüfumgebung über einen expliziten `executablePath` mit aktiver Sandbox
 gestartet; daraus entsteht keine zusätzliche Browserabhängigkeit im Repository. Die reguläre
-Playwright-Konfiguration verwendet weiterhin den Browserkanal Chrome.
+Playwright-Konfiguration verwendete in 1.1.0 den Browserkanal Chrome; aktuell wird
+der von Playwright verwaltete Chromium-Browser verwendet.
 
 Die Hauptbereiche und beide Kameraabläufe bestehen die axe-Prüfung auf schwere/kritische
 Verstöße. Acht weitere axe-Prüfungen von Anmeldung, Übersicht, hellem/dunklem Spieltisch und
@@ -246,12 +346,14 @@ pnpm exec playwright test -c e2e/playwright.config.ts
 - Erstes Administratorkonto mit `konto` anlegen, bevor Host-Nginx die App veröffentlicht. Das
   Web-Setup ist nativ deaktiviert. HTTPS, Zertifikate, DNS, SELinux und Firewalls verwaltet der Host.
 - Sicherungen enthalten serverseitige Konten, Dokumente und Bibliothek. Browserexporte enthalten
-  lokale Dokumente und eigene Bibliothekseinträge. Audio, Kamerakalibrierung, Trainingsmuster und
+  lokale Dokumente und eigene Bibliothekseinträge. Kontopräferenzen und globale Würfelmuster
+  gehören zur Serversicherung. Offene Formularentwürfe/Tabsicherungen, Audio, Kamerakalibrierung, persönliche Trainingsmuster und
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.3.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
-  Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Erst danach auf dem VPS updaten.
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. UI-Workflow und echter
+  Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 
 ## Würfelkamera: Schritte 1 bis 4 implementiert
 
@@ -284,9 +386,9 @@ Vorgaben des Nutzers:
 
 ### Sätze, Muster und Bestätigung
 
-- `WuerfelKamera.tsx`/`.css`: Eintrag unter **Vorbereitung → Würfelkamera** und bestehender Helden-Reiter,
+- `WuerfelKamera.tsx`/`.css`: eigener Eintrag **Würfelkamera** in der Hauptnavigation,
   Registrierung, Bearbeitung und Entfernen von Sätzen, Heldzuordnung, Farbwarnings und Seitenübersicht.
-  `KameraStatus` bleibt in der Navigation sichtbar; `KameraWurfProtokoll` ist auch am Spieltisch eingebettet.
+  `KameraStatus` bleibt unter der Kopfleiste sichtbar, auch bei geschlossenem Tabletmenü; `KameraWurfProtokoll` ist auch am Spieltisch eingebettet.
 - `saetze.ts` speichert Spieler, Held, Art, Anzahl, Bezeichnung, Farbe, Fläche, Muster und Kamera-ID.
   Die Dexie-Tabelle `wuerfelsaetze` bleibt lokal im jeweiligen Konto. Seit 1.2.0 enthält eine separate,
   kontounabhängige Dexie-Datenbank ausschließlich freigegebene globale Würfelmerkmale. Metadatenänderungen erhalten

@@ -130,7 +130,7 @@ test('Würfelkamera: einrichten, Wurf erkennen, Würfel zählen', async ({ page 
   await page.getByRole('button', { name: 'Anmelden' }).click();
   await abenteuerAnlegen(page, 'Kamera Einrichtung', 'dnd2024', 'Kameratest');
   await bereichOeffnen(page, 'Helden');
-  await page.getByRole('tab', { name: 'Würfelkamera' }).click();
+  await bereichOeffnen(page, 'Würfelkamera');
   await expect(page.getByRole('heading', { name: 'Würfelkamera', level: 1 })).toBeVisible();
 
   // Vor dem Start: Hinweis zur Kamera, keine Kamera an.
@@ -280,12 +280,12 @@ test('Würfelkamera: Satz anlernen, gedrehte Zahl lesen, bestätigen und bei Nav
 
   // Die Quelle gehört der App, nicht der Einstellungsseite: neuer Wurf auf anderer Seite.
   await bereichOeffnen(page, 'Helden');
-  await expect(nav.getByText('Würfelkamera läuft', { exact: true })).toBeVisible();
+  await expect(page.getByText('Würfelkamera läuft', { exact: true })).toBeVisible();
   await schale(page, []);
   await page.waitForTimeout(1200);
   await rollen(page, [{ x: 400, y: 320, farbe: '#b8232a', zahl: '2', drehung: 0.45 }]);
-  await expect(nav.getByRole('button', { name: '1 Würfe prüfen', exact: true })).toBeVisible();
-  await nav.getByRole('button', { name: '1 Würfe prüfen', exact: true }).click();
+  await expect(page.getByRole('button', { name: '1 Würfe prüfen', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '1 Würfe prüfen', exact: true }).click();
   await expect(main.getByRole('article', { name: /^Wurfprotokoll / }).getByLabel('Wert 1', { exact: true })).toHaveValue('2');
   await main.getByRole('button', { name: 'Kamera aus', exact: true }).click();
   await expect(main.getByRole('article', { name: /^Wurfprotokoll / })).toHaveCount(0);

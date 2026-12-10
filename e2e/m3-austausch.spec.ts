@@ -1,3 +1,4 @@
+import { bereichOeffnen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -25,8 +26,8 @@ test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }
   test.setTimeout(120_000);
   await anmelden(page);
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  await expect(nav.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
-  await nav.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
+  await expect(page.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
+  await bereichOeffnen(page, 'Kampagnen & Abenteuer');
   const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
   if (await wechseln.isVisible()) await wechseln.click();
 
@@ -57,7 +58,7 @@ test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }
   await expect(hexer.getByRole('listitem').filter({ hasText: 'Abend 1: Die Prüfung' })).toHaveCount(2);
 
   // Komplett-Backup
-  await nav.getByRole('button', { name: 'Einstellungen' }).click();
+  await bereichOeffnen(page, 'Einstellungen');
   const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Backup herunterladen' }).click()]);
   const bpfad = 'e2e/out/backup.wuerfelchronist.json';
   await backup.saveAs(bpfad);

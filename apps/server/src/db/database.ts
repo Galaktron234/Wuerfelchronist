@@ -99,6 +99,15 @@ const MIGRATIONS: string[] = [
     anzahl INTEGER NOT NULL
   );
   `,
+  `
+  -- V3: Persönliche Darstellung, unabhängig von Abenteuerdaten und anderen Konten.
+  CREATE TABLE appearance_preferences (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    theme_id TEXT NOT NULL CHECK (theme_id IN ('aventurien', 'duester')),
+    allow_adventure_theme INTEGER NOT NULL CHECK (allow_adventure_theme IN (0, 1)),
+    revision INTEGER NOT NULL CHECK (revision > 0)
+  );
+  `,
 ];
 
 /** Kennung des aktuellen Datenstands. */
