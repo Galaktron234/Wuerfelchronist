@@ -1,8 +1,28 @@
-# Würfelchronist 1.0.1 – Installation auf Oracle Linux
+# Würfelchronist 1.0.2 – Installation auf Oracle Linux
 
 Stand: 10.12.2026 · [Repository](https://github.com/Galaktron234/Wuerfelchronist) ·
 Standard: natives Linux-Release mit eigenem Benutzer und Host-Nginx.
 Die [Docker-Variante](INSTALLATION-DOCKER.md) ist optional und für diese Anleitung nicht erforderlich.
+
+## Bereits installiert: auf 1.0.2 aktualisieren
+
+Sobald das Release **v1.0.2** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
+per SSH als `wuerfelchronist` anmelden und im bestehenden Installationsordner ausführen:
+
+```sh
+cd ~/wuerfelchronist
+./wuerfelchronist update
+./wuerfelchronist version
+./wuerfelchronist status
+```
+
+`version` muss danach **1.0.2** anzeigen. Das Update erhält Datenbank, Modelle und
+`configuration/environment`; den Installationsassistenten nicht erneut ausführen. Beim bestehenden
+VPS bleibt **127.0.0.1:3200** mit Host-Nginx bestehen. Es gibt für dieses Update keine Schema-Migration.
+Offene Browseransichten vorher speichern lassen, anschließend alle Würfelchronist-Tabs schließen und
+die App neu öffnen, damit der neue Offline-Appcache aktiv wird. Browserdaten nicht löschen.
+
+Die folgenden Abschnitte beschreiben eine **Neuinstallation**. Deren Standardport ist 3000.
 
 ## 1. Voraussetzungen und Benutzer
 
@@ -12,7 +32,7 @@ keine separate Node-Installation und keinen Compiler**. Vorgesehene Zielsysteme:
 8/9/10, AMD64 (`x86_64`) oder ARM64 (`aarch64`, z. B. Oracle Ampere). Die Release-Pipeline prüft
 beide Architekturen; vor der Veröffentlichung müssen diese CI-Läufe erfolgreich abgeschlossen sein.
 
-Einmalig auf dem Host mit einem Administrationskonto:
+Einmalig auf dem Host mit einem Administrationskonto, bei einer Oracle-Cloud-Instanz gewöhnlich `opc`:
 
 ```sh
 cat /etc/oracle-release
@@ -29,6 +49,19 @@ die Installation ausschließlich unter diesem Benutzer ausführen. Per SSH direk
 Benutzersitzung bereit. `systemctl --user show-environment` muss erfolgreich sein.
 `loginctl enable-linger` startet und erhält den Benutzermanager auch ohne aktive Anmeldung.
 
+Für denselben bereits bei `opc` funktionierenden Termius-Schlüssel die **öffentlichen** Schlüssel
+übernehmen (als `opc` mit sudo, nicht als `root` per SSH):
+
+```sh
+sudo install -d -m 700 -o wuerfelchronist -g wuerfelchronist /home/wuerfelchronist/.ssh
+sudo install -m 600 -o wuerfelchronist -g wuerfelchronist /home/opc/.ssh/authorized_keys /home/wuerfelchronist/.ssh/authorized_keys
+sudo restorecon -RF /home/wuerfelchronist/.ssh
+```
+
+Dies gilt für einen neuen Benutzer ohne eigene `authorized_keys`; vorhandene Schlüssel gezielt
+ergänzen. In Termius danach einen Host mit Benutzer **wuerfelchronist** und demselben privaten
+Schlüssel öffnen. Der private Schlüssel bleibt in Termius.
+
 ## 2. Release laden und installieren
 
 Im [Release-Bereich](https://github.com/Galaktron234/Wuerfelchronist/releases) das passende Paket
@@ -39,15 +72,18 @@ Die Dateien werden erst durch die Release-Pipeline erzeugt.
 
 | Hostarchitektur | Release-Datei |
 | --- | --- |
-| `x86_64` | `wuerfelchronist-1.0.1-linux-amd64.tar.gz` |
-| `aarch64` | `wuerfelchronist-1.0.1-linux-arm64.tar.gz` |
+| `x86_64` | `wuerfelchronist-1.0.2-linux-amd64.tar.gz` |
+| `aarch64` | `wuerfelchronist-1.0.2-linux-arm64.tar.gz` |
 
-Als Benutzer `wuerfelchronist`, Beispiel ARM64 (für AMD64 `architecture=amd64` setzen):
+Als Benutzer `wuerfelchronist`, Beispiel ARM64 (für AMD64 `architecture=amd64` setzen).
+Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
 
 ```sh
 cd ~
 architecture=arm64
-archive="wuerfelchronist-1.0.1-linux-$architecture.tar.gz"
+archive="wuerfelchronist-1.0.2-linux-$architecture.tar.gz"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.0.2/$archive"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.0.2/$archive.sha256"
 sha256sum -c "$archive.sha256"
 ```
 
@@ -95,7 +131,7 @@ WUERFELCHRONIST_ZEITZONE=Europe/Berlin
 WUERFELCHRONIST_SICHERUNG_STUNDE=3
 ```
 
-Bei einem Portkonflikt z. B. 3100 wählen (1024–65535). Konfiguration nur durch den Dienstbenutzer
+Bei einem Portkonflikt z. B. **3200** wählen (1024–65535). Konfiguration nur durch den Dienstbenutzer
 ändern; sie verwendet Bash-Syntax. Nach dem Ändern `./wuerfelchronist restart` ausführen und
 **die neu ausgegebene Adresse in Nginx übernehmen**. Die Adresse bleibt sonst bei Neustarts gleich.
 
@@ -173,7 +209,7 @@ Alle Befehle als eigener Dienstbenutzer unter `~/wuerfelchronist` ausführen:
 | `./wuerfelchronist backup --list` | Sicherungen auflisten |
 | `./wuerfelchronist restore DATEI` | Dienst stoppen, bisherigen Stand sichern, DB wiederherstellen, zuvor laufenden Dienst wieder starten |
 | `./wuerfelchronist update` | Neuestes stabiles öffentliches GitHub-Release beziehen und installieren |
-| `./wuerfelchronist update 1.0.1` | Bestimmtes veröffentlichtes Release installieren |
+| `./wuerfelchronist update 1.0.2` | Bestimmtes veröffentlichtes Release installieren |
 | `./wuerfelchronist update ARCHIV` | Lokales Release-Archiv mit gleichnamiger `.sha256` prüfen und installieren |
 | `./wuerfelchronist version` | Installierte Version und Architektur |
 | `./wuerfelchronist konto NAME "Anzeigename" [--admin]` | Konto anlegen |
@@ -192,7 +228,7 @@ gewolltem Stillstand `systemctl --user disable --now wuerfelchronist.service` au
 ~/wuerfelchronist/
   wuerfelchronist           Verwaltungsbefehl (Verweis auf current)
   current                   Verweis auf aktive Version
-  releases/1.0.1/           Anwendung, Node-Laufzeit, Dienstdatei
+  releases/1.0.2/           Anwendung, Node-Laufzeit, Dienstdatei
   configuration/environment
   data/wuerfelchronist.db   SQLite-Datenbank
   data/sicherungen/         Komprimierte Datenbanksicherungen
@@ -226,7 +262,7 @@ Updates beziehen Archive und SHA-256-Prüfsummen aus dem offiziellen Release. Be
 Repository beide Dateien manuell herunterladen/übertragen und lokal aktualisieren:
 
 ```sh
-./wuerfelchronist update ~/wuerfelchronist-1.0.1-linux-arm64.tar.gz
+./wuerfelchronist update ~/wuerfelchronist-1.0.2-linux-arm64.tar.gz
 ```
 
 Version und Architektur im Beispiel ersetzen. Das Release muss zuvor erfolgreich gebaut und auf GitHub veröffentlicht worden sein. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
@@ -253,16 +289,19 @@ Der Build verwendet eine festgelegte Node-LTS-Version (`deployment/native/NODE_V
 Archive in frischen Oracle-Linux-8/9/10-Containern mit echtem Backend, Datenbank, Konto,
 Sicherung und Wiederherstellung geprüft. Docker ist dabei nur Build-/Testwerkzeug in CI.
 
-Zunächst den Workflow `Linux-Release` manuell starten, um beide Artefakte zu bauen und zu testen.
-Nach erfolgreichen Tests, aus einem sauberen Repository-Stand mit Version 1.0.1:
+Ein manueller Lauf von `Linux-Release` baut und prüft zunächst Actions-Artefakte. Das öffentliche
+Release für den Update-Befehl entsteht durch einen **Tag-Push**. Nach erfolgreichen Tests den
+sauberen Repository-Stand mit Version 1.0.2 pushen und taggen:
 
 ```sh
-git tag v1.0.1
-git push origin v1.0.1
+git push origin main
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
-Erst wenn beide Architektur-Builds und Smoke-Tests erfolgreich sind, veröffentlicht der Workflow
-das GitHub-Release. Vor jedem neuen Release die Versionen der Paketmanifeste und die Dokumentation
+Erst wenn beide Architektur-Builds und Smoke-Tests erfolgreich sind und alle vier Dateien vollständig
+im Entwurf liegen, veröffentlicht der Workflow das GitHub-Release. Die automatisch angebotenen
+Dateien **Source code (zip/tar.gz)** sind keine installierbaren Linux-Pakete. Vor jedem neuen Release die Versionen der Paketmanifeste und die Dokumentation
 angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Checks wiederholen.
 
 ## 8. Fehlerbehebung
@@ -277,8 +316,11 @@ angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Chec
 | Login-/Kamera-/Mikrofonfehler | Gültiges HTTPS, Browser-Berechtigungen, Konto prüfen |
 | Passwort vergessen | `./wuerfelchronist passwort NAME` |
 | Modell fehlt | `./wuerfelchronist modelle`, anschließend Browser-Download abschließen |
+| Release enthält nur Source Code | Erfolgreichen Tag-Lauf von `Linux-Release` und vier Assets prüfen; keine Source-Archive an `update` übergeben |
+| Nach Update alte Oberfläche | Offene Arbeit speichern, alle Tabs und installierte App-Fenster schließen, App erneut öffnen; Browserdaten erhalten |
 
-Der lokale Shell-Regressionstest prüft die Verwaltungsabläufe mit Testdoubles. Die vollständigen
-Release-Builds, echten Oracle-Linux-Systemd-Tests auf dem VPS und Hardwaretests müssen noch
-abgeschlossen werden; die derzeitige Arbeitsumgebung hat keinen Docker-Dienst und keinen
-Registry-Zugriff für die Projektabhängigkeiten.
+Der Shell-Regressionstest prüft Installation, Portwechsel, Sicherung, Update und den Rückwechsel
+bei einem Startfehler mit Testdoubles. Der native Build von **1.0.2** und seine Oracle-Linux-Matrix
+werden beim Tag-Lauf geprüft. Die vorhandene Installation mit Nginx und HTTPS wurde vom Nutzer
+bestätigt; dieses Update wurde nicht auf seinem VPS ausgeführt. Kamera- und Audio-Praxistests
+bleiben von den automatisierten Codeprüfungen getrennt.

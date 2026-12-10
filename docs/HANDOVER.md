@@ -1,159 +1,150 @@
 # Übergabe: Würfelchronist (Stand 10.12.2026)
 
-Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.0.2**. Bitte zuerst ganz lesen.
 
 ## Aktueller Arbeitsstand
 
-Version **1.0.0** wurde laut Nutzer auf einem Oracle-Linux-VPS unter dem eigenen Benutzer
-`wuerfelchronist` installiert; Host-Nginx und HTTPS sowie die Anmeldung funktionieren. Der konfigurierte
-Backend-Port ist 3200. Version **1.0.1** bereitet die abenteuerzentrierte Navigation und die verbindliche
-Trennung von DSA5 und D&D 2024 vor. Die installierte Datenbank, Konfiguration und browserlokalen Daten
-bleiben beim nativen Update erhalten. Keine Umbenennung der Produktkennungen oder neue Datenmigration.
-Der Produktname lautet **Würfelchronist** in allen Oberflächensprachen.
-Der neue Standard ist eine native Installation als eigener Linux-Benutzer mit systemd und
-vorhandenem Host-Nginx. Caddy gehört ausschließlich zur optionalen Compose-Variante.
-Release-Build, Verwaltungsbefehle und Installationsablauf liegen in `deployment/native/` und
-`.github/workflows/release.yml`.
+Ausgangspunkt der Korrekturen ist `818f1705d3a3a6de5bb4bbfba46910d1543cc555`
+(`Scope navigation and rule data to the selected adventure (1.0.1)`). Die Version 1.0.2 behebt die
+zwölf Befunde des anschließenden Reviews und die dabei gefundenen unmittelbaren Folgefehler.
+Der Nutzer übernimmt den Push und die Veröffentlichung selbst. Die Änderungen werden als
+Git-Patch geliefert; aus dieser Prüfumgebung wurde sein Mac oder VPS nicht verändert.
 
-Die Fehlerkorrekturen sind in `3cbf50c` abgeschlossen und bauen auf
-`4c290d4112af0cacf56cec54b428d4847c516e72` auf. Die Würfelkamera-Schritte 2 bis 4 sind mit
-**`01cdc07`** implementiert. Die Oracle-Linux-Dokumentation (`9c1cfad`) und die V1-Namensumstellung bauen auf diesem Stand auf.
-Die Commit-IDs der erneut angewendeten Patches können abweichen.
-Der Nutzer übernimmt den Push selbst. Aus dieser Arbeitsumgebung besteht kein Zugriff auf seinen
-Mac oder VPS; es wurden hier keine Installation auf Oracle Linux und keine Docker-Laufzeitprüfung
-auf seiner Hardware durchgeführt.
+Der Nutzer betreibt bereits die native Installation unter dem Linux-Benutzer `wuerfelchronist`,
+mit Host-Nginx und funktionierendem HTTPS/Login. Das Backend nutzt **127.0.0.1:3200** und die
+Konfiguration liegt unter `~/wuerfelchronist/configuration/environment`. Der Updatebefehl ist
+`./wuerfelchronist update`. Die tatsächlich installierte Version vor einem Eingriff mit
+`./wuerfelchronist version` prüfen. Dieses Update benötigt keine Schema-Migration und erhält
+Daten, Modelle, Konfiguration sowie den bestehenden Kontospeicher im Browser.
 
-- Kontogetrennter Gerätespeicher ab der ersten Anmeldung, abgebrochene Syncs beim
-  Kontowechsel und an das ursprüngliche Konto gebundenen laufenden Schreibvorgängen.
-- Serialisierter Abgleich, aktuelle lokale Fassung bei Konfliktauflösung, dauerhafte Uploadwarteschlange
-  für eigene Bibliothekseinträge und erneuter Bibliotheksabgleich nach Server-Wiederherstellung.
-- Atomare Ersteinrichtung des Administrators; einheitlicher Verwaltungsbefehl, Modell- und SRD-Import.
-- Heldenressourcen bleiben zwischen Kämpfen erhalten. Pausierte Kämpfe behalten ihren Szenenkontext.
-  Initiative wird vor der ersten Runde eingegeben; bestehende Kämpfe können nicht versehentlich ersetzt werden.
-- D&D-Monster behalten Rettungswürfe, Fertigkeiten, Immunitäten, Resistenzen und Originaldaten.
-  DSA5 berücksichtigt Kampfreflexe, den AsP-Faktor der Tradition und die zusätzliche Schmerzstufe bei 5 LeP.
-- Aufnahme überlebt Navigation. Transkript und Löschung seiner Audioquellen werden atomar gespeichert.
-  Dokumentlöschung umfasst Unterdokumente; automatische Speicherung bleibt beim ursprünglichen Konto.
-- Vollständiger Build-Cache für Offline-Start, geschützte Modellcaches und echte 404-Antworten für fehlende Assets.
-  Erneute Würfe am selben Ort werden erkannt; ein Kameratausch verwirft die alte Kalibrierung.
+### Korrekturen in 1.0.2
 
-V1 startet mit einer frischen SQLite-Datenbank und einem vollständigen IndexedDB-Schema je Konto.
-Der frühere gemeinsame Browser-Datenspeicher und dessen Rettungsexport entfallen. Die
-Anmeldung für den Offline-Start liegt separat von den Kontodaten. Die Erkennung von Änderungen
-an Regeldaten, die Wiederherstellung aus Sicherungen und das versionierte Datenbankschema
-bleiben für den zukünftigen Betrieb erhalten. Audio bleibt lokal.
+- **Konten und Abmelden:** sichtbarer Abmeldeknopf in der Navigation, eindeutige Fehleranzeige
+  bei HTTP-Fehlern und wieder aktivierter Sync. Offline-Abmeldung bleibt möglich; ein dauerhafter,
+  kontogebundener Marker verhindert automatische Wiederanmeldung bis zur bewussten Anmeldung.
+  Ein offener Serverwiderruf wird mit der ursprünglichen Konto-ID wiederholt. Ein zwischenzeitlich
+  in einem anderen Tab angemeldetes Konto wird dabei nicht abgemeldet. Navigation und Editor
+  sind während des Abmeldens gesperrt; offene Änderungen und Audio werden vorher gespeichert.
+- **Anmeldesicherheit:** Loginversuche werden vor Argon2 atomar reserviert. Sitzungserstellung
+  und eigener Passwortwechsel prüfen den verifizierten Hash nochmals in der Schreibtransaktion,
+  sodass ein zwischenzeitlicher Adminreset nicht umgangen wird. Unbekannte Namen verwenden einen
+  festen Dummy-Hash mit denselben Parametern statt eines weiteren Hash-Aufrufs pro Request.
+- **Autosave:** kontogebundene Warteschlange überlebt das Schließen einer Ansicht. Fehlgeschlagene
+  Änderungen werden vor späteren Änderungen erneut eingereiht. Globale Warnung und erneuter
+  Speicherversuch; Navigation und Logout warten auf offene Schreibvorgänge. Bei vollem
+  Gerätespeicher bleiben noch nicht gespeicherte Entwürfe im geöffneten Tab, nicht dauerhaft
+  über einen Browserabsturz hinweg. Der Browser warnt vor dem Schließen mit offenen Änderungen.
+- **Bibliothek:** D&D-Kreaturen und DSA-Kreaturen/NSCs werden beim Speichern strukturell geprüft
+  und mit Schema-Standardwerten persistiert. Zusätzliche Datenfelder bleiben erhalten. Ungültige
+  Imports rollen gemeinsam mit ihren Dokumentänderungen zurück. Ältere ungültige Einträge zeigen
+  Originaldaten und eine Warnung. Eigene HTTP-Uploads dürfen nicht als offizielle Regeldaten
+  markiert werden. Einzelne dauerhaft abgelehnte Uploads blockieren andere Bibliothekseinträge
+  nicht; sie bleiben lokal und werden mit Namen angezeigt.
+- **Dokumentabgleich:** Eltern und Vorfahren werden gegen den ganzen Batch geprüft, einschließlich
+  neuer Eltern und Zyklen. Fremde, fehlende oder gelöschte Eltern erzeugen lösbare Konflikte.
+  Auch die Löschung eines Elternteils mit zwischenzeitlich neuem Serverkind wird abgefangen.
+  Lokale Inhalte bleiben erhalten; Wiederzuordnung, Export und Zurücknehmen der Löschung sind
+  möglich. Uploads sind auf 5.000 Änderungen und 20 MiB tatsächliche UTF-8-Requestgröße begrenzt.
+  Eltern werden vor neuen Kindern, Kinder vor gelöschten Eltern übertragen. Ein übergroßes
+  Dokument oder ein ungelöster Konflikt blockiert die übrigen Dokumente nicht.
+- **Aufnahme:** verspätete Freigaben oder Fehler eines abgebrochenen Mikrofonstarts können eine
+  neue Aufnahme derselben Sitzung nicht mehr entfernen; Tracks werden korrekt geschlossen.
+- **Kampf:** Treffer lesen die aktuellen Ressourcen, Rüstung und Zustände in der Transaktion.
+  Lebenspunkte, persistente Heldenressourcen und Ereignis werden gemeinsam gespeichert.
+  Speicherfehler behalten Schadenseingabe und Würfel für einen erneuten Versuch.
+- **Sprecher:** explizite Anzahl wird bis zur Zahl vorhandener Sprachstücke eingehalten, auch bei
+  ähnlichen oder identischen Vektoren. Der feste Modus verwendet begrenzte Iterationen ohne
+  quadratische Distanzmatrix; automatische Erkennung und manuelle Zuordnung bleiben erhalten.
+- **Offline-App:** optionale WASM-Dateien werden auch unter gehashten `assets/`-Namen vom
+  Erstcache ausgenommen. Die benötigte Laufzeit wird bei Nutzung geladen und bleibt danach
+  offline verfügbar. Vor Offline-Transkription Modelle und Laufzeit online laden.
+- **Release:** neue Releases bleiben Entwürfe, bis beide Linux-Archive und beide Prüfsummen
+  vollständig hochgeladen sind. Erst anschließend werden sie veröffentlicht und als neuestes
+  Release markiert. Ein manueller Workflow-Lauf erzeugt Actions-Artefakte, der Tag-Push ein Release.
 
-Neu in 1.0.1: Ohne gültiges ausgewähltes Abenteuer nur Kampagnenübersicht und allgemeine Einstellungen.
-Mit Abenteuer werden alle Fachbereiche freigeschaltet. Bibliothek, Werteblockimport, Heldenliste,
-Importmöglichkeiten und Kamera-Heldenzuordnung folgen dem System des Abenteuers. Die Ansichten werden
-beim Wechsel neu geladen; bisherige Abenteuer, Sitzungen und Daten bleiben gespeichert. Aufnahmen werden
-vor dem Wechsel sicher gestoppt; unbestätigte Kamerawürfe nach ausdrücklicher Bestätigung verworfen.
-Geräteweite Kamerakalibrierung und ungebundene Würfelsätze bleiben wiederverwendbar. Die Browser- und
-Release-Prüfung von 1.0.1 ist vor dem Tag auszuführen.
-
-Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardwareprüfung sind unten beschrieben.
+Seit 1.0.1 stehen ohne gültiges Abenteuer nur Kampagnenübersicht und allgemeine Einstellungen zur
+Verfügung. Bibliothek, Helden, Importwege und Kamera-Heldenzuordnung folgen dem Regelsystem des
+Abenteuers. Die Bibliothek ist innerhalb des Systems für die Spielleiter des Servers gemeinsam;
+persönliche Kampagnen, Abenteuer und Sitzungen sind kontogetrennt. Audio bleibt lokal.
 
 ## Nutzer und Regeln
 
-- Der Nutzer schreibt Deutsch. Antworte auf Deutsch, kurz und in ganzen Sätzen.
-- Aktueller Auftrag: abenteuerzentrierte Navigation und Trennung der beiden Regelsysteme für das Update 1.0.1. Die native Installation und die bestehenden Daten müssen erhalten bleiben.
-- Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
-- Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
+- Deutsch, kurz und in ganzen Sätzen antworten. Aktueller Auftrag: alle Reviewbefunde vollständig,
+  strukturiert und mit wenig zusätzlichem Code beheben; Tests und Installationsanleitung angleichen.
+- Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
+- Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie Transkription
+  oder Würfelkamera ist erlaubt.
 - Jede Commit-Nachricht endet mit einer Co-Authored-By-Zeile für das Modell, das committet.
-- **Push:** Der Nutzer hat zuletzt ausdrücklich festgelegt, dass er selbst pusht. Änderungen lokal
-  committen und einen anwendbaren Patch bereitstellen. Ziel bleibt
-  https://github.com/Galaktron234/Wuerfelchronist.git (Branch `main`). Der vorherige Pushversuch
-  scheiterte an fehlendem Git-Zugriff; die verbundenen GitHub-Zugangsdaten erreichen dieses Repository nicht.
+- **Push:** Der Nutzer pusht selbst. Lokal committen und einen anwendbaren Git-Patch bereitstellen.
+  Keine Veröffentlichung, kein Tag-Push und kein Eingriff in seinen VPS durch diese Prüfumgebung.
+- Repository: https://github.com/Galaktron234/Wuerfelchronist.git, Zielbranch `main`.
+  Git-Zugriff zum Lesen funktionierte bei dieser Prüfung; ältere gegenteilige Übergaben sind überholt.
 
-## Wo der Code liegt
+## Aufbau und Prüfbefehle
 
-- Repository: https://github.com/Galaktron234/Wuerfelchronist.git, Branch `main`.
-- Die Arbeitskopie wurde aus dem ZIP einschließlich der Git-Historie und den drei bisherigen
-  Patches wiederhergestellt. Der lokale Mac-Pfad ist in der aktuellen Umgebung nicht erreichbar.
-- Ausgangscommits:
-  - `01cdc07`: Würfelkamera mit Anlernen, Bestätigung und Übernahme am Spieltisch fertiggestellt
-  - `3cbf50c`: Fehlerkorrekturen zu Datenhaltung, Kontowechsel, Abgleich und Spielzuständen
-  - `4c290d4`, `26b516d`: Übergabe und Push-Ziel
-  - `5d98043`, `2c95eb7`: Würfelkamera Schritt 2, Zwischenstand
-  - `37c1db3`: Würfelkamera Schritt 1
-  - `c83b78e`: Name Würfelchronist
-  - `b2f5ffe`: M4 (Docker)
+- `packages/shared`: Zod-Schemas, Regeln, Parser und gemeinsame Sync-Grenzen.
+- `apps/server`: Fastify 5, better-sqlite3, läuft mit tsx und liefert `apps/web/dist` aus.
+- `apps/web`: React 19, Vite 7 und Dexie; Datenbanken sind nach Konto getrennt.
+- `e2e`: Playwright mit Browserkanal Chrome; Ergebnisse unter `e2e/out`.
+- Native Releases: `deployment/native/`, `.github/workflows/release.yml`, systemd und Host-Nginx.
+  Docker/Caddy bleibt optional; der Produktname ist in jeder Sprache **Würfelchronist**.
+- Entwicklung: Node.js ab 22 und **pnpm 10.28.0**. Die gebündelte native Node-Version steht in
+  `deployment/native/NODE_VERSION`. Keine unbeabsichtigte Umstellung auf globales pnpm 11.
 
-## Aufbau (Monorepo, pnpm)
+```sh
+pnpm install --frozen-lockfile
+pnpm -r test
+pnpm -r typecheck
+pnpm --filter @wuerfelchronist/web build
+bash deployment/native/test-management.sh
+```
 
-- `packages/shared`: zod-Schemas und Regeln.
-- `apps/server`: Fastify 5, better-sqlite3, läuft mit tsx. Liefert `apps/web/dist` aus.
-- `apps/web`: React 19, Vite 7, Dexie (offline). Der Abgleich mit dem Server läuft über `lib/sync.ts`.
-- `e2e`: Playwright. Der Kanal ist chrome; die Ergebnisse landen in `e2e/out`.
-- Betrieb: native Releases, systemd und Host-Nginx; Dockerfile, compose.yaml und Caddy optional. Anleitungen in
-  [INSTALLATION.md](INSTALLATION.md) und [ANLEITUNG.md](ANLEITUNG.md).
-- Entwicklungsumgebung: Node.js ab 22, pnpm 10.28.0 laut `package.json`.
+Am 10.12.2026 auf dem Arbeitsstand 1.0.2 erfolgreich: **305 Tests** (shared 78, web 172,
+server 55), Typprüfung aller drei Pakete, Web-Produktionsbuild einschließlich Offline-Cache und
+nativer Verwaltungs-Regressionstest. Das sind 64 zusätzliche Tests gegenüber dem Ausgangsstand.
+Der Web-Build meldet weiterhin die bestehenden Hinweise zur Chunkgröße und zu Kommentaren in
+einer Zod-Abhängigkeit; er endet erfolgreich. Die neue Release-Veröffentlichung wird zusätzlich
+mit simulierten GitHub-Antworten geprüft; ein echter Tag-/Upload-Lauf erfolgt erst nach dem Push.
 
-Befehle:
+Der vollständige Browser-E2E-Lauf wurde hier nicht ausgeführt: Der vorhandene Chromium-Starter
+hat keine zugehörige Browserdatei; ein verwendbarer Chrome/Playwright-Browser fehlt. Die neuen
+React-Interaktionstests laufen mit jsdom. Die Release-Builds für 1.0.2 mit echten Archiven auf
+Oracle Linux 8/9/10 erfolgen in der CI nach dem Tag-Push. Auf dem Nutzer-VPS wurden diese Änderungen
+nicht installiert; Kamera-/Audioqualität mit echter Hardware bleibt in einer Proberunde zu prüfen.
 
-- Unit-Tests: `pnpm -r test`. Am 09.12.2026 mit der fertigen Würfelkamera (`01cdc07`) alle 231 grün:
-  shared 76, web 120, server 35. Nach der letzten Korrektur der Kamerawechsel-Reihenfolge
-  wurden die 17 betroffenen Laufzeit-/UI-Tests erneut erfolgreich ausgeführt.
-- Typen prüfen: `pnpm -r typecheck`. Am Kamera-Stand erfolgreich.
-- Produktionsbuild: `pnpm -r build`. Am Kamera-Stand erfolgreich, einschließlich Offline-Cache.
-- e2e:
-  1. Web bauen.
-  2. Aus dem Repository mit frischer Datenbank starten:
-     `WUERFELCHRONIST_WEB_ROOT="$PWD/apps/web/dist" WUERFELCHRONIST_DATA_DIR="$(mktemp -d)" PORT=3000 pnpm --filter @wuerfelchronist/server start`.
-  3. Warten, bis der Server antwortet.
-  4. In einem zweiten Terminal `pnpm exec playwright test -c e2e/playwright.config.ts` ausführen.
-     Die Testentdeckung mit `--list`
-     findet jetzt 14 Tests; der ältere Übergabestand meldete 13 ausgeführte grüne Tests.
-  - In der bisherigen Korrekturumgebung nicht erneut ausführbar: Ein funktionsfähiger Browser fehlt;
-    der versuchte Browserdownload wurde mit HTTP 403 abgewiesen. Die Browserläufe scheiterten
-    vor dem eigentlichen Testinhalt.
-    `m2.spec.ts` ist auf den ausdrücklichen Beginn der ersten Runde angepasst.
-  - Die volle Reihe braucht eine frische Datenbank, weil m1 die Einrichtung testet.
-  - Nach jedem Web-Build den Server neu starten. Sonst liefert er alte Dateien aus.
+Für E2E eine frische Datenbank verwenden, weil die Reihe die Ersteinrichtung testet:
 
-Die V1-Namensumstellung ist statisch geprüft. Der erneute Lauf von Unit-Tests, Typprüfung und
-Produktionsbuild ist in der aktuellen Umgebung blockiert: pnpm und Projektabhängigkeiten fehlen,
-und die npm-Registry konnte wegen eines DNS-Fehlers nicht erreicht werden. Die oben genannten
-231 Anwendungstests stammen aus dem Kamera-Feature-Abschluss, nicht vom umbenannten Stand.
-Vor der Veröffentlichung den vollständigen Test- und Build-Lauf wiederholen. Browser-E2E,
-Kamera-/Audio-Praxistests sowie die Docker-/Nginx-Laufzeitprüfung auf Oracle Linux bleiben offen.
+```sh
+WUERFELCHRONIST_WEB_ROOT="$PWD/apps/web/dist" WUERFELCHRONIST_DATA_DIR="$(mktemp -d)" PORT=3000 pnpm --filter @wuerfelchronist/server start
+# Zweites Terminal nach erfolgreichem Serverstart:
+pnpm exec playwright test -c e2e/playwright.config.ts
+```
 
-## Betrieb auf Oracle Linux
+## Betrieb und Veröffentlichung
 
-- Standard: eigenständiges Linux-Archiv, kein Docker, Node.js, pnpm oder Compiler auf dem VPS.
-  Zielarchitekturen sind AMD64 und ARM64. Der Release-Workflow baut auf Oracle Linux 8 und prüft
-  die fertigen Archive in Oracle Linux 8, 9 und 10. Das ist die vorgesehene Testmatrix, noch kein
-  Nachweis erfolgreicher CI-Läufe. Der native Shell-Verwaltungstest mit Testdoubles ist grün.
-- `install.sh` installiert unter `~/wuerfelchronist`, registriert den systemd-Benutzerdienst und
-  startet ihn. `loginctl enable-linger` wird einmalig durch den Host-Administrator ausgeführt.
-  Der laufende Dienst benötigt keine Root-Rechte. Daten, Konfiguration und Release-Verzeichnisse
-  bleiben separat; die aktive Version wird über den Symlink `current` ausgewählt.
-- Der Backend-Port ist standardmäßig 3000, konfigurierbar in `configuration/environment`;
-  ausschließlich `127.0.0.1` wird gebunden. `start`, `restart` und `status` prüfen Prozess-ID,
-  Dienststatus und Health-Endpunkt und geben die tatsächliche Nginx-`proxy_pass`-Adresse aus.
-  Ein Portkonflikt führt zum Fehler, nicht zu einem zufälligen neuen Port.
-- Verwaltung: `start`, `stop`, `restart`, `status`, `logs`, `backup`, `restore`, `update`, `version`,
-  außerdem `konto`, `passwort`, `konten`, `modelle`. `update` prüft das Archiv, sichert die DB,
-  wechselt das Release und prüft den Neustart. Bei fehlgeschlagenem Start wird die vorherige
-  Version ausgewählt, der Dienst bleibt gestoppt; Datenbankwiederherstellung ist bewusst explizit.
-- Vor Freischaltung des Host-Nginx das erste Administratorkonto mit `konto` anlegen. HTTPS,
-  DNS, Host-/Provider-Firewall und SELinux bleiben beim Host-Administrator. Keine öffentliche
-  Bindung des Backend-Ports. Die Beispieldomain ist `wuerfelchronist.example.org`.
-- Die Datenbanksicherung enthält serverseitige Konten, Dokumente und Bibliothek. Der Browserexport
-  enthält lokale Dokumente und eigene Bibliothekseinträge. Audio, Kamerakalibrierung, Trainingsmuster
-  und lokale Wurfwarteschlange gehören zu keinem dieser Backups; gespeicherte Wurftexte und
-  Transkripte gehören dagegen zu den Dokumenten. Die Aufbewahrung beträgt 14 Sicherungstage.
-- Die optionale Docker-/Caddy-Variante ist separat in [INSTALLATION-DOCKER.md](INSTALLATION-DOCKER.md)
-  dokumentiert. Die native [INSTALLATION.md](INSTALLATION.md) ist die maßgebliche V1-Anleitung.
-
-## Fertige Meilensteine
-
-- M1 bis M4 sind fertig: Regeldaten, Optolith- und D&D-Beyond-Import, Abenteuer, Spieltisch, Kampf, Logbuch mit Audio und Transkription, Export und Druck, Docker und Sicherungen.
-- Version 1.0.0 enthält die native Release-Paketierung; der vollständige CI-Test- und Build-Lauf ist vor der Veröffentlichung erforderlich.
-- Noch offen beim Nutzer:
-  - echte Server-Installation
-  - Probesitzung mit der Gruppe
-  - Transkription mit echtem Audio testen
+- Aktuelle Anleitung: [INSTALLATION.md](INSTALLATION.md); optionale Containerinstallation:
+  [INSTALLATION-DOCKER.md](INSTALLATION-DOCKER.md). Bedienung: [ANLEITUNG.md](ANLEITUNG.md).
+- Das Linux-Archiv enthält Laufzeit, Produktionsabhängigkeiten, Web-Build und Regeldaten.
+  Auf dem VPS werden kein Docker, Node.js, pnpm oder Compiler benötigt. Einmalig Benutzer und
+  `loginctl enable-linger` einrichten; der laufende Dienst braucht keine Root-Rechte.
+- `install.sh` registriert den systemd-Benutzerdienst unter `~/wuerfelchronist`. Daten und
+  Konfiguration liegen außerhalb der Versionsordner; `current` zeigt auf das aktive Release.
+  Bei bestehenden Installationen ausschließlich `update` verwenden.
+- Standardport einer Neuinstallation: 3000, vorhandener Nutzer-VPS: 3200. Nur Loopback-Bindung.
+  `start`, `restart` und `status` prüfen Dienst und Health-Endpunkt und geben die tatsächliche
+  Nginx-`proxy_pass`-Adresse aus. Ein Portkonflikt führt zum Fehler, nicht zu einem zufälligen Port.
+- `update` prüft Archiv und Prüfsumme vor Dienststop, sichert die DB und testet den Neustart.
+  Bei Startfehler wird die vorherige Version ausgewählt; der Dienst bleibt gestoppt. Eine nötige
+  Datenbankwiederherstellung wird ausdrücklich mit `restore` durchgeführt.
+- Erstes Administratorkonto mit `konto` anlegen, bevor Host-Nginx die App veröffentlicht. Das
+  Web-Setup ist nativ deaktiviert. HTTPS, Zertifikate, DNS, SELinux und Firewalls verwaltet der Host.
+- Sicherungen enthalten serverseitige Konten, Dokumente und Bibliothek. Browserexporte enthalten
+  lokale Dokumente und eigene Bibliothekseinträge. Audio, Kamerakalibrierung, Trainingsmuster und
+  lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
+  gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
+- Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
+  pflegen. Nutzer pusht `main`, taggt `v1.0.2` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Erst danach auf dem VPS updaten.
 
 ## Würfelkamera: Schritte 1 bis 4 implementiert
 
@@ -225,7 +216,8 @@ Vorgaben des Nutzers:
 - `Spieltisch.tsx`: DSA-Proben füllen freie W20-Felder, D&D verlangt einen oder zwei W20 passend
   zu Normal/Vorteil/Nachteil. Initiative addiert W6 bzw. W20 zur Basis. Ein editierbarer
   Angriffscheck nutzt die bestehenden DSA/D&D-Regeln. Schadenswürfel plus Modifikator füllen
-  ausschließlich das Eingabefeld; erst die vorhandene Trefferaktion ändert Lebenspunkte.
+  ausschließlich das Eingabefeld; erst die Trefferaktion ändert Lebenspunkte. Sie liest dafür den
+  aktuellen Kämpfer und speichert Schaden, persistente Heldenressourcen und Log gemeinsam.
 - Automatische Tests decken gültige Werte, Rotation, Kalibrierung, Training, Bestätigung,
   Kontogrenzen, Sitzungsgrenzen, Doppelklick und Übernahme in die Spieltischfelder ab.
   `e2e/wuerfelkamera.spec.ts` zeichnet gedrehte Zahlen und enthält Einrichtung, Anlernen,

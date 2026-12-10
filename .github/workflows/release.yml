@@ -43,6 +43,9 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-24.04
+    concurrency:
+      group: linux-release-publish-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -55,8 +58,52 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
+          version=${GITHUB_REF_NAME#v}
+          files=()
+          for architecture in amd64 arm64; do
+            files+=("dist/wuerfelchronist-$version-linux-$architecture.tar.gz" "dist/wuerfelchronist-$version-linux-$architecture.tar.gz.sha256")
+          done
+          for file in "${files[@]}"; do test -s "$file"; done
           test "$(find dist -name '*.tar.gz' | wc -l)" -eq 2
           test "$(find dist -name '*.sha256' | wc -l)" -eq 2
           (cd dist; sha256sum -c ./*.sha256)
-          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 \
-            --verify-tag --title "Würfelchronist $GITHUB_REF_NAME" --generate-notes
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          release_api="repos/$GH_REPO/releases/tags/$GITHUB_REF_NAME"
+          verify_assets() {
+            gh api "$release_api" > "$work/release.json"
+            python3 - "$work/release.json" "$GITHUB_REF_NAME" "$1" "${files[@]}" <<'PY'
+          import hashlib, json, pathlib, sys
+          release = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          draft = sys.argv[3] == 'draft'
+          if release['tag_name'] != sys.argv[2] or release['draft'] != draft:
+              raise SystemExit('Release-Tag oder Veröffentlichungsstatus wurde zwischenzeitlich geändert.')
+          assets = {asset['name']: asset for asset in release['assets']}
+          for filename in sys.argv[4:]:
+              path = pathlib.Path(filename)
+              asset = assets.get(path.name)
+              if not asset or asset.get('state') != 'uploaded' or asset.get('size', 0) <= 0:
+                  raise SystemExit(f'Unvollständiges Release: {path.name} fehlt oder ist nicht fertig hochgeladen.')
+              if draft:
+                  with path.open('rb') as source:
+                      digest = 'sha256:' + hashlib.file_digest(source, 'sha256').hexdigest()
+                  if asset['size'] != path.stat().st_size or asset.get('digest') != digest:
+                      raise SystemExit(f'Upload-Prüfung fehlgeschlagen: {path.name}. Release bleibt Entwurf.')
+          PY
+          }
+          if gh api "$release_api" > "$work/release.json"; then
+            draft=$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["draft"]).lower())' "$work/release.json")
+            if [[ $draft == false ]]; then
+              # Published binaries are immutable, including on a later workflow rerun.
+              verify_assets published
+              printf 'Release %s ist bereits vollständig veröffentlicht.\n' "$GITHUB_REF_NAME"
+              exit 0
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+              --title "Würfelchronist $GITHUB_REF_NAME" --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          verify_assets draft
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

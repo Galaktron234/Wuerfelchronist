@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.0.1** · Stand: **10.12.2026**.
+Version **1.0.2** · Stand: **10.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
@@ -10,7 +10,8 @@ am Tisch lässt sich alles sofort ändern.
 
 ## Erste Schritte
 
-1. **Anmelden.** Beim allerersten Aufruf legst du das Administrator-Konto an. Weitere Spielleiter
+1. **Anmelden.** Bei der nativen Serverinstallation legt die Verwaltung das erste Administrator-Konto
+   mit `./wuerfelchronist konto` an. Nur bei ausdrücklich aktiviertem Web-Setup erfolgt das im Browser. Weitere Spielleiter
    bekommen ihr Konto unter *Einstellungen → Spielleiter-Konten*. Jeder sieht nur seine eigenen
    Kampagnen. Bibliotheks- und Regeldaten sind systembezogen.
 2. **Beispiel ansehen.** Unter *Kampagnen & Abenteuer* findest du zwei fertige Beispielabenteuer
@@ -45,6 +46,11 @@ du mit *Werteblock einfügen* an: Text aus Regelwiki oder Abenteuer kopieren, �
 Quelle angeben, speichern. Regelverstöße zeigt die App wie Optolith an; jede Regel ist zum
 Nachlesen verlinkt.
 
+Ungültige Datenstrukturen werden beim Speichern oder Dateiimport abgewiesen. Bereits vorhandene
+fehlerhafte Einträge zeigen eine Warnung und ihre Originaldaten; sie bleiben erhalten. Korrigiere
+den betroffenen Werteblock und importiere ihn erneut. Eigene Einträge sind für die Spielleiter
+dieser Serverinstallation gemeinsam nutzbar; persönliche Abenteuer sind nach Konten getrennt.
+
 **Helden**: Im DSA5-Abenteuer werden nur DSA5-Helden mit Optolith-Import angezeigt. Im D&D-Abenteuer stehen nur D&D-Charaktere mit D&D-Beyond-Link (öffentlich), JSON-Import oder manuellem Formular zur Verfügung. Die Charaktere sind weiterhin innerhalb desselben Systems wiederverwendbar; die aktive Gruppe wird in den Abenteuer-Einstellungen ausgewählt.
 
 **Begegnungen**: Gegner aus der Bibliothek zusammenstellen, einer Szene zuordnen, Taktik notieren.
@@ -65,6 +71,8 @@ Beteiligten und Vorschlägen, wie es weitergehen kann. Jede Szene ist jederzeit 
   (bei DSA5 wird RS abgezogen). Kämpfer und ihre aktuellen Ressourcen lassen sich ändern.
   Lebenspunkte, AsP/KaP und Zustände der Helden bleiben zwischen Kämpfen erhalten. Endet der
   Spielabend mitten im Kampf, wird dieser beim nächsten Spielabend fortgesetzt.
+  Treffer verwenden den zuletzt gespeicherten Zustand des Ziels. Schaden, Heldenressourcen und
+  Ereignis werden gemeinsam gespeichert; bei einem Fehler bleibt die Eingabe zum Wiederholen stehen.
 - **Quests** abhaken, **Schnellnotiz** mit der Taste `N`.
 - **Aufnahme** (optional): nimmt den Abend auf und läuft beim Wechsel zwischen den Bereichen
   weiter. Der Aufnahmestatus und der Stoppknopf bleiben in der Navigation sichtbar. Beim Beenden
@@ -161,6 +169,9 @@ jedem Sprecher einmal einen Namen, einzelne Zeilen kannst du von Hand umhängen.
 auf den Server. Die *Kampagnen-Chronik* fasst
 alle Abende zusammen und lässt sich drucken.
 
+Eine vorgegebene Sprecherzahl wird bei der Gruppierung berücksichtigt, höchstens bis zur Zahl
+vorhandener Sprachstücke. Die Zuordnung ist ein Vorschlag und kann weiterhin von Hand korrigiert werden.
+
 Eine noch laufende Aufnahme wird vor der Umwandlung gestoppt. Wenn bereits ein Transkript vorhanden
 ist, muss dessen Ersetzung ausdrücklich bestätigt werden. Änderungen am bestehenden Transkript
 während der Berechnung verhindern ein stilles Überschreiben; die Audioquelle bleibt dann erhalten.
@@ -169,15 +180,28 @@ während der Berechnung verhindern ein stilles Überschreiben; die Audioquelle b
 
 Öffne die App zunächst online, melde dich an und lasse die benötigten Abenteuer und Regeldaten
 abgleichen. Danach kannst du mit diesem lokal verfügbaren Bestand offline arbeiten. Für
-Transkription und Sprechererkennung müssen die Modelle einmal vom eigenen Server in den Browser
-geladen worden sein; das stellt die Serververwaltung unter [Installation](INSTALLATION.md) bereit.
+Transkription und Sprechererkennung müssen die Modelle und die benötigte WASM-Laufzeit einmal
+vom eigenen Server in den Browser geladen worden sein. Öffne und teste die gewünschte Funktion
+dafür vorher online; die normale App-Installation lädt diese großen optionalen Dateien nicht mit.
+Die Modelle stellt die Serververwaltung unter [Installation](INSTALLATION.md) bereit.
 
 Dokumentänderungen werden lokal gespeichert und abgeglichen, sobald wieder Verbindung besteht
 (Anzeige unten links: „Alles abgeglichen“). Haben zwei Geräte dasselbe offline geändert, zeigt die
 App einen **Konflikt**: eigene Fassung behalten, Serverfassung übernehmen oder beide behalten.
+Wurde das übergeordnete Abenteuer oder die Kampagne auf einem anderen Gerät gelöscht, bleibt
+dein lokaler Eintrag im Konfliktdialog erhalten. Dort kannst du ihn einem passenden bestehenden
+Ziel zuordnen oder exportieren. Würde eine Löschung neu hinzugekommene Untereinträge verbergen,
+lässt sich die Löschung zurücknehmen. Große Warteschlangen werden automatisch in Teilmengen
+abgeglichen. Ein einzelner zu großer Eintrag bleibt mit Warnung lokal; andere Einträge werden
+weiterhin übertragen.
 Eigene importierte Bibliothekseinträge werden ebenfalls vorgemerkt und später hochgeladen.
 Der lokale Dokumentenspeicher und die Abenteuerauswahl sind nach Konten getrennt. Audio und die
 lokalen Daten der Würfelkamera bleiben auf dem jeweiligen Gerät.
+
+**Speicherfehler:** Erscheint „Änderungen konnten nicht gespeichert werden“, bleibt der Entwurf
+im geöffneten Tab erhalten, auch bei einem Ansichtswechsel. Prüfe freien Gerätespeicher und nutze
+**Erneut speichern**. Schließe oder lade den Tab erst neu, nachdem die Meldung verschwunden ist.
+Vor Navigation und Abmelden versucht die App, noch offene Editoränderungen vollständig zu speichern.
 
 ## Daten sichern und weitergeben
 
@@ -211,3 +235,11 @@ eine PDF erzeugen.
 
 *Einstellungen → Mein Konto*: Passwort ändern (andere Geräte werden abgemeldet). Nach 5 falschen
 Passwörtern ist ein Konto 15 Minuten gesperrt; ein Admin kann das Passwort zurücksetzen.
+
+**Abmelden** steht direkt in der Navigation und weiterhin unter *Einstellungen → Mein Konto*.
+Zuerst werden offene Änderungen und die Audioaufnahme gespeichert; Kamera und Mikrofon werden
+gestoppt. Bei einem Serverfehler bleibt die Anmeldung mit Fehlermeldung bestehen, damit du den
+Vorgang wiederholen kannst. Ohne Verbindung wirst du auf diesem Gerät abgemeldet; die noch offene
+Serverabmeldung wird beim nächsten Verbindungsversuch wiederholt. Ein Neuladen öffnet das Konto
+in diesem Zustand nicht automatisch. Vor einer neuen Anmeldung muss die offene Serverabmeldung
+abgeschlossen sein.

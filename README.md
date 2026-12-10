@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.0.1** · Dokumentationsstand: **10.12.2026** · Repository:
+Version **1.0.2** · Dokumentationsstand: **10.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -43,6 +43,21 @@ und Releases liegen getrennt unter `~/wuerfelchronist/`. Die [Installationsanlei
 beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vollständig.
 GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
 liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
+
+## Update auf 1.0.2
+
+Nach Veröffentlichung des vollständigen Releases als Dienstbenutzer im bestehenden Ordner:
+
+```sh
+cd ~/wuerfelchronist
+./wuerfelchronist update
+./wuerfelchronist version
+./wuerfelchronist status
+```
+
+Das Update erhält Daten und Konfiguration, einschließlich eines abweichenden Ports wie 3200.
+Eine Neuinstallation ist nicht nötig. Anschließend gespeicherte Browseransichten schließen und
+neu öffnen. Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-102-aktualisieren).
 
 ## Entwicklung
 
@@ -93,18 +108,22 @@ pnpm exec playwright test -c e2e/playwright.config.ts
 Für eine separate Testinstallation lässt sich das Ziel mit `WUERFELCHRONIST_URL=https://deine-testdomain`
 ändern. Nach einem neuen Web-Build den Testserver neu starten.
 
-Am Stand `01cdc07` sind **231 automatisierte Tests**, Typprüfung und Produktionsbuild erfolgreich.
-Playwright entdeckt **14 E2E-Tests**; ein vollständiger Browserlauf und die Prüfung mit echter
-Kamera-/Audiohardware stehen noch aus. Der native Verwaltungs-Regressionstest (`bash deployment/native/test-management.sh`) ist erfolgreich.
-Der Release-Workflow prüft zusätzlich Unit-Tests, Typen, Web-Build und die entpackten Archive auf
-Oracle Linux 8/9/10. Diese vollständigen Release-Builds stehen noch aus; die aktuelle Prüfumgebung
-hat keinen Docker-Dienst und keinen Zugriff auf die npm-Registry.
+Am Stand **1.0.2** sind **305 automatisierte Tests** erfolgreich: 78 shared, 172 web und 55 server.
+Typprüfung aller Pakete, Web-Produktionsbuild und der native Verwaltungs-Regressionstest
+(`bash deployment/native/test-management.sh`) bestehen ebenfalls. Neue Tests decken unter anderem
+Logout, parallele Anmeldungen/Passwortwechsel, Autosave-Fehler, Bibliotheksvalidierung und große
+Abgleich-Warteschlangen mit tatsächlichem Fastify und SQLite ab.
+
+Ein vollständiger Browser-E2E-Lauf und eine Prüfung mit echter Kamera-/Audiohardware stehen für
+diesen Stand noch aus; die Prüfumgebung hat keinen nutzbaren Browser. Der Release-Workflow prüft
+nach dem Tag-Push zusätzlich die fertigen Archive auf Oracle Linux 8/9/10. Neue Releases bleiben
+bis zum vollständigen und geprüften Asset-Upload Entwürfe. Der Nutzer-VPS wurde hier nicht verändert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.0.1`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.0.2`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 
