@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.0.0** · Stand: **09.12.2026**.
+Version **1.0.1** · Stand: **10.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
@@ -12,8 +12,8 @@ am Tisch lässt sich alles sofort ändern.
 
 1. **Anmelden.** Beim allerersten Aufruf legst du das Administrator-Konto an. Weitere Spielleiter
    bekommen ihr Konto unter *Einstellungen → Spielleiter-Konten*. Jeder sieht nur seine eigenen
-   Kampagnen; Bibliothek und Regeldaten teilen sich alle.
-2. **Beispiel ansehen.** Unter *Abenteuer* findest du zwei fertige Beispielabenteuer
+   Kampagnen. Bibliotheks- und Regeldaten sind systembezogen.
+2. **Beispiel ansehen.** Unter *Kampagnen & Abenteuer* findest du zwei fertige Beispielabenteuer
    („Der Spuk von Wolfsfurt“ für DSA5, „Die Mine von Eschental“ für D&D 2024). Ein Klick lädt sie
    als eigene Kampagne.
 3. **Als App installieren.** Im Browser über „Installieren“ bzw. „Zum Startbildschirm“. Die App
@@ -21,8 +21,15 @@ am Tisch lässt sich alles sofort ändern.
 
 ## Vorbereitung
 
-**Kampagne und Abenteuer** (*Abenteuer*): Kampagne mit Regelsystem anlegen, darin Abenteuer. Im
-Abenteuer gibt es die Reiter:
+**Kampagne und Abenteuer** (*Kampagnen & Abenteuer*): Kampagne mit Regelsystem anlegen, darin Abenteuer.
+Ohne geöffnetes Abenteuer sind nur die Kampagnenübersicht und die allgemeinen Einstellungen zugänglich.
+Nach dem Öffnen erscheinen Abenteuer, Bibliothek, Begegnungen, Helden, Spieltisch, Würfelkamera und Logbuch.
+Das Regelsystem des Abenteuers bestimmt die Kategorien, Regeldaten und Importfunktionen; ein separater
+Systemwechsel in der Bibliothek entfällt. Mit *Abenteuer wechseln* oder *Abenteuer schließen* kehrst du
+zur Übersicht zurück. Beim Wechsel werden Kamera und gegebenenfalls laufende Audioaufnahme gestoppt;
+bei einer Aufnahme oder offenen Kamerawürfen erfolgt vorher eine Nachfrage. Ein laufender Spielabend
+bleibt erhalten und kann später fortgesetzt werden. Innerhalb eines Abenteuers bleiben Kamera und Aufnahme
+bei Seitenwechseln aktiv. Auch vor Beginn eines Spielabends bestätigte neue Kamerawürfe bleiben dem gewählten Abenteuer zugeordnet. Im Abenteuer gibt es die Reiter:
 
 - *Szenen*: Titel, Ort, Vorlesetext, „Was passiert“, „Wenn es hängt“, Geheimes (nur SL), Proben,
   Beteiligte, Ausgänge und Belohnung. `@Name` im Text verknüpft einen NSC. Neue Szenen werden
@@ -33,13 +40,12 @@ Abenteuer gibt es die Reiter:
   begründest du es als **SL-Entscheid**, dann verschwindet die Warnung.
 - *Einstellungen*: Helden der Gruppe, Stufen (D&D) und Theme des Abenteuers.
 
-**Bibliothek**: Regeldaten (Optolith für DSA5, SRD 5.2.1 für D&D) durchsuchen. Eigene Gegner legst
+**Bibliothek**: Nur Regeldaten und eigene Werteblöcke des gewählten Systems (Optolith für DSA5, SRD 5.2.1 für D&D) durchsuchen. Einträge bleiben über Abenteuer desselben Systems hinweg wiederverwendbar. Eigene Gegner legst
 du mit *Werteblock einfügen* an: Text aus Regelwiki oder Abenteuer kopieren, „Werte erkennen“,
 Quelle angeben, speichern. Regelverstöße zeigt die App wie Optolith an; jede Regel ist zum
 Nachlesen verlinkt.
 
-**Helden**: DSA5-Helden als Optolith-Export importieren (Optolith prüft die Werte bereits). D&D-Helden
-per D&D-Beyond-Link (Charakter muss öffentlich sein), als JSON-Datei oder über das Formular.
+**Helden**: Im DSA5-Abenteuer werden nur DSA5-Helden mit Optolith-Import angezeigt. Im D&D-Abenteuer stehen nur D&D-Charaktere mit D&D-Beyond-Link (öffentlich), JSON-Import oder manuellem Formular zur Verfügung. Die Charaktere sind weiterhin innerhalb desselben Systems wiederverwendbar; die aktive Gruppe wird in den Abenteuer-Einstellungen ausgewählt.
 
 **Begegnungen**: Gegner aus der Bibliothek zusammenstellen, einer Szene zuordnen, Taktik notieren.
 Für D&D berechnet die App die Schwierigkeit aus den Stufen der Gruppe; für DSA5 stellt sie die Werte
@@ -82,7 +88,7 @@ vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben 
 4. **Einen Würfel einmessen.** Genau einen Würfel hineinlegen. Weitere Größen lernt die App mit
    den jeweiligen Würfelsätzen. Berührende oder überlappende Würfel können trotzdem unsicher sein.
 5. **Würfelsatz anlegen.** Für jeden Spieler und jede Würfelart einen eigenen Satz registrieren:
-   Spielername, optional der zugehörige Held, Art, Anzahl und Bezeichnung. Verschiedene Farben
+   Spielername, optional ein Held des gewählten Regelsystems, Art, Anzahl und Bezeichnung. Würfelsätze ohne Heldenbindung sind systemübergreifend wiederverwendbar; gerätebezogene Kalibrierung bleibt erhalten. Verschiedene Farben
    helfen bei der Zuordnung. Ähnliche Farben werden ausdrücklich als unsicher angezeigt.
 6. **Anlernen.** Beim Satz *Anlernen* wählen, seine Würfel einzeln oder nebeneinander würfeln und
    die sichtbaren Werte in den Ausschnitten eintragen. Mit *Muster übernehmen* speichern. Alle

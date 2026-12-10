@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.0.0** · Dokumentationsstand: **09.12.2026** · Repository:
+Version **1.0.1** · Dokumentationsstand: **10.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -18,6 +18,9 @@ Wechsel zum Spieltisch weiter. Einrichtung und Grenzen stehen in der
 - **Installation auf einem Oracle-Linux-VPS:** [docs/INSTALLATION.md](docs/INSTALLATION.md)
 - **Anleitung für Spielleiter:** [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 - **Technischer Stand und Übergabe:** [docs/HANDOVER.md](docs/HANDOVER.md)
+
+Ohne ausgewähltes Abenteuer stehen Kampagnenübersicht und allgemeine Einstellungen zur Verfügung.
+Nach der Auswahl folgen Bibliothek, Helden und alle Spielbereiche dem Regelsystem des Abenteuers.
 
 ## Serverbetrieb
 
@@ -101,9 +104,9 @@ hat keinen Docker-Dienst und keinen Zugriff auf die npm-Registry.
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.0.0`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.0.1`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
-Version 1 setzt eine Neuinstallation voraus; frühere Entwicklungsstände werden nicht migriert.
+Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 
 Aufbau: `packages/shared` (Datenmodell, Regeln, Parser), `apps/server` (Fastify, SQLite),
 `apps/web` (React, IndexedDB), `data/` (Regeldaten: Optolith 1.5.2, SRD 5.2.1), `e2e/`.

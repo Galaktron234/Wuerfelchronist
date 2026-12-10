@@ -1,3 +1,4 @@
+import { abenteuerAnlegen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -26,6 +27,8 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   await anmelden(page);
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
 
+  await abenteuerAnlegen(page, 'Schwertküste', 'dnd2024', 'Nebel über Phandalin');
+
   // Import aus D&D-Beyond-Datei
   await nav.getByRole('button', { name: 'Helden' }).click();
   await page.getByLabel('oder JSON-Datei von D&D Beyond').setInputFiles('e2e/fixtures/dndbeyond-bobby.json');
@@ -53,15 +56,7 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   await page.screenshot({ path: 'e2e/out/m3-dnd-held.png', fullPage: true });
 
   // Abenteuer mit beiden Helden
-  await nav.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
-  const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
-  if (await wechseln.isVisible()) await wechseln.click();
-  await page.getByLabel('Neue Kampagne').fill('Schwertküste');
-  await page.getByLabel('Regelsystem').selectOption('dnd2024');
-  await page.getByRole('button', { name: 'Anlegen' }).first().click();
-  const k = page.getByRole('region', { name: 'Schwertküste' });
-  await k.getByLabel('Neues Abenteuer').fill('Nebel über Phandalin');
-  await k.getByRole('button', { name: 'Anlegen' }).click();
+  await nav.getByRole('button', { name: 'Abenteuer', exact: true }).click();
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
   await page.getByRole('checkbox', { name: 'Mira' }).check();
   await page.getByRole('checkbox', { name: 'Bobby' }).check();

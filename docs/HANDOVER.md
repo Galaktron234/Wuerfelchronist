@@ -1,13 +1,14 @@
-# Übergabe: Würfelchronist (Stand 09.12.2026)
+# Übergabe: Würfelchronist (Stand 10.12.2026)
 
 Diese Übergabe ist für das Modell, das die Arbeit übernimmt. Bitte zuerst ganz lesen.
 
 ## Aktueller Arbeitsstand
 
-Der aktuelle Auftrag ist die Vorbereitung der ersten Veröffentlichung **Würfelchronist 1.0.0**
-für einen **Oracle-Linux-VPS**. Der Nutzer bestätigt, dass die Anwendung noch nie eingesetzt
-wurde. Es gibt keine Bestandsinstallation, daher keine projektspezifischen Legacy-Aliasse,
-keine Migration alter Entwicklungsdaten und keine abgekürzten Produktkennungen.
+Version **1.0.0** wurde laut Nutzer auf einem Oracle-Linux-VPS unter dem eigenen Benutzer
+`wuerfelchronist` installiert; Host-Nginx und HTTPS sowie die Anmeldung funktionieren. Der konfigurierte
+Backend-Port ist 3200. Version **1.0.1** bereitet die abenteuerzentrierte Navigation und die verbindliche
+Trennung von DSA5 und D&D 2024 vor. Die installierte Datenbank, Konfiguration und browserlokalen Daten
+bleiben beim nativen Update erhalten. Keine Umbenennung der Produktkennungen oder neue Datenmigration.
 Der Produktname lautet **Würfelchronist** in allen Oberflächensprachen.
 Der neue Standard ist eine native Installation als eigener Linux-Benutzer mit systemd und
 vorhandenem Host-Nginx. Caddy gehört ausschließlich zur optionalen Compose-Variante.
@@ -42,13 +43,20 @@ Anmeldung für den Offline-Start liegt separat von den Kontodaten. Die Erkennung
 an Regeldaten, die Wiederherstellung aus Sicherungen und das versionierte Datenbankschema
 bleiben für den zukünftigen Betrieb erhalten. Audio bleibt lokal.
 
+Neu in 1.0.1: Ohne gültiges ausgewähltes Abenteuer nur Kampagnenübersicht und allgemeine Einstellungen.
+Mit Abenteuer werden alle Fachbereiche freigeschaltet. Bibliothek, Werteblockimport, Heldenliste,
+Importmöglichkeiten und Kamera-Heldenzuordnung folgen dem System des Abenteuers. Die Ansichten werden
+beim Wechsel neu geladen; bisherige Abenteuer, Sitzungen und Daten bleiben gespeichert. Aufnahmen werden
+vor dem Wechsel sicher gestoppt; unbestätigte Kamerawürfe nach ausdrücklicher Bestätigung verworfen.
+Geräteweite Kamerakalibrierung und ungebundene Würfelsätze bleiben wiederverwendbar. Die Browser- und
+Release-Prüfung von 1.0.1 ist vor dem Tag auszuführen.
+
 Die fertige Würfelkamera, ihre Integrationspunkte und die verbleibende Hardwareprüfung sind unten beschrieben.
 
 ## Nutzer und Regeln
 
 - Der Nutzer schreibt Deutsch. Antworte auf Deutsch, kurz und in ganzen Sätzen.
-- Aktueller Auftrag: native Plug-and-Play-Installation für V1 ohne Altnamen oder abgekürzte Produktkennungen. Alle
-  Dokumente, Installationsbefehle und technischen Namen müssen zusammenpassen.
+- Aktueller Auftrag: abenteuerzentrierte Navigation und Trennung der beiden Regelsysteme für das Update 1.0.1. Die native Installation und die bestehenden Daten müssen erhalten bleiben.
 - Grundsatz: Das Tool schlägt vor und schreibt nichts vor. Alles muss während des Spiels leicht änderbar sein.
 - Keine KI-Funktionen, die Texte erzeugen oder zusammenfassen. Lokale Erkennung wie die Transkription oder die Würfelkamera ist in Ordnung.
 - Jede Commit-Nachricht endet mit einer Co-Authored-By-Zeile für das Modell, das committet.

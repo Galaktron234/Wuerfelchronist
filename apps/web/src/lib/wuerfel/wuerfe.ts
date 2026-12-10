@@ -7,6 +7,8 @@ export interface BestaetigterWurf {
   id: string;
   zeit: string;
   sitzungId: string | null;
+  /** Würfe ohne Spielabend bleiben bei dem Abenteuer, in dem sie bestätigt wurden. */
+  abenteuerId?: string;
   spieler: string;
   heldId: string | null;
   /** Links nach rechts; ein bewusst gebildeter Prozentwurf steht hier als einzelner W100. */
@@ -60,7 +62,7 @@ export async function bestaetigeWurf(db: LocalStore, input: WurfBestaetigung): P
   if (!spieler || spieler.length > 120 || !werteGueltig(input.wuerfel))
     throw new Error('Bitte Spieler und gültige Würfelwerte bestätigen. Prozentwürfel müssen zuerst als Paar zugeordnet werden.');
   const next: BestaetigterWurf = {
-    id: input.id, zeit: input.zeit, sitzungId: input.sitzungId, spieler, heldId: input.heldId,
+    id: input.id, zeit: input.zeit, sitzungId: input.sitzungId, ...(input.abenteuerId ? { abenteuerId: input.abenteuerId } : {}), spieler, heldId: input.heldId,
     wuerfel: input.wuerfel.map(({ art, wert }) => ({ art, wert })), verwendet: false,
   };
   return db.transaction('rw', db.meta, db.docs, async () => {
@@ -74,12 +76,16 @@ export async function bestaetigeWurf(db: LocalStore, input: WurfBestaetigung): P
     }
     if (queue.filter((w) => !w.verwendet).length >= MAX_OFFEN)
       throw new Error('Zu viele offene Würfe. Bitte zuerst bestätigte Würfe übernehmen oder verwerfen.');
+    const abenteuer = next.abenteuerId ? await db.docs.get(next.abenteuerId) : undefined;
+    if (next.abenteuerId && (!abenteuer || abenteuer.deleted || abenteuer.type !== 'abenteuer')) throw new Error('Das zugehörige Abenteuer ist nicht mehr verfügbar.');
     if (next.heldId) {
       const held = await db.docs.get(next.heldId);
       if (!held || held.type !== 'held' || held.deleted) throw new Error('Der zugeordnete Held ist nicht mehr verfügbar.');
+      if (abenteuer && held.system !== abenteuer.system) throw new Error('Der Held gehört nicht zum gewählten Regelsystem.');
     }
     if (next.sitzungId) {
       const doc = await aktiveSitzung(db, next.sitzungId);
+      if (next.abenteuerId && doc.parentId !== next.abenteuerId) throw new Error('Der Spielabend gehört zu einem anderen Abenteuer.');
       const prefix = input.locale === 'en' ? 'Dice camera confirmed' : 'Würfelkamera bestätigt';
       await protokollieren(db, doc, `${prefix} · ${spieler}: ${wurfText(next.wuerfel, input.locale)}`, next.id);
     }
@@ -106,7 +112,8 @@ export async function verwendeWurf(db: LocalStore, id: string, sitzungId: string
       if (!value || value.verwendet) throw new Error('Dieser Wurf ist nicht mehr verfügbar oder wurde bereits übernommen.');
       if (value.sitzungId && value.sitzungId !== sitzungId) throw new Error('Dieser Wurf gehört zu einem anderen Spielabend.');
       if (!werteGueltig(value.wuerfel)) throw new Error('Der bestätigte Wurf enthält ungültige Werte.');
-      await aktiveSitzung(db, sitzungId);
+      const ziel = await aktiveSitzung(db, sitzungId);
+      if (value.abenteuerId && value.abenteuerId !== ziel.parentId) throw new Error('Dieser Wurf gehört zu einem anderen Abenteuer.');
       pruefeAbbruch();
       await onSave?.(value);
       // onSave darf dieselbe Sitzung ändern, etwa die Initiative. Ihr aktueller Stand muss ins Log eingehen.

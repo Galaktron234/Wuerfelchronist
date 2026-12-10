@@ -2,7 +2,7 @@ import { dnd2024, type CheckedIssue, type LibraryEntry, type SystemId } from '@w
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
-import { store } from '../lib/store';
+import { store, type LocalStore } from '../lib/store';
 import { WerteblockImport } from './WerteblockImport';
 import { Dsa5RegelView } from './Dsa5Eintrag';
 
@@ -49,9 +49,9 @@ const KINDS: Record<SystemId, { id: string; de: string; en: string }[]> = {
   ],
 };
 
-async function searchOffline(system: SystemId, kind: string, q: string): Promise<{ hits: Hit[]; total: number }> {
+async function searchOffline(db: LocalStore, system: SystemId, kind: string, q: string): Promise<{ hits: Hit[]; total: number }> {
   const needle = q.trim().toLowerCase();
-  const all = await store.library.where('[system+kind]').equals([system, kind]).toArray();
+  const all = await db.library.where('[system+kind]').equals([system, kind]).toArray();
   const hits = all
     .filter((e) => !needle || e.name.toLowerCase().includes(needle))
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -59,9 +59,13 @@ async function searchOffline(system: SystemId, kind: string, q: string): Promise
   return { hits: hits.slice(0, 100), total: hits.length };
 }
 
-export function LibraryView() {
+export function LibraryView({ system }: { system: SystemId }) {
+  return <SystemBibliothek key={system} system={system} />;
+}
+
+function SystemBibliothek({ system }: { system: SystemId }) {
   const { t, locale, online } = useApp();
-  const [system, setSystem] = useState<SystemId>('dnd2024');
+  const [db] = useState(() => store);
   const [kind, setKind] = useState('kreatur');
   const [q, setQ] = useState('');
   const [result, setResult] = useState<{ hits: Hit[]; total: number }>({ hits: [], total: 0 });
@@ -73,29 +77,23 @@ export function LibraryView() {
     let cancelled = false;
     const timer = setTimeout(() => {
       const run = online
-        ? api<{ hits: Hit[]; total: number }>(`/api/library?system=${system}&kind=${kind}&q=${encodeURIComponent(q)}&limit=100`).catch(() =>
-            searchOffline(system, kind, q),
+        ? api<{ hits: Hit[]; total: number }>(`/api/library?system=${system}&kind=${kind}&q=${encodeURIComponent(q)}&limit=100`, { accountId: db.accountId }).catch(() =>
+            searchOffline(db, system, kind, q),
           )
-        : searchOffline(system, kind, q);
+        : searchOffline(db, system, kind, q);
       void run.then((r) => !cancelled && setResult(r));
     }, 150);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [system, kind, q, online, reload]);
+  }, [db, system, kind, q, online, reload]);
 
   return (
     <>
       <div className="row">
         <h1 className="grow">{t('bib.titel')}</h1>
-        <div role="group" aria-label="Regelsystem" className="row">
-          {(['dsa5', 'dnd2024'] as const).map((s) => (
-            <button key={s} type="button" className="chip" aria-pressed={system === s} onClick={() => { setSystem(s); setKind('kreatur'); setSelected(null); setQ(''); }}>
-              {t(`system.${s}`)}
-            </button>
-          ))}
-        </div>
+        <span className="chip">{t(`system.${system}`)}</span>
         <button type="button" className="primary" onClick={() => setImportOpen((v) => !v)} aria-expanded={importOpen}>
           {t('bib.werteblock')}
         </button>
@@ -136,7 +134,7 @@ export function LibraryView() {
             </table>
           )}
         </section>
-        <section style={{ flex: '3 1 460px', minWidth: 0 }}>{selected && <EntryDetail id={selected} />}</section>
+        <section style={{ flex: '3 1 460px', minWidth: 0 }}>{selected && <EntryDetail key={selected} id={selected} system={system} db={db} />}</section>
       </div>
     </>
   );
@@ -156,24 +154,26 @@ function kindLabel(system: SystemId, kind: string, locale: 'de' | 'en'): string 
   return KINDS[system].find((k) => k.id === kind)?.[locale] ?? kind;
 }
 
-function EntryDetail({ id }: { id: string }) {
+function EntryDetail({ id, system, db }: { id: string; system: SystemId; db: LocalStore }) {
   const { online, locale } = useApp();
   const [data, setData] = useState<{ entry: LibraryEntry; check: Check | null } | null>(null);
   useEffect(() => {
+    let cancelled = false;
     setData(null);
     const load = async () => {
       if (online) {
         try {
-          return await api<{ entry: LibraryEntry; check: Check }>(`/api/library/${encodeURIComponent(id)}`);
+          return await api<{ entry: LibraryEntry; check: Check }>(`/api/library/${encodeURIComponent(id)}`, { accountId: db.accountId });
         } catch {
           /* offline weiter */
         }
       }
-      const local = await store.library.get(id);
+      const local = await db.library.get(id);
       return local ? { entry: local.entry, check: null } : null;
     };
-    void load().then(setData);
-  }, [id, online]);
+    void load().then((next) => { if (!cancelled) setData(next?.entry.system === system ? next : null); });
+    return () => { cancelled = true; };
+  }, [db, id, system, online]);
   if (!data) return <div className="panel muted">…</div>;
   const { entry, check } = data;
   return (

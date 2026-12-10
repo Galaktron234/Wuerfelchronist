@@ -1,4 +1,4 @@
-import { Sitzung } from '@wuerfelchronist/shared';
+import { Abenteuer, Sitzung } from '@wuerfelchronist/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocalStore } from '../src/lib/store';
 import { bestaetigeWurf, leseBestaetigteWuerfe, verwerfeWurf, verwendeWurf, type WurfBestaetigung } from '../src/lib/wuerfel/wuerfe';
@@ -63,6 +63,18 @@ describe('Bestätigte Kamerawürfe', () => {
     expect((await db.docs.get('sitzung:1'))!.data.ereignisse).toEqual([]);
     expect(await verwendeWurf(db, 'camera-roll:1', 'sitzung:1', 'Zufallstabelle')).toMatchObject({ sitzungId: 'sitzung:1', verwendet: true });
     expect((await db.docs.get('sitzung:1'))!.data.ereignisse).toHaveLength(1);
+  });
+
+  it('bindet vor dem Spielabend bestätigte Würfe an ihr Abenteuer', async () => {
+    const db = fresh();
+    for (const id of ['abenteuer:1', 'abenteuer:2']) {
+      await db.saveDoc({ id, type: 'abenteuer', parentId: null, system: 'dsa5', deleted: false, data: Abenteuer.parse({ name: id, system: 'dsa5' }) });
+    }
+    await session(db);
+    await db.saveDoc({ id: 'sitzung:2', type: 'sitzung', parentId: 'abenteuer:2', system: 'dsa5', deleted: false, data: Sitzung.parse({ start: new Date().toISOString() }) });
+    await bestaetigeWurf(db, input({ sitzungId: null, abenteuerId: 'abenteuer:1' }));
+    await expect(verwendeWurf(db, 'camera-roll:1', 'sitzung:2', 'Probe')).rejects.toThrow('anderen Abenteuer');
+    expect(await verwendeWurf(db, 'camera-roll:1', 'sitzung:1', 'Probe')).toMatchObject({ verwendet: true, abenteuerId: 'abenteuer:1' });
   });
 
   it('verwendet keine Würfe aus anderen, beendeten oder gelöschten Spielabenden', async () => {

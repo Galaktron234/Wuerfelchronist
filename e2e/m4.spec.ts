@@ -1,3 +1,4 @@
+import { abenteuerAnlegen } from './abenteuer-kontext';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -23,9 +24,10 @@ async function barrierefrei(page: Page, bereich: string) {
 test('M4: Barrierefreiheit der Hauptbereiche', async ({ page }) => {
   test.setTimeout(180_000);
   await anmelden(page);
+  await abenteuerAnlegen(page, 'M4 Barrierefreiheit', 'dsa5', 'Barrierefreiheit');
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   for (const [knopf, ueberschrift] of [
-    ['Abenteuer', 'Abenteuer'],
+    ['Abenteuer', 'Barrierefreiheit'],
     ['Bibliothek', 'Bibliothek'],
     ['Begegnungen', 'Begegnungen'],
     ['Helden', 'Helden'],
@@ -54,6 +56,7 @@ test('M4: Leistung von Suche und Spieltisch', async ({ page }) => {
   console.log(`Suche: Median ${zeiten[2]} ms, max ${zeiten.at(-1)} ms`);
   expect(zeiten[2]!).toBeLessThan(100);
 
+  await abenteuerAnlegen(page, 'M4 Leistung', 'dnd2024', 'Leistungstest');
   const t0 = Date.now();
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Spieltisch', exact: true }).click();
   await expect(page.locator('main')).toContainText(/Szene|Abenteuer/);
@@ -104,7 +107,7 @@ test('M4: Konten und Sicherungen verwalten', async ({ page, browser }) => {
   await konto.getByRole('button', { name: 'Passwort ändern' }).click();
   await expect(konto.getByText('Passwort geändert.', { exact: false })).toBeVisible();
   // Bea sieht keine Abenteuer von Galak.
-  await p2.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Abenteuer', exact: true }).click();
+  await p2.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Kampagnen & Abenteuer', exact: true }).click();
   await expect(p2.getByText('Hexerpfade')).toHaveCount(0);
   await ctx.close();
 });

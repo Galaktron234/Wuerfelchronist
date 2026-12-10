@@ -38,7 +38,7 @@ interface Props {
 
 /** Nur vom SL bestätigte Würfe kommen aus dieser Warteliste. Auswahl und Übernahme sind getrennt. */
 export function KameraWurfAuswahl({ sitzungId, verwendung, heldId, heldName, pruefen, onUse, onSave, onBusyChange, ersetztVorhandene = false, hinweis, db: supplied }: Props) {
-  const { locale } = useApp();
+  const { locale, abenteuerId } = useApp();
   const de = locale === 'de';
   const [db] = useState(() => supplied ?? store);
   const wuerfe = useLive(() => leseBestaetigteWuerfe(db), [db.name], [] as BestaetigterWurf[]);
@@ -52,7 +52,7 @@ export function KameraWurfAuswahl({ sitzungId, verwendung, heldId, heldName, pru
   const mounted = useRef(false);
   const uebernahme = useRef<AbortController | null>(null);
   const [meldung, setMeldung] = useState('');
-  const wartend = wuerfe.filter((w) => !w.verwendet && (!w.sitzungId || w.sitzungId === sitzungId));
+  const wartend = wuerfe.filter((w) => !w.verwendet && (!w.sitzungId || w.sitzungId === sitzungId) && (!w.abenteuerId || w.abenteuerId === abenteuerId));
   const sichtbar = wartend.filter((w) => !heldId || w.heldId === heldId || alle);
   const selected = sichtbar.find((w) => w.id === wahl);
   const fremd = !!selected && (!!heldId || !!heldName) && (!heldId || selected.heldId !== heldId);

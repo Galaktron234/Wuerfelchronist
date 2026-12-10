@@ -1,3 +1,4 @@
+import { abenteuerAnlegen } from './abenteuer-kontext';
 import { expect, test } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -10,6 +11,10 @@ test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({
   await page.getByLabel('Passwort').fill('geheim-1234');
   await page.getByRole('button', { name: 'Konto anlegen' }).click();
 
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+  await expect(nav.getByRole('button', { name: 'Kampagnen & Abenteuer', exact: true })).toBeVisible();
+  for (const name of ['Bibliothek', 'Helden', 'Begegnungen', 'Spieltisch', 'Logbuch', 'Würfelkamera']) await expect(nav.getByRole('button', { name, exact: true })).toHaveCount(0);
+  await abenteuerAnlegen(page, 'M1 D&D', 'dnd2024', 'Regeltest D&D');
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Bibliothek' }).click();
   await expect(page.getByRole('heading', { name: 'Bibliothek' })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Suchen …' }).fill('goblin');
@@ -18,7 +23,10 @@ test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({
   await expect(page.getByText('Geprüft')).toBeVisible();
   await page.screenshot({ path: 'e2e/out/bibliothek-dnd.png', fullPage: true });
 
-  await page.getByRole('button', { name: 'DSA5' }).click();
+  await abenteuerAnlegen(page, 'M1 DSA', 'dsa5', 'Regeltest DSA');
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Bibliothek' }).click();
+  await expect(page.getByRole('button', { name: 'Klassen', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Liturgien', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Werteblock einfügen' }).click();
   await page.getByLabel('Kopierter Text').fill('Ilka, die Mittagsfrau\nLeP 22 AsP 34\nSichel: AT 14 TP 1W6+3\nZauber: Horriphobus 10, Duplicatus 10\nTypus: Geist (niederer)');
   await page.getByRole('button', { name: 'Werte erkennen' }).click();
@@ -59,6 +67,11 @@ test('M1: Einrichtung, Bibliothek, Werteblock mit SL-Entscheid, Theme', async ({
   await expect(page.getByText('„TEst“ aktualisiert.')).toBeVisible();
   await expect(page.locator('.hero-list li')).toHaveCount(1);
 
+  await nav.getByRole('button', { name: 'Kampagnen & Abenteuer', exact: true }).click();
+  await page.getByRole('button', { name: 'Abenteuer schließen', exact: true }).click();
+  for (const name of ['Bibliothek', 'Helden', 'Begegnungen', 'Spieltisch', 'Logbuch', 'Würfelkamera']) await expect(nav.getByRole('button', { name, exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(nav.getByRole('button', { name: 'Kein Abenteuer gewählt' })).toBeVisible();
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('radio', { name: /Finsterwald/ }).click();
   await expect(page.getByText('Kontrast geprüft')).toBeVisible();

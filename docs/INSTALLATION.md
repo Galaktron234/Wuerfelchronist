@@ -1,6 +1,6 @@
-# Würfelchronist 1.0.0 – Installation auf Oracle Linux
+# Würfelchronist 1.0.1 – Installation auf Oracle Linux
 
-Stand: 09.12.2026 · [Repository](https://github.com/Galaktron234/Wuerfelchronist) ·
+Stand: 10.12.2026 · [Repository](https://github.com/Galaktron234/Wuerfelchronist) ·
 Standard: natives Linux-Release mit eigenem Benutzer und Host-Nginx.
 Die [Docker-Variante](INSTALLATION-DOCKER.md) ist optional und für diese Anleitung nicht erforderlich.
 
@@ -39,15 +39,15 @@ Die Dateien werden erst durch die Release-Pipeline erzeugt.
 
 | Hostarchitektur | Release-Datei |
 | --- | --- |
-| `x86_64` | `wuerfelchronist-1.0.0-linux-amd64.tar.gz` |
-| `aarch64` | `wuerfelchronist-1.0.0-linux-arm64.tar.gz` |
+| `x86_64` | `wuerfelchronist-1.0.1-linux-amd64.tar.gz` |
+| `aarch64` | `wuerfelchronist-1.0.1-linux-arm64.tar.gz` |
 
 Als Benutzer `wuerfelchronist`, Beispiel ARM64 (für AMD64 `architecture=amd64` setzen):
 
 ```sh
 cd ~
 architecture=arm64
-archive="wuerfelchronist-1.0.0-linux-$architecture.tar.gz"
+archive="wuerfelchronist-1.0.1-linux-$architecture.tar.gz"
 sha256sum -c "$archive.sha256"
 ```
 
@@ -192,7 +192,7 @@ gewolltem Stillstand `systemctl --user disable --now wuerfelchronist.service` au
 ~/wuerfelchronist/
   wuerfelchronist           Verwaltungsbefehl (Verweis auf current)
   current                   Verweis auf aktive Version
-  releases/1.0.0/           Anwendung, Node-Laufzeit, Dienstdatei
+  releases/1.0.1/           Anwendung, Node-Laufzeit, Dienstdatei
   configuration/environment
   data/wuerfelchronist.db   SQLite-Datenbank
   data/sicherungen/         Komprimierte Datenbanksicherungen
@@ -229,8 +229,7 @@ Repository beide Dateien manuell herunterladen/übertragen und lokal aktualisier
 ./wuerfelchronist update ~/wuerfelchronist-1.0.1-linux-arm64.tar.gz
 ```
 
-Version und Architektur im Beispiel ersetzen. Version 1.0.1 ist nur ein Beispiel, kein bereits
-veröffentlichtes Release. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
+Version und Architektur im Beispiel ersetzen. Das Release muss zuvor erfolgreich gebaut und auf GitHub veröffentlicht worden sein. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
 wechselt den Versionsverweis und startet einen zuvor laufenden Dienst neu. Daten und Konfiguration
 bleiben unverändert erhalten. Bei einem Startfehler wird die vorherige Version wieder ausgewählt,
 der Dienst bleibt aber gestoppt: Vor dem Neustart prüfen, ob die DB bereits durch das Update
@@ -255,11 +254,11 @@ Archive in frischen Oracle-Linux-8/9/10-Containern mit echtem Backend, Datenbank
 Sicherung und Wiederherstellung geprüft. Docker ist dabei nur Build-/Testwerkzeug in CI.
 
 Zunächst den Workflow `Linux-Release` manuell starten, um beide Artefakte zu bauen und zu testen.
-Nach erfolgreichen Tests, aus einem sauberen Repository-Stand mit Version 1.0.0:
+Nach erfolgreichen Tests, aus einem sauberen Repository-Stand mit Version 1.0.1:
 
 ```sh
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 Erst wenn beide Architektur-Builds und Smoke-Tests erfolgreich sind, veröffentlicht der Workflow

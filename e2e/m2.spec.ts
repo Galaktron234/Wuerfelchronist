@@ -1,3 +1,4 @@
+import { abenteuerAnlegen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
@@ -25,13 +26,14 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await anmelden(page);
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
 
+  await abenteuerAnlegen(page, 'Hexerpfade', 'dsa5', 'Abend 1: Die Prüfung');
+
   // Held und Gegner bereitstellen
   await nav.getByRole('button', { name: 'Helden' }).click();
   await page.getByLabel('Aus Optolith importieren').setInputFiles('e2e/fixtures/optolith-held.json');
   await expect(page.getByText(/„TEst“ (importiert|aktualisiert)\./)).toBeVisible();
 
   await nav.getByRole('button', { name: 'Bibliothek' }).click();
-  await page.getByRole('button', { name: 'DSA5' }).click();
   await page.getByRole('button', { name: 'Werteblock einfügen' }).click();
   await page.getByLabel('Kopierter Text').fill('Räuber\nMU 12 KL 10 IN 12 CH 10 FF 12 GE 13 KO 12 KK 13\nLeP 30 AsP – KaP – INI 13+1W6\nVW 6 SK 1 ZK 1 GS 8\nSäbel: AT 13 PA 7 TP 1W6+3 RW mittel\nRS/BE 1/0\nTypus: Kulturschaffender');
   await page.getByRole('button', { name: 'Werte erkennen' }).click();
@@ -39,14 +41,7 @@ test('M2: Abenteuer vorbereiten und am Tisch leiten (DSA5)', async ({ page }) =>
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByText('Gespeichert.')).toBeVisible();
 
-  // Kampagne und Abenteuer
-  await nav.getByRole('button', { name: /Kein Abenteuer gewählt|Abenteuer/ }).first().click();
-  await page.getByLabel('Neue Kampagne').fill('Hexerpfade');
-  await page.getByRole('button', { name: 'Anlegen' }).first().click();
-  const kampagne = page.getByRole('region', { name: 'Hexerpfade' });
-  await kampagne.getByLabel('Neues Abenteuer').fill('Abend 1: Die Prüfung');
-  await kampagne.getByRole('button', { name: 'Anlegen' }).click();
-  await expect(page.getByRole('heading', { name: 'Abend 1: Die Prüfung' })).toBeVisible();
+  await nav.getByRole('button', { name: 'Abenteuer', exact: true }).click();
   await expect(nav.getByText('Hexerpfade · DSA5')).toBeVisible();
 
   // Einstellungen: Held zuordnen, Theme wählen

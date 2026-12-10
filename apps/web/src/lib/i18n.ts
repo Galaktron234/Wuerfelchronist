@@ -2,6 +2,7 @@ import { t as tRules, type Locale } from '@wuerfelchronist/shared';
 
 const ui = {
   de: {
+    'nav.uebersicht': 'Kampagnen & Abenteuer', 'nav.schliessen': 'Abenteuer schließen',
     'nav.spieltisch': 'Spieltisch', 'nav.abenteuer': 'Abenteuer', 'nav.bibliothek': 'Bibliothek', 'nav.begegnungen': 'Begegnungen',
     'nav.helden': 'Helden', 'nav.wuerfelkamera': 'Würfelkamera', 'nav.logbuch': 'Logbuch', 'nav.vorbereitung': 'Vorbereitung', 'nav.einstellungen': 'Einstellungen',
     'status.online': 'Online', 'status.offline': 'Offline', 'status.wartend': '{n} Änderungen warten auf Abgleich', 'status.synchron': 'Alles abgeglichen',
@@ -17,6 +18,7 @@ const ui = {
     'system.dsa5': 'DSA5', 'system.dnd2024': 'D&D 2024', 'bald': 'Dieser Bereich folgt in einem späteren Meilenstein.',
   },
   en: {
+    'nav.uebersicht': 'Campaigns & adventures', 'nav.schliessen': 'Close adventure',
     'nav.spieltisch': 'Table', 'nav.abenteuer': 'Adventures', 'nav.bibliothek': 'Library', 'nav.begegnungen': 'Encounters',
     'nav.helden': 'Heroes', 'nav.wuerfelkamera': 'Dice camera', 'nav.logbuch': 'Logbook', 'nav.vorbereitung': 'Preparation', 'nav.einstellungen': 'Settings',
     'status.online': 'Online', 'status.offline': 'Offline', 'status.wartend': '{n} changes waiting to sync', 'status.synchron': 'Everything synced',

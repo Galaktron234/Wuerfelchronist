@@ -91,9 +91,9 @@ export function AbenteuerView() {
 
 // ------------------------------------------------------------------ Übersicht
 
-function Uebersicht() {
+export function Uebersicht() {
   const l = useT(L);
-  const { setAbenteuerId, abenteuerId } = useApp();
+  const { setAbenteuerId, abenteuerId, t } = useApp();
   const kampagnen = useDocs<Kampagne>('kampagne');
   const alleAbenteuer = useDocs<Abenteuer>('abenteuer');
   const [name, setName] = useState('');
@@ -107,7 +107,7 @@ function Uebersicht() {
 
   return (
     <>
-      <h1>{l.uebersicht}</h1>
+      <div className="row"><h1 className="grow">{l.uebersicht}</h1>{abenteuerId && <button type="button" onClick={() => setAbenteuerId(null)}>{t('nav.schliessen')}</button>}</div>
       <form className="panel row" onSubmit={(e) => { e.preventDefault(); void kampagneAnlegen(); }}>
         <Field label={l.neueKampagne} value={name} onChange={setName} width={320} />
         <label className="field">
@@ -240,9 +240,9 @@ function KampagneKarte({ kampagne, abenteuer, offen, onOpen, l }: {
             <strong className="grow">{a.data.name}</strong>
             <button type="button" onClick={() => void abenteuerExportieren(a.id)}>{l.exportieren}</button>
             {offen === a.id ? (
-              <span className="muted">{l.geoeffnet}</span>
+              <button type="button" onClick={() => go('abenteuer')}>{l.geoeffnet}</button>
             ) : (
-              <button type="button" onClick={() => { onOpen(a.id); go('abenteuer'); }}>{l.oeffnen}</button>
+              <button type="button" onClick={() => onOpen(a.id)}>{l.oeffnen}</button>
             )}
           </li>
         ))}
@@ -794,7 +794,7 @@ function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }
   const [kapitelName, setKapitelName] = useState('');
   if (!d) return null;
   const set = <K extends keyof Abenteuer>(k: K, v: Abenteuer[K]) => change((x) => ({ ...x, [k]: v }));
-  const passende = helden.filter((h) => (h.doc.system ?? 'dsa5') === d.system);
+  const passende = helden.filter((h) => h.doc.system === d.system);
   return (
     <section className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="row">

@@ -1,18 +1,18 @@
 import type { Locale } from '@wuerfelchronist/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type User } from './lib/api';
-import { AppContext, SECTIONS, useApp, type Section } from './lib/app-context';
+import { AppContext, erlaubterBereich, sichtbareBereiche, useApp, type Section } from './lib/app-context';
 import { APP_NAME, ZeichenKlein } from './marke';
-import { useDoc, useLive } from './lib/docs';
+import { useDoc, useLive, type Doc } from './lib/docs';
 import type { Abenteuer, Kampagne } from '@wuerfelchronist/shared';
-import { AbenteuerView } from './views/Abenteuer';
+import { AbenteuerView, Uebersicht } from './views/Abenteuer';
 import { KonflikteKnopf } from './views/Konflikte';
 import { BegegnungenView } from './views/Begegnungen';
 import { SpieltischView } from './views/Spieltisch';
 import { LogbuchView } from './views/Logbuch';
 import { type UiKey } from './lib/i18n';
 import { activateAccountStore, rememberUser, rememberedUser, store } from './lib/store';
-import { stopRecording } from './lib/aufnahme';
+import { getRecordingState, stopRecording } from './lib/aufnahme';
 import { syncDocuments, syncLibrary } from './lib/sync';
 import { applyTheme, THEMES } from './lib/themes';
 import { LibraryView } from './views/Library';
@@ -21,7 +21,7 @@ import { SettingsView } from './views/Settings';
 import { HeroesView } from './views/Heroes';
 import { AufnahmeStatus } from './views/Aufnahme';
 import { KameraStatus, WuerfelKameraView } from './views/WuerfelKamera';
-import { initialisiereKamera, kameraKontext, stopKamera } from './lib/wuerfel/laufzeit';
+import { getKameraSnapshot, initialisiereKamera, kameraKontext, stopKamera } from './lib/wuerfel/laufzeit';
 import { useAktiveSitzung } from './lib/kampf';
 
 
@@ -72,24 +72,29 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
   const [online, setOnline] = useState(navigator.onLine);
   const pending = useLive(() => accountStore.pendingCount(), [accountStore.name], 0);
   const [abenteuerId, setAbenteuerIdState] = useState<string | null>(() => localStorage.getItem(selectionKey));
-  const [section, setSection] = useState<Section>(() => (localStorage.getItem(selectionKey) ? 'spieltisch' : 'abenteuer'));
+  const [section, setSection] = useState<Section>(() => (localStorage.getItem(selectionKey) ? 'spieltisch' : 'uebersicht'));
   const [syncError, setSyncError] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   const [cameraError, setCameraError] = useState(false);
-  const abenteuer = useDoc<Abenteuer>(abenteuerId);
-  const sitzung = useAktiveSitzung(abenteuerId);
-  const sitzungRef = useRef<string | null>(null);
-  sitzungRef.current = sitzung?.id ?? null;
+  const [wechselError, setWechselError] = useState(false);
+  const wechselLaeuft = useRef(false);
+  const geladen = useDoc<Abenteuer>(abenteuerId);
+  const abenteuer = geladen?.doc.type === 'abenteuer' && (geladen.data.system === 'dsa5' || geladen.data.system === 'dnd2024') ? geladen : null;
+  const system = abenteuer?.data.system ?? null;
+  const sitzung = useAktiveSitzung(abenteuer?.id ?? null);
+  const heldenIds = useLive(async () => system ? (await accountStore.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted && d.system === system).map((d) => d.id) : [], [accountStore.name, system], [] as string[]);
+  const kameraRef = useRef({ sitzungId: null as string | null, heldenIds: [] as string[], abenteuerId: undefined as string | undefined });
+  kameraRef.current = { sitzungId: sitzung?.id ?? null, heldenIds, abenteuerId: abenteuer?.id };
 
   useEffect(() => {
     let active = true;
     void initialisiereKamera(accountStore)
-      .then(() => { if (active) kameraKontext(sitzungRef.current); })
+      .then(() => { if (active) kameraKontext(kameraRef.current.sitzungId, kameraRef.current.heldenIds, kameraRef.current.abenteuerId); })
       .catch(() => { if (active) setCameraError(true); });
     return () => { active = false; stopKamera(); };
   }, [accountStore]);
 
-  useEffect(() => { kameraKontext(sitzung?.id ?? null); }, [sitzung?.id]);
+  useEffect(() => { kameraKontext(sitzung?.id ?? null, heldenIds, abenteuer?.id); }, [sitzung?.id, heldenIds, abenteuer?.id]);
 
   // Theme: das des gewählten Abenteuers, sonst die eigene Einstellung.
   const effectiveTheme = abenteuer?.data.themeId ?? themeId;
@@ -99,11 +104,14 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
 
   // Gelöschtes Abenteuer abwählen.
   useEffect(() => {
-    if (abenteuer === null && abenteuerId) {
+    if (geladen !== undefined && !abenteuer && abenteuerId) {
+      stopKamera();
+      void stopRecording().catch(() => setWechselError(true));
       localStorage.removeItem(selectionKey);
       setAbenteuerIdState(null);
+      setSection('uebersicht');
     }
-  }, [abenteuer, abenteuerId, selectionKey]);
+  }, [geladen, abenteuer, abenteuerId, selectionKey]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -148,6 +156,36 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
     return () => clearInterval(timer);
   }, [user, runSync, accountStore]);
 
+  // Der Wechsel ist zentral: Eine Aufnahme darf nicht heimlich dem nächsten Abenteuer
+  // folgen. Spielabend und Kampf bleiben gespeichert und können später fortgesetzt werden.
+  const wechsel = async (id: string | null) => {
+    if (wechselLaeuft.current) return;
+    if (id === abenteuerId) { setSection(id && system ? 'abenteuer' : 'uebersicht'); return; }
+    wechselLaeuft.current = true;
+    setWechselError(false);
+    try {
+      if (id) {
+        const next = await accountStore.docs.get(id);
+        if (!next || next.deleted || next.type !== 'abenteuer' || (next.data.system !== 'dsa5' && next.data.system !== 'dnd2024')) return;
+      }
+      if (getRecordingState().status !== 'idle' || getKameraSnapshot().wuerfe.length) {
+        const text = locale === 'de'
+          ? 'Abenteuer wechseln oder schließen? Die laufende Aufnahme wird gespeichert und gestoppt. Unbestätigte Kamerawürfe werden verworfen. Der Spielabend bleibt erhalten.'
+          : 'Switch or close adventure? The current recording is saved and stopped. Unconfirmed camera rolls are discarded. The game session is retained.';
+        if (!window.confirm(text)) return;
+      }
+      await stopRecording();
+      if (accountStore.syncSignal.aborted) return;
+      stopKamera();
+      kameraKontext(null, []);
+      if (id) localStorage.setItem(selectionKey, id);
+      else localStorage.removeItem(selectionKey);
+      setAbenteuerIdState(id);
+      setSection(id ? 'abenteuer' : 'uebersicht');
+    } catch { setWechselError(true); }
+    finally { wechselLaeuft.current = false; }
+  };
+
   const ctx = {
     user,
     locale,
@@ -162,14 +200,11 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
     },
     online,
     pending,
-    abenteuerId,
-    setAbenteuerId: (id: string | null) => {
-      if (id) localStorage.setItem(selectionKey, id);
-      else localStorage.removeItem(selectionKey);
-      setAbenteuerIdState(id);
-    },
-    section,
-    go: setSection,
+    abenteuerId: abenteuer?.id ?? null,
+    abenteuerSystem: system,
+    setAbenteuerId: (id: string | null) => { void wechsel(id); },
+    section: erlaubterBereich(section, system),
+    go: (next: Section) => setSection(erlaubterBereich(next, system)),
     logout: () => {
       void (async () => {
         stopKamera();
@@ -187,14 +222,16 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(): void }) {
       {syncError && <p className="warn" role="status">{locale === 'de' ? 'Abgleich nicht möglich. Lokale Änderungen bleiben auf diesem Gerät und werden erneut gesendet, sobald der Server erreichbar und die Anmeldung gültig ist.' : 'Sync unavailable. Local changes stay on this device and will be retried when the server is reachable and the session is valid.'}</p>}
       {logoutError && <p className="error" role="alert">{locale === 'de' ? 'Die Aufnahme konnte noch nicht vollständig gespeichert werden. Bitte vor dem Abmelden erneut stoppen.' : 'The recording could not be fully saved yet. Please stop it again before signing out.'}</p>}
       {cameraError && <p className="error" role="alert">{locale === 'de' ? 'Die lokalen Einstellungen der Würfelkamera konnten nicht geladen werden. Bitte die Seite neu laden.' : 'Local dice-camera settings could not be loaded. Please reload the page.'}</p>}
-      <Shell />
+      {wechselError && <p className="error" role="alert">{locale === 'de' ? 'Der Abenteuerwechsel ist fehlgeschlagen. Prüfe, ob die Aufnahme vollständig gespeichert wurde.' : 'Switching adventures failed. Check whether the recording was fully saved.'}</p>}
+      <Shell abenteuer={abenteuer} />
     </AppContext.Provider>
   );
 }
 
-function Shell() {
-  const { t, online, pending, section, go: setSection, abenteuerId, locale } = useApp();
-  const abenteuer = useDoc<Abenteuer>(abenteuerId);
+function Shell({ abenteuer }: { abenteuer: Doc<Abenteuer> | null }) {
+  const { t, online, pending, section: requestedSection, go: setSection, locale } = useApp();
+  const system = abenteuer?.data.system ?? null;
+  const section = erlaubterBereich(requestedSection, system);
   const kampagne = useDoc<Kampagne>(abenteuer?.doc.parentId ?? null);
   return (
     <div className="shell">
@@ -203,7 +240,7 @@ function Shell() {
           <ZeichenKlein size={30} />
           <span>{APP_NAME[locale]}</span>
         </div>
-        <button type="button" className="nav-abenteuer" onClick={() => setSection('abenteuer')}>
+        <button type="button" className="nav-abenteuer" onClick={() => setSection(abenteuer ? 'abenteuer' : 'uebersicht')}>
           {abenteuer ? (
             <>
               <span className="nav-kampagne">{kampagne?.data.name ?? ''} · {abenteuer.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'}</span>
@@ -214,7 +251,7 @@ function Shell() {
           )}
         </button>
         <div>
-          {SECTIONS.map((s) => (
+          {sichtbareBereiche(system).map((s) => (
             <button key={s} type="button" className="item" aria-current={s === section ? 'page' : undefined} onClick={() => setSection(s)}>
               {t(`nav.${s}` as UiKey)}
             </button>
@@ -225,23 +262,27 @@ function Shell() {
           <div>{pending > 0 ? t('status.wartend', { n: pending }) : t('status.synchron')}</div>
           <KonflikteKnopf />
           <AufnahmeStatus />
-          <KameraStatus />
+          {abenteuer && <KameraStatus />}
         </div>
       </nav>
       <main className="main">
-        {section === 'bibliothek' ? <LibraryView /> : section === 'helden' ? <HeroesView /> : section === 'wuerfelkamera' ? <WuerfelKameraView /> : section === 'abenteuer' ? <AbenteuerView /> : section === 'begegnungen' ? <BegegnungenView /> : section === 'spieltisch' ? <SpieltischView /> : section === 'logbuch' ? <LogbuchView /> : section === 'einstellungen' ? <SettingsView /> : <Placeholder title={t(`nav.${section}` as UiKey)} />}
+        {section === 'uebersicht' ? <Uebersicht /> : section === 'einstellungen' ? <SettingsView /> : abenteuer && system ? (
+          <AbenteuerBereich key={`${abenteuer.id}:${system}`} section={section} system={system} />
+        ) : <Uebersicht />}
       </main>
     </div>
   );
 }
 
-function Placeholder({ title }: { title: string }) {
-  const { t } = useApp();
-  return (
-    <section className="panel">
-      <h1>{title}</h1>
-      <p className="muted">{t('bald')}</p>
-    </section>
-  );
+function AbenteuerBereich({ section, system }: { section: Section; system: Abenteuer['system'] }) {
+  switch (section) {
+    case 'bibliothek': return <LibraryView system={system} />;
+    case 'helden': return <HeroesView system={system} />;
+    case 'wuerfelkamera': return <WuerfelKameraView />;
+    case 'abenteuer': return <AbenteuerView />;
+    case 'begegnungen': return <BegegnungenView />;
+    case 'spieltisch': return <SpieltischView />;
+    case 'logbuch': return <LogbuchView />;
+    default: return <Uebersicht />;
+  }
 }
-

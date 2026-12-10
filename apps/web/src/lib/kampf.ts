@@ -42,7 +42,7 @@ export function kaempferAusDndHeld(id: string, h: dnd2024.DndHeld): Kaempfer {
 export async function heldenKaempfer(abenteuer: Abenteuer, db: LocalStore = store): Promise<Kaempfer[]> {
   const docs = await db.docs.bulkGet(abenteuer.heldIds);
   return docs
-    .filter((d) => d && !d.deleted)
+    .filter((d) => d && !d.deleted && d.type === 'held' && d.system === abenteuer.system)
     .map((d) => (d!.system === 'dnd2024'
       ? kaempferAusDndHeld(d!.id, (d!.data as unknown as { held: dnd2024.DndHeld }).held)
       : kaempferAusHeld(d!.id, (d!.data as unknown as { held: dsa5.Dsa5Held }).held)));

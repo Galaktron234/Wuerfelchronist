@@ -138,9 +138,12 @@ test('M4: Testabenteuer DSA5 über die Oberfläche anlegen', async ({ page }) =>
   test.setTimeout(150_000);
   await anmelden(page);
 
+  const K = 'Beispiel: Das Schwarze Auge';
+  const T = 'Der Spuk von Wolfsfurt';
+  await abenteuerAnlegen(page, K, 'dsa5', T);
+
   // Gegner für die Begegnungen als Werteblöcke in die Bibliothek
   await nav(page).getByRole('button', { name: 'Bibliothek', exact: true }).click();
-  await page.getByRole('button', { name: 'DSA5' }).click();
   for (const [block, quelle] of [
     ['Waldwolf\nMU 12 KL 2 IN 13 CH 8 FF 4 GE 13 KO 13 KK 12\nLeP 23 AsP – KaP – INI 13+1W6\nVW 7 SK 0 ZK 1 GS 10\nBiss: AT 12 PA – TP 1W6+2 RW kurz\nRS/BE 1/0\nTypus: Tier', 'Beispielabenteuer'],
     ['Wegelagerer\nMU 12 KL 10 IN 12 CH 10 FF 12 GE 13 KO 12 KK 13\nLeP 30 AsP – KaP – INI 13+1W6\nVW 6 SK 1 ZK 1 GS 8\nSäbel: AT 13 PA 7 TP 1W6+3 RW mittel\nRS/BE 1/0\nTypus: Kulturschaffender', 'Beispielabenteuer'],
@@ -154,9 +157,7 @@ test('M4: Testabenteuer DSA5 über die Oberfläche anlegen', async ({ page }) =>
     await expect(page.getByText('Gespeichert.')).toBeVisible();
   }
 
-  const K = 'Beispiel: Das Schwarze Auge';
-  const T = 'Der Spuk von Wolfsfurt';
-  await abenteuerAnlegen(page, K, 'dsa5', T);
+  await nav(page).getByRole('button', { name: 'Abenteuer', exact: true }).click();
   await nscsAnlegen(page, [
     { name: 'Vogt Ulfried', rolle: 'Auftraggeber', beschreibung: 'Grauer Bart, müde Augen, hält Wolfsfurt mit Mühe zusammen.', geheim: 'Hat Schulden beim Müller und schweigt deshalb über die Diebstähle.' },
     { name: 'Alrike', rolle: 'Kräuterfrau am Waldrand', beschreibung: 'Spricht in Rätseln, kennt jeden Pfad im Wald.', geheim: 'Sie hat das „Heulen“ selbst erfunden, um Leute vom Wald fernzuhalten.' },

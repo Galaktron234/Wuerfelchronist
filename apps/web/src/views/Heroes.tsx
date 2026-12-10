@@ -1,4 +1,4 @@
-import { dnd2024, type dsa5 } from '@wuerfelchronist/shared';
+import { dnd2024, type dsa5, type SystemId } from '@wuerfelchronist/shared';
 import { DndHeldEditor } from './DndHeld';
 import { WuerfelKameraView } from './WuerfelKamera';
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -55,29 +55,29 @@ const TABS = {
 };
 
 /** Helden und Würfelkamera. Die Kameralaufzeit bleibt beim Wechsel des Reiters aktiv. */
-export function HeroesView() {
+export function HeroesView({ system }: { system: SystemId }) {
+  return <SystemHelden key={system} system={system} />;
+}
+
+function SystemHelden({ system }: { system: SystemId }) {
   const [db] = useState(() => store);
   const { locale } = useApp();
   const t = TABS[locale];
-  const [tab, setTab] = useState<'helden' | 'kamera'>(() => (sessionStorage.getItem('wuerfelchronist.heldenTab') === 'kamera' ? 'kamera' : 'helden'));
-  const waehle = (x: 'helden' | 'kamera') => {
-    sessionStorage.setItem('wuerfelchronist.heldenTab', x);
-    setTab(x);
-  };
+  const [tab, setTab] = useState<'helden' | 'kamera'>('helden');
   return (
     <>
       <div role="tablist" aria-label={t.bereich} className="row" style={{ gap: 6 }}>
         {(['helden', 'kamera'] as const).map((x) => (
-          <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} onClick={() => waehle(x)}>{t[x]}</button>
+          <button key={x} type="button" role="tab" className="chip" aria-selected={tab === x} onClick={() => setTab(x)}>{t[x]}</button>
         ))}
       </div>
-      {tab === 'helden' ? <HeldenListe db={db} /> : <WuerfelKameraView />}
+      {tab === 'helden' ? <HeldenListe db={db} system={system} /> : <WuerfelKameraView />}
     </>
   );
 }
 
-function HeldenListe({ db }: { db: LocalStore }) {
-  const { locale, online } = useApp();
+function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
+  const { locale, online, t } = useApp();
   const l = L[locale];
   const [selected, setSelected] = useState<string | null>(null);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -86,11 +86,11 @@ function HeldenListe({ db }: { db: LocalStore }) {
 
   // Live aus dem lokalen Speicher: Änderungen (auch aus dem Abgleich) erscheinen sofort.
   const load = async () => {
-    const list = (await db.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted);
+    const list = (await db.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted && d.system === system);
     list.sort((a, b) => String((a.data as unknown as HeldDoc).held.name).localeCompare(String((b.data as unknown as HeldDoc).held.name)));
     return list;
   };
-  const docs = useLive(load, [db.name], [] as LocalDoc[]);
+  const docs = useLive(load, [db.name, system], [] as LocalDoc[]);
   // Ersten Helden vorauswählen. Eine gerade angelegte Auswahl nicht zurücksetzen, auch wenn sie
   // einen Moment später in der Liste erscheint.
   useEffect(() => {
@@ -100,7 +100,7 @@ function HeldenListe({ db }: { db: LocalStore }) {
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || system !== 'dsa5') return;
     setMeldung(null);
     if (!online) return setMeldung({ ok: false, text: l.offline });
     setBusy(true);
@@ -112,7 +112,7 @@ function HeldenListe({ db }: { db: LocalStore }) {
         return setMeldung({ ok: false, text: l.keinHeld });
       }
       const r = await api<{ held: Held }>('/api/heroes/optolith', { method: 'POST', body: raw, accountId: db.accountId });
-      const existing = docs.find((d) => (d.data as unknown as HeldDoc).held.optolithId === r.held.optolithId);
+      const existing = (await load()).find((d) => (d.data as unknown as HeldDoc).held.optolithId === r.held.optolithId);
       const id = existing?.id ?? `held:${crypto.randomUUID()}`;
       const data: HeldDoc = { held: r.held, importiertAm: new Date().toISOString() };
       await db.saveDoc({ id, type: 'held', system: 'dsa5', parentId: null, data: data as unknown as Record<string, unknown>, deleted: false });
@@ -134,6 +134,7 @@ function HeldenListe({ db }: { db: LocalStore }) {
 
   const [ddbLink, setDdbLink] = useState('');
   const ddbSpeichern = async (r: { held: dnd2024.DndHeld; pruefen: ('rk' | 'tp')[] }) => {
+    if (system !== 'dnd2024') return;
     const alle = await load();
     const existing = alle.find((d) => d.system === 'dnd2024' && r.held.dndbeyondId && (d.data as unknown as { held: dnd2024.DndHeld }).held.dndbeyondId === r.held.dndbeyondId);
     const id = existing?.id ?? `held:${crypto.randomUUID()}`;
@@ -169,6 +170,7 @@ function HeldenListe({ db }: { db: LocalStore }) {
   };
 
   const dndAnlegen = async () => {
+    if (system !== 'dnd2024') return;
     const id = `held:${crypto.randomUUID()}`;
     await db.saveDoc({ id, type: 'held', system: 'dnd2024', parentId: null, data: { held: dnd2024.neuerDndHeld(l.dndName) } as unknown as Record<string, unknown>, deleted: false });
     await load();
@@ -180,11 +182,13 @@ function HeldenListe({ db }: { db: LocalStore }) {
     <>
       <div className="row">
         <h1 className="grow">{l.titel}</h1>
+        <span className="chip">{t(`system.${system}`)}</span>
+        {system === 'dsa5' ? <>
         <input ref={fileRef} type="file" accept=".json,application/json" className="sr-only" aria-label={l.importieren} onChange={(e) => void onFile(e)} />
         <button type="button" className="primary" disabled={busy} onClick={() => fileRef.current?.click()}>{l.importieren}</button>
-        <button type="button" onClick={() => void dndAnlegen()}>{l.dndNeu}</button>
+        </> : <button type="button" onClick={() => void dndAnlegen()}>{l.dndNeu}</button>}
       </div>
-      <form className="panel row" onSubmit={(e) => { e.preventDefault(); void ddbHolen(); }}>
+      {system === 'dnd2024' && <form className="panel row" onSubmit={(e) => { e.preventDefault(); void ddbHolen(); }}>
         <label className="field" style={{ flex: '1 1 320px' }}>
           {l.ddbLink}
           <input value={ddbLink} onChange={(e) => setDdbLink(e.target.value)} placeholder="https://www.dndbeyond.com/characters/…" />
@@ -194,10 +198,10 @@ function HeldenListe({ db }: { db: LocalStore }) {
           {l.ddbDatei}
           <input type="file" accept=".json,application/json" onChange={(e) => void ddbDatei(e)} />
         </label>
-      </form>
+      </form>}
       {meldung && <p className={meldung.ok ? 'ok' : 'warn'} role="status" style={{ margin: 0 }}>{meldung.text}</p>}
       {docs.length === 0 ? (
-        <section className="panel muted">{l.leer}</section>
+        <section className="panel muted">{system === 'dsa5' ? l.leer : locale === 'de' ? 'Noch keine D&D-Charaktere. Lege einen an oder importiere ihn aus D&D Beyond.' : 'No D&D characters yet. Create one or import it from D&D Beyond.'}</section>
       ) : (
         <div className="row" style={{ alignItems: 'flex-start' }}>
           <ul className="panel hero-list" aria-label={l.titel}>

@@ -12,7 +12,9 @@ import {
   type KameraSnapshot, type KameraWuerfel, type KameraWurf,
 } from '../lib/wuerfel/laufzeit';
 import { useApp } from '../lib/app-context';
-import { useLive } from '../lib/docs';
+import { useAktiveSitzung } from '../lib/kampf';
+import { useDocs, useLive } from '../lib/docs';
+import type { Sitzung } from '@wuerfelchronist/shared';
 import { store } from '../lib/store';
 import { ConfirmButton, fmt, useT } from './ui';
 import './WuerfelKamera.css';
@@ -45,7 +47,7 @@ const L = {
     w100: 'Als W100-Paar bestätigen', w100Hinweis: 'Genau ein W10-Zehnerwürfel und ein W10 desselben Spielers. Aufgedruckte 0 des Einerwürfels als 10 eintragen; 00 + 0 ergibt 100.',
     zehnerWahl: 'Zehnerwürfel für W100', einerWahl: 'Einerwürfel für W100', waehlen: 'Bitte wählen', paarBestaetigen: 'W100-Paar bestätigen', restHinweis: 'Weitere Würfel bleiben einzeln zur Bestätigung erhalten.',
     ausgelassenHinweis: 'Ausgelassene neue Würfel bleiben zur späteren Prüfung erhalten. Mit „Wurf verwerfen“ entfernst du den verbleibenden Wurf.', keinNachlernen: 'Für eine andere Kamera angelernt. Diese Bestätigung ändert die alten Muster nicht.',
-    w10Hinweis: 'W10: Aufgedruckte 0 als 10 eintragen. Zehnerwürfel: 00 als 0.', bestaetigte: 'Bestätigte Würfe', bestaetigteLeer: 'Noch keine bestätigten Würfe.', verwendet: 'übernommen', verworfen: 'verworfen', bereit: 'am Spieltisch verfügbar',
+    w10Hinweis: 'W10: Aufgedruckte 0 als 10 eintragen. Zehnerwürfel: 00 als 0.', bestaetigte: 'Bestätigte Würfe', bestaetigteLeer: 'Noch keine bestätigten Würfe.', verwendet: 'übernommen', verworfen: 'verworfen', bereit: 'am Spieltisch verfügbar', andererSpielabend: 'anderer Spielabend',
     verwirfVorschlag: 'Vorschlag verwerfen', ueberzahl: 'Mehr Würfel erkannt als für diesen Satz registriert.', laufend: 'Würfelkamera läuft', offeneWuerfe: '{n} Würfe prüfen', zurKamera: 'Würfelkamera öffnen',
     stopHinweis: 'Kamera aus verwirft noch unbestätigte Bilder. Bestätigte Werte bleiben erhalten.', lernend: 'Anlernen: {name}', gespeichert: 'Gespeichert.', fehler: 'Speichern fehlgeschlagen: {meldung}',
   },
@@ -76,7 +78,7 @@ const L = {
     w100: 'Confirm as a d100 pair', w100Hinweis: 'Exactly one tens d10 and one ordinary d10 for the same player. Enter the units die’s printed 0 as 10; 00 + 0 means 100.',
     zehnerWahl: 'Tens die for d100', einerWahl: 'Units die for d100', waehlen: 'Please select', paarBestaetigen: 'Confirm d100 pair', restHinweis: 'Other dice remain available for separate confirmation.',
     ausgelassenHinweis: 'Excluded new dice remain available to check later. “Discard roll” removes the remaining roll.', keinNachlernen: 'Trained for another camera. This confirmation leaves the previous templates unchanged.',
-    w10Hinweis: 'd10: enter the printed 0 as 10. Tens die: enter 00 as 0.', bestaetigte: 'Confirmed rolls', bestaetigteLeer: 'No confirmed rolls yet.', verwendet: 'used', verworfen: 'discarded', bereit: 'available at the table',
+    w10Hinweis: 'd10: enter the printed 0 as 10. Tens die: enter 00 as 0.', bestaetigte: 'Confirmed rolls', bestaetigteLeer: 'No confirmed rolls yet.', verwendet: 'used', verworfen: 'discarded', bereit: 'available at the table', andererSpielabend: 'another game session',
     verwirfVorschlag: 'Discard suggestion', ueberzahl: 'More dice detected than registered for this set.', laufend: 'Dice camera running', offeneWuerfe: 'Check {n} rolls', zurKamera: 'Open dice camera',
     stopHinweis: 'Camera off discards unconfirmed images. Confirmed values are retained.', lernend: 'Training: {name}', gespeichert: 'Saved.', fehler: 'Saving failed: {meldung}',
   },
@@ -204,8 +206,9 @@ export function WuerfelKameraView() {
 
 function useHelden() {
   const [db] = useState(() => store);
-  return useLive(async () => (await db.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted)
-    .map((d) => ({ id: d.id, name: String((d.data.held as { name?: string } | undefined)?.name ?? d.data.name ?? d.id) })), [db.name], [] as { id: string; name: string }[]);
+  const { abenteuerSystem } = useApp();
+  return useLive(async () => (await db.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted && d.system === abenteuerSystem)
+    .map((d) => ({ id: d.id, name: String((d.data.held as { name?: string } | undefined)?.name ?? d.data.name ?? d.id) })), [db.name, abenteuerSystem], [] as { id: string; name: string }[]);
 }
 
 function WuerfelSaetze() {
@@ -223,8 +226,9 @@ function WuerfelSaetze() {
     } catch (error) { setFehler(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   };
-  const current = s.saetze.find((satz) => satz.id === s.anlernenSatzId);
-  const paare = aehnlichePaare(s.saetze.filter((satz) => satz.kameraId === s.e.geraetId));
+  const saetze = s.saetze.filter((satz) => !satz.heldId || helden.some((h) => h.id === satz.heldId));
+  const current = saetze.find((satz) => satz.id === s.anlernenSatzId);
+  const paare = aehnlichePaare(saetze.filter((satz) => satz.kameraId === s.e.geraetId));
   return <section className="panel kamera-saetze">
     <h2>{l.saetze}</h2>
     <form className="row" aria-label={edit ? l.satzAendern : l.satzNeu} onSubmit={(ev) => { ev.preventDefault(); void speichern(); }}>
@@ -241,8 +245,8 @@ function WuerfelSaetze() {
     </form>
     {fehler && <p className="warn-text" role="alert">{fehler}</p>}
     {paare.map(([a, b]) => <p className="warn-text" key={`${a.id}:${b.id}`}>{fmt(l.farbWarnung, { a: `${a.spieler} ${a.bezeichnung}`, b: `${b.spieler} ${b.bezeichnung}` })}</p>)}
-    {!s.saetze.length && <p className="muted">{l.satzLeer}</p>}
-    <ul className="kamera-satzliste">{s.saetze.map((satz) => {
+    {!saetze.length && <p className="muted">{l.satzLeer}</p>}
+    <ul className="kamera-satzliste">{saetze.map((satz) => {
       const known = bekannteWerte(satz.muster, satz.art), passt = satz.kameraId === s.e.geraetId;
       return <li key={satz.id}>
         <div className="row"><span className="farbpunkt" style={{ background: satz.farbe ? labZuCss(satz.farbe) : 'transparent' }} aria-hidden="true" />
@@ -260,13 +264,21 @@ function WuerfelSaetze() {
 }
 
 /** May also be shown at the table without mounting a second camera or video loop. */
-export function KameraWurfProtokoll({ sitzungId }: { sitzungId?: string } = {}) {
-  const s = useKamera(), l = useT(L), { locale } = useApp(), helden = useHelden();
+export function KameraWurfProtokoll({ sitzungId }: { sitzungId?: string | null } = {}) {
+  const s = useKamera(), l = useT(L), { locale, abenteuerId } = useApp(), helden = useHelden();
   const [db] = useState(() => store);
   const history = useLive(() => leseBestaetigteWuerfe(db), [db.name], []);
   const [fehler, setFehler] = useState('');
-  const offene = s.wuerfe.filter((w) => !sitzungId || !w.sitzungId || w.sitzungId === sitzungId);
-  const passende = history.filter((w) => !sitzungId || !w.sitzungId || w.sitzungId === sitzungId);
+  const sitzungen = useDocs<Sitzung>('sitzung', abenteuerId ?? '__kein_abenteuer__');
+  const aktiveSitzung = useAktiveSitzung(abenteuerId ?? null);
+  const ids = new Set(sitzungen.map((d) => d.id));
+  // Ältere Würfe aus V1.0.0 hatten nur die Spielabend-ID. Historie früherer
+  // Spielabende bleibt in der Kamera sichtbar, nicht aber als Vorschlag am Tisch.
+  const imKontext = (w: { abenteuerId?: string; sitzungId: string | null }) =>
+    (sitzungId === undefined || !w.sitzungId || w.sitzungId === sitzungId) &&
+    (!abenteuerId || (w.abenteuerId ? w.abenteuerId === abenteuerId : !w.sitzungId || ids.has(w.sitzungId) || w.sitzungId === sitzungId));
+  const offene = s.wuerfe.filter(imKontext);
+  const passende = history.filter(imKontext);
   const verfuegbare = passende.filter((w) => !w.verwendet);
   const historie = [...verfuegbare, ...passende.filter((w) => w.verwendet).slice(0, 30)];
   return <section className="panel kamera-protokoll" aria-label={l.wuerfe}>
@@ -276,7 +288,7 @@ export function KameraWurfProtokoll({ sitzungId }: { sitzungId?: string } = {}) 
     <details><summary>{l.bestaetigte} ({verfuegbare.length})</summary>
       {!passende.length && <p className="muted">{l.bestaetigteLeer}</p>}
       <ol className="kamera-history">{historie.map((w) => <li key={w.id} className="row">
-        <span className="grow"><strong>{w.spieler}</strong> · {wurfText(w.wuerfel, locale)} <small> · {w.verwendet ? w.verwendung === 'verworfen' ? l.verworfen : `${l.verwendet}: ${w.verwendung}` : l.bereit}</small></span>
+        <span className="grow"><strong>{w.spieler}</strong> · {wurfText(w.wuerfel, locale)} <small> · {w.verwendet ? w.verwendung === 'verworfen' ? l.verworfen : `${l.verwendet}: ${w.verwendung}` : w.sitzungId && w.sitzungId !== (sitzungId === undefined ? aktiveSitzung?.id : sitzungId) ? l.andererSpielabend : l.bereit}</small></span>
         {!w.verwendet && <button type="button" onClick={() => void verwerfeWurf(db, w.id).catch((error: unknown) => setFehler(String(error)))}>{l.verwirfVorschlag}</button>}
       </li>)}</ol>
     </details>
@@ -300,7 +312,8 @@ function WurfPruefen({ wurf, helden }: { wurf: KameraWurf; helden: { id: string;
     catch (error) { setFehler(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   };
-  const training = s.saetze.find((satz) => satz.id === wurf.anlernenSatzId);
+  const saetze = s.saetze.filter((satz) => !satz.heldId || helden.some((h) => h.id === satz.heldId));
+  const training = saetze.find((satz) => satz.id === wurf.anlernenSatzId);
   return <article className="kamera-wurf" aria-label={`${l.wuerfe} ${new Date(wurf.zeit).toLocaleTimeString(locale === 'de' ? 'de-DE' : 'en-GB')}`}>
     <div className="row"><strong className="grow">{training ? fmt(l.lernend, { name: `${training.spieler} ${training.bezeichnung}` }) : new Date(wurf.zeit).toLocaleTimeString(locale === 'de' ? 'de-DE' : 'en-GB')}</strong>
       <button type="button" disabled={busy} onClick={() => verwerfeKameraWurf(wurf.id)}>{l.verwerfen}</button></div>
@@ -314,7 +327,7 @@ function WurfPruefen({ wurf, helden }: { wurf: KameraWurf; helden: { id: string;
           <label className="row"><input type="checkbox" checked={w.auslassen} onChange={(ev) => set({ auslassen: ev.target.checked })} />{l.auslassen}</label>
         </div>
         <label className="field">{l.saetze}<select aria-label={`${l.saetze} ${label}`} disabled={!!wurf.anlernenSatzId} value={w.satzId ?? ''} onChange={(ev) => set({ satzId: ev.target.value || null })}>
-          <option value="">{l.unbekannt}</option>{s.saetze.map((satz) => <option key={satz.id} value={satz.id}>{satz.spieler} · {artLabel(satz.art, locale)} {satz.bezeichnung}</option>)}
+          <option value="">{l.unbekannt}</option>{saetze.map((satz) => <option key={satz.id} value={satz.id}>{satz.spieler} · {artLabel(satz.art, locale)} {satz.bezeichnung}</option>)}
         </select></label>
         {!wurf.anlernenSatzId && w.satzId && s.saetze.some((satz) => satz.id === w.satzId && satz.kameraId !== wurf.kameraId) && <small className="warn-text">{l.keinNachlernen}</small>}
         <div className="row"><label className="field grow">{l.spieler}<input aria-label={`${l.spieler} ${label}`} disabled={!!wurf.anlernenSatzId} maxLength={120} value={w.spieler} onChange={(ev) => set({ spieler: ev.target.value })} /></label>

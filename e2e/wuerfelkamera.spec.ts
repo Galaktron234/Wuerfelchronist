@@ -1,3 +1,4 @@
+import { abenteuerAnlegen } from './abenteuer-kontext';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -124,6 +125,7 @@ test('Würfelkamera: einrichten, Wurf erkennen, Würfel zählen', async ({ page 
   await page.getByLabel('Benutzername').fill('galak');
   await page.getByLabel('Passwort').fill('geheim-1234');
   await page.getByRole('button', { name: 'Anmelden' }).click();
+  await abenteuerAnlegen(page, 'Kamera Einrichtung', 'dnd2024', 'Kameratest');
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Helden', exact: true }).click();
   await page.getByRole('tab', { name: 'Würfelkamera' }).click();
   await expect(page.getByRole('heading', { name: 'Würfelkamera', level: 1 })).toBeVisible();
@@ -219,6 +221,7 @@ test('Würfelkamera: Satz anlernen, gedrehte Zahl lesen, bestätigen und bei Nav
   await page.getByLabel('Benutzername').fill('galak');
   await page.getByLabel('Passwort').fill('geheim-1234');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await abenteuerAnlegen(page, 'Kamera Training', 'dnd2024', 'Trainingstest');
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   const main = page.getByRole('main');
   await nav.getByRole('button', { name: 'Würfelkamera', exact: true }).click();

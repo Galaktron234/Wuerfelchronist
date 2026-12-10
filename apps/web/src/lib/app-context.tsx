@@ -1,4 +1,4 @@
-import type { Locale } from '@wuerfelchronist/shared';
+import type { Locale, SystemId } from '@wuerfelchronist/shared';
 import { createContext, useContext } from 'react';
 import type { User } from './api';
 import { tr, type UiKey } from './i18n';
@@ -14,13 +14,22 @@ export interface AppState {
   logout(): void;
   /** Gewähltes Abenteuer (Dokument-ID) oder null. */
   abenteuerId: string | null;
+  abenteuerSystem: SystemId | null;
   setAbenteuerId(id: string | null): void;
   section: Section;
   go(section: Section): void;
 }
 
-export const SECTIONS = ['spieltisch', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'wuerfelkamera', 'logbuch', 'einstellungen'] as const;
+export const SECTIONS = ['uebersicht', 'abenteuer', 'bibliothek', 'begegnungen', 'helden', 'spieltisch', 'wuerfelkamera', 'logbuch', 'einstellungen'] as const;
 export type Section = (typeof SECTIONS)[number];
+
+export function sichtbareBereiche(system: SystemId | null): readonly Section[] {
+  return system ? SECTIONS : ['uebersicht', 'einstellungen'];
+}
+
+export function erlaubterBereich(section: Section, system: SystemId | null): Section {
+  return sichtbareBereiche(system).includes(section) ? section : 'uebersicht';
+}
 
 export const AppContext = createContext<AppState | null>(null);
 

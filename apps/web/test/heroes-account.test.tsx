@@ -7,7 +7,7 @@ import { HeroesView } from '../src/views/Heroes';
 
 const opened: LocalStore[] = [];
 const account = async () => { const s = await activateAccountStore(crypto.randomUUID()); opened.push(s); return s; };
-const renderHeroes = () => render(<AppContext.Provider value={{ locale: 'de', online: true } as AppState}><HeroesView /></AppContext.Provider>);
+const renderHeroes = (system: 'dsa5' | 'dnd2024') => render(<AppContext.Provider value={{ locale: 'de', online: true } as AppState}><HeroesView system={system} /></AppContext.Provider>);
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); for (const s of opened.splice(0)) await s.delete(); });
 
 describe('Laufende Heldenimporte beim Kontowechsel', () => {
@@ -19,7 +19,7 @@ describe('Laufende Heldenimporte beim Kontowechsel', () => {
       return new Promise<Response>((resolve) => { reply = resolve; });
     });
     vi.stubGlobal('fetch', fetcher);
-    const view = renderHeroes();
+    const view = renderHeroes('dnd2024');
     fireEvent.change(view.getByLabelText('D&D-Beyond-Link (Charakter auf „Public“)'), { target: { value: '12345' } });
     fireEvent.click(view.getByRole('button', { name: 'Aus D&D Beyond holen' }));
     await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
@@ -40,7 +40,7 @@ describe('Laufende Heldenimporte beim Kontowechsel', () => {
       return new Response(JSON.stringify({ held: { name: 'Optolith A', optolithId: 'source-a' } }));
     });
     vi.stubGlobal('fetch', fetcher);
-    const view = renderHeroes();
+    const view = renderHeroes('dsa5');
     fireEvent.change(view.getByLabelText('Aus Optolith importieren'), { target: { files: [{ name: 'held.json', text }] } });
     expect(text).toHaveBeenCalledOnce();
     view.unmount();

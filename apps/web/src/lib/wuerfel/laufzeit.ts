@@ -31,6 +31,7 @@ export interface KameraWurf {
   id: string;
   zeit: string;
   sitzungId: string | null;
+  abenteuerId?: string;
   kameraId: string | null;
   anlernenSatzId: string | null;
   unsicher: boolean;
@@ -65,6 +66,8 @@ let init: Promise<void> = Promise.resolve();
 let generation = 0;
 let anfrage = 0;
 let sitzungId: string | null = null;
+let abenteuerId: string | undefined;
+let passendeHelden: ReadonlySet<string> | null = null;
 let sub: { unsubscribe(): void } | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let erkennen: WurfErkenner | null = null;
@@ -82,10 +85,26 @@ function publish(next: Partial<KameraSnapshot>) {
 export const getKameraSnapshot = () => state;
 export const subscribeKamera = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useKamera = () => useSyncExternalStore(subscribeKamera, getKameraSnapshot, getKameraSnapshot);
-export const kameraKontext = (id: string | null) => { sitzungId = id; };
+export const kameraKontext = (id: string | null, heldenIds?: readonly string[], abenteuer?: string) => {
+  sitzungId = id;
+  abenteuerId = abenteuer;
+  const next = heldenIds === undefined ? null : new Set(heldenIds);
+  const gleich = next === null ? passendeHelden === null : passendeHelden !== null && next.size === passendeHelden.size && [...next].every((held) => passendeHelden!.has(held));
+  if (!gleich) {
+    passendeHelden = next;
+    if (state.anlernenSatzId && !kontextSaetze().some((satz) => satz.id === state.anlernenSatzId)) publish({ anlernenSatzId: null });
+    aktuellerErkenner();
+  }
+};
+
+// Kalibrierung bleibt wiederverwendbar. Nur Sätze ohne Heldenbindung oder mit
+// einem Helden des aktiven Regelsystems nehmen an der Erkennung teil.
+function kontextSaetze() {
+  return state.saetze.filter((satz) => !satz.heldId || passendeHelden === null || passendeHelden.has(satz.heldId));
+}
 
 function aktuellerErkenner(neu = false) {
-  const flaechen = state.saetze.filter((s) => s.kameraId === state.e.geraetId && s.flaeche).map((s) => s.flaeche!);
+  const flaechen = kontextSaetze().filter((s) => s.kameraId === state.e.geraetId && s.flaeche).map((s) => s.flaeche!);
   const e = { ...state.e, wuerfelFlaechen: flaechen };
   if (!state.hintergrund) erkennen = null;
   else if (erkennen && !neu) erkennen.einstellen(e);
@@ -99,6 +118,9 @@ export function initialisiereKamera(target: LocalStore): Promise<void> {
   const gen = ++generation;
   sub?.unsubscribe();
   db = target;
+  passendeHelden = null;
+  sitzungId = null;
+  abenteuerId = undefined;
   state = { ...leer(), konto: target.name, e: einstellungenLaden(target.name) };
   publish({});
   sub = liveQuery(() => target.wuerfelsaetze.toArray()).subscribe({
@@ -243,6 +265,7 @@ export function wuerfelEinmessen(): void {
 }
 
 export function anlernSatzWaehlen(id: string | null): void {
+  if (id && !kontextSaetze().some((satz) => satz.id === id)) return;
   publish({ anlernenSatzId: id });
   aktuellerErkenner(true);
 }
@@ -267,8 +290,8 @@ export function empfangeKameraWurf(a: Auswertung, original: Bild): void {
   if (!state.stream) return;
   publish({ status: 'wurf', rahmen: a.wuerfel, anzahl: a.wuerfel.length });
   if (state.wuerfe.length >= MAX_WUERFE) { publish({ meldung: 'voll' }); return; }
-  const saetze = state.saetze.filter((s) => s.kameraId === state.e.geraetId);
-  const training = state.saetze.find((s) => s.id === state.anlernenSatzId);
+  const saetze = kontextSaetze().filter((s) => s.kameraId === state.e.geraetId);
+  const training = kontextSaetze().find((s) => s.id === state.anlernenSatzId);
   const wuerfel = a.wuerfel.map((gefunden): KameraWuerfel => {
     const z = training ? null : zuordnen(gefunden, saetze);
     const satz = training ?? saetze.find((s) => s.id === z?.satzId);
@@ -282,7 +305,7 @@ export function empfangeKameraWurf(a: Auswertung, original: Bild): void {
   if (!training && wuerfel.every((w) => w.auslassen)) return;
   const zuViele = new Set(state.saetze.filter((satz) => wuerfel.filter((w) => w.satzId === satz.id).length > satz.anzahl).map((satz) => satz.id));
   for (const w of wuerfel) if (w.satzId && zuViele.has(w.satzId)) w.sicher = false;
-  const wurf: KameraWurf = { id: crypto.randomUUID(), zeit: new Date().toISOString(), sitzungId, kameraId: state.e.geraetId,
+  const wurf: KameraWurf = { id: crypto.randomUUID(), zeit: new Date().toISOString(), sitzungId, abenteuerId, kameraId: state.e.geraetId,
     anlernenSatzId: training?.id ?? null, unsicher: a.anzahlUnsicher || zuViele.size > 0, original, wuerfel };
   publish({ wuerfe: [wurf, ...state.wuerfe], meldung: null });
 }
@@ -293,7 +316,7 @@ export function korrigiereKameraWuerfel(wurfId: string, id: string, change: Part
     if (w.id !== id || w.erledigt) return w;
     let next = { ...w, ...change, sicher: false };
     if ('satzId' in change) {
-      const satz = state.saetze.find((s) => s.id === change.satzId);
+      const satz = kontextSaetze().find((s) => s.id === change.satzId);
       if (satz) {
         const muster = satz.kameraId === wurf.kameraId ? satz.muster : [];
         const l = lesen(muster.length ? drehungen(wurf.original, w.gefunden, satz.art) : [], muster, satz.art);
@@ -337,6 +360,7 @@ export async function uebernehmeKameraGruppe(wurfId: string, ids: string[], proz
   if (!auswahl.length || auswahl.some((w) => !w.spieler.trim() || w.wert === null || !gueltigerWert(w.art, w.wert))) throw new Error(locale === 'de' ? 'Bitte Spieler und gültige Werte prüfen.' : 'Please check the player and valid values.');
   const spieler = auswahl[0]!.spieler.trim(), heldId = auswahl[0]!.heldId;
   if (auswahl.some((w) => w.spieler.trim() !== spieler || w.heldId !== heldId)) throw new Error(locale === 'de' ? 'Ein Wurf gehört genau einem Spieler.' : 'A roll belongs to one player.');
+  if (heldId && passendeHelden !== null && !passendeHelden.has(heldId)) throw new Error(locale === 'de' ? 'Der Held gehört nicht zum gewählten Regelsystem.' : 'The hero does not belong to the selected rules system.');
   if (wurf.anlernenSatzId && auswahl.some((w) => w.satzId !== wurf.anlernenSatzId)) throw new Error(locale === 'de' ? 'Bitte die Würfel dem gewählten Anlernsatz zuordnen.' : 'Please assign the dice to the selected training set.');
   let wuerfel: WurfWert[] = auswahl.map((w) => ({ art: w.art, wert: w.wert! }));
   if (prozent) {
@@ -352,7 +376,7 @@ export async function uebernehmeKameraGruppe(wurfId: string, ids: string[], proz
       if (!wurf.anlernenSatzId) {
         const key = `${wurf.id}:${auswahl.map((w) => w.id).join(',')}`;
         if (!bestaetigungsIds.has(key)) bestaetigungsIds.set(key, crypto.randomUUID());
-        await bestaetigeWurf(target, { id: bestaetigungsIds.get(key)!, zeit: wurf.zeit, sitzungId: wurf.sitzungId, spieler, heldId, wuerfel, locale });
+        await bestaetigeWurf(target, { id: bestaetigungsIds.get(key)!, zeit: wurf.zeit, sitzungId: wurf.sitzungId, abenteuerId: wurf.abenteuerId, spieler, heldId, wuerfel, locale });
       }
       for (const w of auswahl) {
         if (!w.satzId) continue;

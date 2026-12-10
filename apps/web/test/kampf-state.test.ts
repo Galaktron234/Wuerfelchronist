@@ -18,6 +18,12 @@ async function setup(db: LocalStore = store): Promise<Doc<Abenteuer>> {
 const sitzung = async (id: string, db: LocalStore = store) => (await db.docs.get(id))!.data as unknown as Sitzung;
 
 describe('Kampf- und Sitzungszustand', () => {
+  it('ignoriert irrtümlich verknüpfte Helden eines fremden Regelsystems', async () => {
+    const abenteuer = await setup();
+    await store.saveDoc({ type: 'held', id: 'held:fremd', parentId: null, system: 'dsa5', deleted: false, data: { held: { name: 'Fremder Held' } } });
+    expect((await heldenKaempfer({ ...abenteuer.data, heldIds: [...abenteuer.data.heldIds, 'held:fremd'] })).map((h) => h.name)).toEqual(['Mira']);
+  });
+
   it('übernimmt Verwundungen und Zustände in weitere Kämpfe und Spielabende', async () => {
     const abenteuer = await setup();
     const id = await sitzungStarten(abenteuer, null);
