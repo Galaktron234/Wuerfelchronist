@@ -48,6 +48,30 @@ describe('Sprechererkennung', () => {
     expect(stimmenGruppieren([])).toEqual([]);
   });
 
+  it('erhält die vorgegebene Anzahl auch bei ähnlichen Stimmen und gleichen Zentren', () => {
+    const personen = [0, 0.02, 0.4, 0.42].map((winkel) => [Math.cos(winkel), Math.sin(winkel)]);
+    const abdruecke = Array.from({ length: 24 }, (_, i) => personen[i % 4]!);
+    const gruppen = stimmenGruppieren(abdruecke, { anzahl: 4 });
+    expect(new Set(gruppen).size).toBe(4);
+    for (let i = 0; i < gruppen.length; i++) expect(gruppen[i]).toBe(gruppen[i % 4]);
+    const gleiche = stimmenGruppieren(Array.from({ length: 9 }, () => [1, 0]), { anzahl: 4 });
+    expect(new Set(gleiche).size).toBe(4);
+    expect(stimmenGruppieren([[1, 0]], { anzahl: 4 })).toEqual([0]);
+    expect(stimmenGruppieren([], { anzahl: 4 })).toEqual([]);
+    expect(() => stimmenGruppieren([[1, 0]], { anzahl: Infinity })).toThrow(RangeError);
+    expect(() => stimmenGruppieren([[1, 0]], { anzahl: 1.5 })).toThrow(RangeError);
+  });
+
+  it('verliert beim Neuzuordnen keine gewünschte Gruppe', () => {
+    const r = zufall(128);
+    const abdruecke = Array.from({ length: 80 }, (_, i) => i % 4 === 0 ? [0, 0, 0] : [r(), r(), r()]);
+    for (const anzahl of [1, 2, 4, 12, 100]) {
+      const gruppen = stimmenGruppieren(abdruecke, { anzahl, gewichte: abdruecke.map((_, i) => i % 7 + 1) });
+      expect(gruppen).toHaveLength(abdruecke.length);
+      expect(new Set(gruppen).size).toBe(Math.min(anzahl, abdruecke.length));
+    }
+  });
+
   it('ordnet Textsegmente nach größter Überlappung zu', () => {
     const z = sprecherZuordnen(
       [{ start: 0, ende: 4 }, { start: 4, ende: 6 }, { start: 30, ende: 31 }],

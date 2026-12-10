@@ -11,10 +11,11 @@ async function files(dir) {
   for (const entry of entries) {
     // ONNX enthält mehrere große, alternative Laufzeiten. Nur die benutzte
     // Variante kommt später in den Runtime-Cache, nicht alle in die Erstinstallation.
+    // Vite legt gehashte WASM-Dateien zusätzlich unter assets/ ab.
     if (entry.name === 'ort') continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) result.push(...await files(path));
-    else if (entry.isFile() && entry.name !== 'sw.js' && !entry.name.endsWith('.map')) result.push(path);
+    else if (entry.isFile() && entry.name !== 'sw.js' && !entry.name.endsWith('.map') && !entry.name.endsWith('.wasm')) result.push(path);
   }
   return result;
 }

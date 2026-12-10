@@ -72,4 +72,56 @@ describe('Aufnahme bleibt an den Spielabend gebunden', () => {
     expect(Recorder.instances).toHaveLength(0);
     expect(getRecordingState().status).toBe('idle');
   });
+
+  it('erhält den neuen Recorder, wenn ein abgebrochener Start derselben Sitzung verspätet scheitert', async () => {
+    let rejectOld!: (reason: unknown) => void;
+    getUserMedia.mockReturnValueOnce(new Promise<MediaStream>((_resolve, reject) => { rejectOld = reject; }));
+    const old = startRecording('session').catch((error: unknown) => error);
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
+    await stopRecording();
+    await startRecording('session');
+    rejectOld(new Error('Alte Mikrofonfreigabe abgelehnt'));
+    expect(await old).toBeInstanceOf(Error);
+    expect(getRecordingState().status).toBe('recording');
+    expect(trackStop).not.toHaveBeenCalled();
+
+    await stopRecording();
+    expect(Recorder.instances[0]?.state).toBe('inactive');
+    expect(trackStop).toHaveBeenCalledOnce();
+    expect(getRecordingState().status).toBe('idle');
+    expect(await store.audio.where('sitzungId').equals('session').count()).toBe(1);
+  });
+
+  it('schließt nur den alten Stream bei einer verspäteten Freigabe nach erneutem Start', async () => {
+    let grantOld!: (stream: MediaStream) => void;
+    const oldTrackStop = vi.fn();
+    const oldStream = { getTracks: () => [{ stop: oldTrackStop }] } as unknown as MediaStream;
+    getUserMedia.mockReturnValueOnce(new Promise<MediaStream>((resolve) => { grantOld = resolve; }));
+    const old = startRecording('session');
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
+    await stopRecording();
+    await startRecording('session');
+    grantOld(oldStream);
+    await old;
+    expect(oldTrackStop).toHaveBeenCalledOnce();
+    expect(trackStop).not.toHaveBeenCalled();
+    expect(Recorder.instances).toHaveLength(1);
+    expect(getRecordingState().status).toBe('recording');
+    await stopRecording();
+    expect(trackStop).toHaveBeenCalledOnce();
+    expect(getRecordingState().status).toBe('idle');
+  });
+
+  it('räumt einen fehlgeschlagenen Recorderstart auf und lässt einen neuen Start zu', async () => {
+    const start = vi.spyOn(Recorder.prototype, 'start').mockImplementationOnce(() => { throw new Error('Recorderstart fehlgeschlagen'); });
+    await expect(startRecording('session')).rejects.toThrow('Recorderstart fehlgeschlagen');
+    expect(trackStop).toHaveBeenCalledOnce();
+    expect(getRecordingState()).toMatchObject({ status: 'idle', error: 'Recorderstart fehlgeschlagen' });
+    start.mockRestore();
+    await startRecording('session');
+    expect(getRecordingState().status).toBe('recording');
+    await stopRecording();
+    expect(trackStop).toHaveBeenCalledTimes(2);
+    expect(getRecordingState().status).toBe('idle');
+  });
 });

@@ -1,4 +1,4 @@
-import { dnd2024, dsa5, heldenZustaendeSichern, kaempferMitZustand, Kampf, Sitzung, type Abenteuer, type Begegnung, type Ereignis, type Kaempfer, type LibraryEntry } from '@wuerfelchronist/shared';
+import { dnd2024, dsa5, heldenZustaendeSichern, kaempferMitZustand, kampfAendern, schadenAnwenden, Kampf, Sitzung, type Abenteuer, type Begegnung, type Ereignis, type Kaempfer, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
 import { newId, useDocs, type Doc } from './docs';
 import { store, type LocalStore } from './store';
 
@@ -83,6 +83,31 @@ export async function sitzungStarten(abenteuer: Doc<Abenteuer>, ersteSzeneId: st
 
 export function ereignis(art: Ereignis['art'], text: string, ref?: string): Ereignis {
   return { zeit: new Date().toISOString(), art, text, ref };
+}
+
+export interface TrefferErgebnis {
+  abzug: number;
+  rs: number;
+}
+
+/** Schaden und Log werden aus demselben aktuellen Kämpferstand atomar gespeichert. */
+export async function trefferAnwenden(sitzungId: string, kaempferId: string, system: SystemId, wert: number, ignoriereRs = false, db: LocalStore = store): Promise<TrefferErgebnis> {
+  if (!Number.isFinite(wert) || wert < 0) throw new Error('Schaden muss eine nichtnegative Zahl sein.');
+  let ergebnis: TrefferErgebnis | undefined;
+  await db.updateDoc(sitzungId, (data) => {
+    const s = data as unknown as Sitzung;
+    const kaempfer = s.kampf?.kaempfer.find((k) => k.id === kaempferId);
+    if (s.ende || !kaempfer) throw new Error('Der Kämpfer ist nicht mehr in einem laufenden Spielabend.');
+    const r = schadenAnwenden(kaempfer, system, wert, ignoriereRs);
+    ergebnis = { abzug: r.abzug, rs: ignoriereRs ? 0 : kaempfer.rs };
+    const text = system === 'dsa5' ? `${kaempfer.name}: ${wert} TP → ${r.abzug} SP` : `${kaempfer.name}: ${r.abzug}`;
+    return {
+      ...kampfAendern(s, (kampf) => ({ ...kampf, kaempfer: kampf.kaempfer.map((k) => k.id === kaempferId ? r.kaempfer : k) })),
+      ereignisse: [...s.ereignisse, ereignis('schaden', text)],
+    };
+  });
+  if (!ergebnis) throw new Error('Der Spielabend ist nicht mehr verfügbar.');
+  return ergebnis;
 }
 
 export async function kampfStarten(sitzungId: string, kaempfer: Kaempfer[], begegnungId: string | null, titel: string, db: LocalStore = store): Promise<boolean> {

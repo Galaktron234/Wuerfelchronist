@@ -42,6 +42,41 @@ async function apply(view: ReturnType<typeof render>, usage: string, id: string,
 const value = (view: ReturnType<typeof render>, label: string) => (view.getByLabelText(label) as HTMLInputElement).value;
 
 describe('Bestätigte Kamerawürfe am Spieltisch', () => {
+  it('wendet einen Treffer auf eine unmittelbar zuvor eingegebene TP-Korrektur an', async () => {
+    const db = await setup('dnd2024', true);
+    const view = game();
+    fireEvent.click(await view.findByRole('button', { name: 'Kara' }));
+    fireEvent.change(view.getByLabelText('Schaden Kara'), { target: { value: '5' } });
+    act(() => {
+      fireEvent.change(view.getByLabelText('TP aktuell Kara'), { target: { value: '10' } });
+      fireEvent.click(view.getByRole('button', { name: 'Treffer' }));
+      fireEvent.click(view.getByRole('button', { name: 'Treffer' }));
+    });
+    await waitFor(async () => {
+      const s = (await db.docs.get('sitzung:test'))!.data as unknown as Sitzung;
+      expect(s.kampf!.kaempfer[0]!.lp).toBe(5);
+      expect(s.ereignisse.filter((e) => e.art === 'schaden')).toHaveLength(1);
+    });
+    await waitFor(() => expect(value(view, 'Schaden Kara')).toBe(''));
+    expect(view.getByText('−5')).toBeDefined();
+  });
+
+  it('behält bei einem Speicherfehler den Schaden und zeigt keine erfolgreiche Trefferbestätigung', async () => {
+    const db = await setup('dnd2024', true);
+    const view = game();
+    fireEvent.click(await view.findByRole('button', { name: 'Kara' }));
+    fireEvent.change(view.getByLabelText('Schaden Kara'), { target: { value: '5' } });
+    vi.spyOn(db.docs, 'put').mockRejectedValueOnce(new Error('Speicher voll'));
+    fireEvent.click(view.getByRole('button', { name: 'Treffer' }));
+    await view.findByRole('alert');
+    expect(view.getByText('Speicher voll')).toBeDefined();
+    expect(value(view, 'Schaden Kara')).toBe('5');
+    expect(view.queryByText('−5')).toBeNull();
+    const s = (await db.docs.get('sitzung:test'))!.data as unknown as Sitzung;
+    expect(s.kampf!.kaempfer[0]!.lp).toBe(30);
+    expect(s.ereignisse.some((e) => e.art === 'schaden')).toBe(false);
+  });
+
   it('füllt DSA-Wurffelder in Bildreihenfolge und erhält vorhandene Werte', async () => {
     const db = await setup();
     await confirm(db, 'wurf:dsa', dice(9, 3));

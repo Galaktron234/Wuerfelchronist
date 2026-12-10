@@ -9,7 +9,6 @@ import {
   kampfAendern,
   naechsterZug,
   nachInitiative,
-  schadenAnwenden,
   type Abenteuer,
   type Begegnung,
   type Kaempfer,
@@ -27,7 +26,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../lib/app-context';
 import { newId, saveData, updateData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
-import { ereignis, gegnerAusBegegnung, heldenKaempfer, kaempferAusEintrag, kampfStarten, sitzungBeenden, sitzungStarten, useAktiveSitzung } from '../lib/kampf';
+import { ereignis, gegnerAusBegegnung, heldenKaempfer, kaempferAusEintrag, kampfStarten, sitzungBeenden, sitzungStarten, trefferAnwenden, useAktiveSitzung, type TrefferErgebnis } from '../lib/kampf';
 import { stopRecording } from '../lib/aufnahme';
 import { store } from '../lib/store';
 import { ProbeWaehlen, SzeneBearbeiten, useSzenen } from './Abenteuer';
@@ -661,11 +660,14 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
           <KaempferZeile key={k.id} k={k} system={system} sitzungId={sitzung.id} dran={amZug?.id === k.id} l={l}
             onIni={(v) => iniSetzen(k.id, v)}
             onChange={(fn) => aendern(k.id, fn)}
-            onLog={(text) => setKampf((x) => x, ereignis('schaden', text))}
+            onTreffer={(wert, ohneRs) => trefferAnwenden(sitzung.id, k.id, system, wert, ohneRs, db)}
             onAngriffLog={(text) => setKampf((x) => x, ereignis('probe', text))}
             onCopy={() => setKampf((x) => {
-              const gleich = x.kaempfer.filter((y) => y.name.replace(/ \d+$/, '') === k.name.replace(/ \d+$/, '')).length;
-              return { ...x, kaempfer: [...x.kaempfer, kaempferKopieren(k, crypto.randomUUID(), `${k.name.replace(/ \d+$/, '')} ${gleich + 1}`)] };
+              const original = x.kaempfer.find((y) => y.id === k.id);
+              if (!original) return x;
+              const name = original.name.replace(/ \d+$/, '');
+              const gleich = x.kaempfer.filter((y) => y.name.replace(/ \d+$/, '') === name).length;
+              return { ...x, kaempfer: [...x.kaempfer, kaempferKopieren(original, crypto.randomUUID(), `${name} ${gleich + 1}`)] };
             })}
             onRemove={() => setKampf((x) => kaempferEntfernen(x, k.id))} />
         ))}
@@ -693,7 +695,7 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
   );
 }
 
-function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onLog, onAngriffLog, onRemove, onCopy }: {
+function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onTreffer, onAngriffLog, onRemove, onCopy }: {
   k: Kaempfer;
   system: SystemId;
   sitzungId: string;
@@ -701,7 +703,7 @@ function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onLog, 
   l: Lx;
   onIni(v: number | null): void;
   onChange(fn: (k: Kaempfer) => Kaempfer): void;
-  onLog(text: string): void;
+  onTreffer(wert: number, ohneRs: boolean): Promise<TrefferErgebnis>;
   onAngriffLog(text: string): void;
   onRemove(): void;
   onCopy(): void;
@@ -716,20 +718,31 @@ function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onLog, 
   const [zustand, setZustand] = useState('');
   const [runden, setRunden] = useState('');
   const [letzter, setLetzter] = useState<string | null>(null);
+  const [trefferBusy, setTrefferBusy] = useState(false);
+  const trefferLaeuft = useRef(false);
+  const [trefferFehler, setTrefferFehler] = useState<string | null>(null);
   const [offen, setOffen] = useState(false);
   const schmerz = system === 'dsa5' ? dsa5.schmerzstufe(Math.max(0, k.lp), k.lpMax) : 0;
   const prozent = Math.max(0, Math.min(100, (k.lp / Math.max(1, k.lpMax)) * 100));
 
-  const treffer = () => {
+  const treffer = async () => {
     const v = zahl(wert);
-    if (v === null) return;
-    const r = schadenAnwenden(k, system, v, ohneRs);
-    onChange(() => r.kaempfer);
-    const text = system === 'dsa5' ? `${k.name}: ${v} TP → ${r.abzug} SP` : `${k.name}: ${r.abzug}`;
-    setLetzter(system === 'dsa5' ? `${v} TP − RS ${ohneRs ? 0 : k.rs} → ${fmt(l.sp, { sp: r.abzug })}` : `−${r.abzug}`);
-    onLog(text);
-    setWert('');
-    setSchadensWuerfel(null);
+    if (v === null || trefferLaeuft.current) return;
+    trefferLaeuft.current = true;
+    setTrefferBusy(true);
+    setTrefferFehler(null);
+    setLetzter(null);
+    try {
+      const r = await onTreffer(v, ohneRs);
+      setLetzter(system === 'dsa5' ? `${v} TP − RS ${r.rs} → ${fmt(l.sp, { sp: r.abzug })}` : `−${r.abzug}`);
+      setWert((aktuell) => aktuell === wert ? '' : aktuell);
+      setSchadensWuerfel((aktuell) => aktuell === schadensWuerfel ? null : aktuell);
+    } catch (error) {
+      setTrefferFehler(error instanceof Error ? error.message : String(error));
+    } finally {
+      trefferLaeuft.current = false;
+      setTrefferBusy(false);
+    }
   };
   const heilenKlick = () => {
     const v = zahl(wert);
@@ -788,19 +801,20 @@ function KaempferZeile({ k, system, sitzungId, dran, l, onIni, onChange, onLog, 
             }} />
           <Angriffsprobe k={k} system={system} sitzungId={sitzungId} onLog={onAngriffLog} />
           <div className="row" style={{ gap: 6 }}>
-            <input type="number" className="wuerfel" value={wert} disabled={kameraBusy} onChange={(e) => { setWert(e.target.value); setSchadensWuerfel(null); }} aria-label={`${l.schaden} ${k.name}`} placeholder={l.schaden} />
-            <button type="button" disabled={kameraBusy} onClick={treffer}>{l.treffer}</button>
-            <button type="button" disabled={kameraBusy} onClick={heilenKlick}>{l.heilung}</button>
+            <input type="number" className="wuerfel" value={wert} disabled={kameraBusy || trefferBusy} onChange={(e) => { setWert(e.target.value); setSchadensWuerfel(null); }} aria-label={`${l.schaden} ${k.name}`} placeholder={l.schaden} />
+            <button type="button" disabled={kameraBusy || trefferBusy} onClick={() => void treffer()}>{l.treffer}</button>
+            <button type="button" disabled={kameraBusy || trefferBusy} onClick={heilenKlick}>{l.heilung}</button>
             {system === 'dsa5' && (
               <label className="row" style={{ gap: 4, fontSize: 13 }}>
                 <input type="checkbox" checked={ohneRs} onChange={(e) => setOhneRs(e.target.checked)} />{l.rsIgnorieren}
               </label>
             )}
             {letzter && <span className="muted" role="status">{letzter}</span>}
+            {trefferFehler && <span className="warn-text" role="alert">{trefferFehler}</span>}
           </div>
           <label className="inline-field" style={{ marginTop: 6 }}>
             {locale === 'de' ? 'Schadensmodifikator' : 'Damage modifier'}
-            <input type="number" value={schadensMod} disabled={kameraBusy} aria-label={`${locale === 'de' ? 'Schadensmodifikator' : 'Damage modifier'} ${k.name}`} onChange={(e) => {
+            <input type="number" value={schadensMod} disabled={kameraBusy || trefferBusy} aria-label={`${locale === 'de' ? 'Schadensmodifikator' : 'Damage modifier'} ${k.name}`} onChange={(e) => {
               setSchadensMod(e.target.value);
               const mod = ganzeZahl(e.target.value);
               if (schadensWuerfel) setWert(mod === null ? '' : String(Math.max(0, schadensWuerfel.reduce((sum, w) => sum + w.wert, 0) + mod)));

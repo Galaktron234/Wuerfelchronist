@@ -50,6 +50,7 @@ export function startRecording(sitzungId: string): Promise<void> {
   publish({ sitzungId, startedAt: null, status: 'starting', error: null });
   job.done = (async () => {
     let stream: MediaStream | null = null;
+    let ownRecording: ActiveRecording | null = null;
     try {
       const session = await db.docs.get(sitzungId);
       if (!session || session.deleted || session.data.ende) throw new Error('Der Spielabend läuft nicht mehr.');
@@ -76,6 +77,7 @@ export function startRecording(sitzungId: string): Promise<void> {
       // Auch ein vom Gerät ausgelöstes Ende muss keinen unbehandelten Promise-Fehler erzeugen.
       void done.catch(() => undefined);
       const entry: ActiveRecording = { sitzungId, recorder, done };
+      ownRecording = entry;
       recorder.ondataavailable = (event) => {
         if (!event.data.size) return;
         const write = db.audio.add({ sitzungId, aufnahmeId, nr: nr++, start, mime: recorder.mimeType || mime || '', blob: event.data }).catch((error: unknown) => {
@@ -108,7 +110,9 @@ export function startRecording(sitzungId: string): Promise<void> {
       await write;
     } catch (error) {
       stream?.getTracks().forEach((track) => track.stop());
-      if (active?.sitzungId === sitzungId) active = null;
+      // Ein abgebrochener Start kann erst nach einem erneuten Start derselben
+      // Sitzung scheitern. Er darf dessen Recorder nicht aus der Verwaltung lösen.
+      if (active === ownRecording) active = null;
       if (!job.cancelled) publish({ sitzungId: null, startedAt: null, status: 'idle', error: message(error) });
       throw error;
     } finally {

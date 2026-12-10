@@ -45,10 +45,84 @@ const skalar = (a: Float64Array, b: Float64Array) => {
   return s;
 };
 
+/** Feste Anzahl: weit entfernte Startzentren, danach gewichtete Zuordnung in O(n · k · Dimension). */
+function festeGruppen(v: Float64Array[], gewichte: number[], anzahl: number): number[] {
+  if (anzahl === 1) return v.map(() => 0);
+  if (anzahl === v.length) return v.map((_, i) => i);
+  const dimension = v[0]!.length;
+  const mitten = [v[0]!];
+  const gewaehlt = new Set([0]);
+  const zuordnung = v.map(() => 0);
+  // Für jedes Stück genügt der Abstand zum bisher nächsten Zentrum; keine n×n-Matrix.
+  const naechste = v.map((x) => skalar(x, mitten[0]!));
+  while (mitten.length < anzahl) {
+    let kandidat = -1;
+    for (let i = 0; i < v.length; i++) {
+      if (!gewaehlt.has(i) && (kandidat < 0 || naechste[i]! < naechste[kandidat]!)) kandidat = i;
+    }
+    gewaehlt.add(kandidat);
+    zuordnung[kandidat] = mitten.length;
+    const mitte = v[kandidat]!;
+    mitten.push(mitte);
+    for (let i = 0; i < v.length; i++) naechste[i] = Math.max(naechste[i]!, skalar(v[i]!, mitte));
+  }
+
+  for (let runde = 0; runde < 12; runde++) {
+    let geaendert = false;
+    const belegt = new Int32Array(anzahl);
+    for (let i = 0; i < v.length; i++) {
+      // Bei identischen Stimmen/Zentren bleibt die bisherige Gruppe bestehen.
+      let beste = zuordnung[i]!;
+      let aehnlichkeit = skalar(v[i]!, mitten[beste]!);
+      for (let g = 0; g < anzahl; g++) {
+        const s = skalar(v[i]!, mitten[g]!);
+        if (s > aehnlichkeit) [beste, aehnlichkeit] = [g, s];
+      }
+      geaendert ||= beste !== zuordnung[i];
+      zuordnung[i] = beste;
+      belegt[beste]!++;
+    }
+    // Ein verrutschtes Zentrum darf keine der ausdrücklich gewünschten Gruppen verlieren.
+    for (let g = 0; g < anzahl; g++) {
+      if (belegt[g]) continue;
+      let kandidat = -1;
+      let aehnlichkeit = Infinity;
+      for (let i = 0; i < v.length; i++) {
+        const vorher = zuordnung[i]!;
+        if (belegt[vorher]! <= 1) continue;
+        const s = skalar(v[i]!, mitten[vorher]!);
+        if (kandidat < 0 || s < aehnlichkeit) [kandidat, aehnlichkeit] = [i, s];
+      }
+      belegt[zuordnung[kandidat]!]!--;
+      zuordnung[kandidat] = g;
+      belegt[g] = 1;
+      geaendert = true;
+    }
+    const summen = Array.from({ length: anzahl }, () => new Float64Array(dimension));
+    for (let i = 0; i < v.length; i++) {
+      const summe = summen[zuordnung[i]!]!;
+      for (let d = 0; d < dimension; d++) summe[d]! += v[i]![d]! * gewichte[i]!;
+    }
+    for (let g = 0; g < anzahl; g++) mitten[g] = normiert(summen[g]!);
+    // Nach der ersten Zuordnung wurden die Startzentren erstmals gewichtet;
+    // auch ohne geänderte Zuordnung müssen diese neuen Zentren geprüft werden.
+    if (!geaendert && runde > 0) break;
+  }
+  return zuordnung;
+}
+
+function nummerieren(zuordnung: number[]): number[] {
+  const nummer = new Map<number, number>();
+  return zuordnung.map((g) => {
+    if (!nummer.has(g)) nummer.set(g, nummer.size);
+    return nummer.get(g)!;
+  });
+}
+
 /**
  * Stimmabdrücke zu Sprechern gruppieren (Kosinus-Ähnlichkeit).
  * Ohne `anzahl`: zusammenfassen, solange zwei Gruppen ähnlicher als `schwelle` sind.
- * Mit `anzahl`: genau so viele Gruppen (z. B. Anzahl Leute am Tisch).
+ * Mit `anzahl`: genau so viele Gruppen, höchstens eine je Abdruck (z. B. Anzahl Leute am Tisch).
  * Gewichte (Sprechdauer) sorgen dafür, dass lange, saubere Stücke die Gruppenmitte bestimmen.
  * Ergebnis: Gruppennummer je Abdruck, nach erstem Auftreten durchnummeriert (0, 1, 2 …).
  */
@@ -59,6 +133,10 @@ export function stimmenGruppieren(abdruecke: ArrayLike<number>[], opts: { schwel
   const w = opts.gewichte ?? abdruecke.map(() => 1);
   const v = abdruecke.map(normiert);
   const dim = v[0]!.length;
+  if (opts.anzahl !== undefined) {
+    if (!Number.isInteger(opts.anzahl) || opts.anzahl < 1) throw new RangeError('Die Sprecheranzahl muss eine positive ganze Zahl sein.');
+    return nummerieren(festeGruppen(v, w, Math.min(n, opts.anzahl)));
+  }
 
   // 1) Gierig vorgruppieren: in die ähnlichste Gruppe, sonst neue Gruppe.
   type Gruppe = { summe: Float64Array; gewicht: number; mitte: Float64Array };
@@ -88,11 +166,10 @@ export function stimmenGruppieren(abdruecke: ArrayLike<number>[], opts: { schwel
     }
   }
 
-  // 2) Ähnlichste Gruppen zusammenlegen (bis Schwelle bzw. gewünschte Anzahl).
+  // 2) Ähnlichste Gruppen zusammenlegen, solange die Schwelle erreicht ist.
   const aktiv = gruppen.map((_, i) => i);
-  const ziel = opts.anzahl && opts.anzahl > 0 ? opts.anzahl : 0;
   for (;;) {
-    if (aktiv.length <= Math.max(1, ziel)) break;
+    if (aktiv.length <= 1) break;
     let best: [number, number, number] | null = null;
     for (let a = 0; a < aktiv.length; a++) {
       for (let b = a + 1; b < aktiv.length; b++) {
@@ -100,7 +177,7 @@ export function stimmenGruppieren(abdruecke: ArrayLike<number>[], opts: { schwel
         if (!best || s > best[2]) best = [a, b, s];
       }
     }
-    if (!best || (!ziel && best[2] < schwelle)) break;
+    if (!best || best[2] < schwelle) break;
     const [a, b] = best;
     const ga = gruppen[aktiv[a]!]!;
     const gb = gruppen[aktiv[b]!]!;
@@ -134,11 +211,7 @@ export function stimmenGruppieren(abdruecke: ArrayLike<number>[], opts: { schwel
     }
   }
 
-  const nummer = new Map<number, number>();
-  return zuordnung.map((g) => {
-    if (!nummer.has(g)) nummer.set(g, nummer.size);
-    return nummer.get(g)!;
-  });
+  return nummerieren(zuordnung);
 }
 
 /** Jedem Textsegment den Sprecher mit der größten zeitlichen Überlappung zuordnen (oder null). */

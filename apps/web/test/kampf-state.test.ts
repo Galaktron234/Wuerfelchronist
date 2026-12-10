@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Abenteuer, Begegnung, dnd2024, kampfAbschliessen, kampfAendern, LibraryEntry, schadenAnwenden, Szene, type Sitzung } from '@wuerfelchronist/shared';
 import { saveData, updateData, type Doc } from '../src/lib/docs';
-import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungBeenden, sitzungStarten } from '../src/lib/kampf';
+import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungBeenden, sitzungStarten, trefferAnwenden } from '../src/lib/kampf';
 import { activateAccountStore, LocalStore, store } from '../src/lib/store';
 
 beforeEach(async () => { await activateAccountStore(`test-${crypto.randomUUID()}`); });
-afterEach(async () => { await store.delete(); });
+afterEach(async () => { vi.restoreAllMocks(); await store.delete(); });
 
 async function setup(db: LocalStore = store): Promise<Doc<Abenteuer>> {
   const held = { ...dnd2024.neuerDndHeld('Mira'), tpMax: 30 };
@@ -18,6 +18,48 @@ async function setup(db: LocalStore = store): Promise<Doc<Abenteuer>> {
 const sitzung = async (id: string, db: LocalStore = store) => (await db.docs.get(id))!.data as unknown as Sitzung;
 
 describe('Kampf- und Sitzungszustand', () => {
+  it('berechnet Treffer mit aktuellen Ressourcen und speichert genau das Ergebnis im Log', async () => {
+    const abenteuer = await setup();
+    const id = await sitzungStarten(abenteuer, null);
+    const [held] = await heldenKaempfer(abenteuer.data);
+    await kampfStarten(id, [held!], null, 'Kampf');
+    await updateData<Sitzung>(id, (s) => kampfAendern(s, (k) => ({ ...k, kaempfer: k.kaempfer.map((h) => ({ ...h, lp: 10, rs: 3, ini: 17, zustaende: [{ name: 'vergiftet' }] })) })));
+    const ergebnis = await trefferAnwenden(id, held!.id, 'dsa5', 5);
+    const stand = await sitzung(id);
+    expect(ergebnis).toEqual({ abzug: 2, rs: 3 });
+    expect(stand.kampf!.kaempfer[0]).toMatchObject({ lp: 8, rs: 3, ini: 17, zustaende: [{ name: 'vergiftet' }] });
+    expect(stand.heldenZustaende[0]!.lp).toBe(8);
+    expect(stand.ereignisse.at(-1)).toMatchObject({ art: 'schaden', text: 'Mira: 5 TP → 2 SP' });
+  });
+
+  it('rollt einen fehlgeschlagenen Treffer einschließlich Log zurück und lehnt beendete Sitzungen ab', async () => {
+    const abenteuer = await setup();
+    const id = await sitzungStarten(abenteuer, null);
+    const [held] = await heldenKaempfer(abenteuer.data);
+    await kampfStarten(id, [held!], null, 'Kampf');
+    const vorher = await sitzung(id);
+    const put = vi.spyOn(store.docs, 'put').mockRejectedValueOnce(new Error('Speicher voll'));
+    await expect(trefferAnwenden(id, held!.id, 'dnd2024', 5)).rejects.toThrow('Speicher voll');
+    expect(await sitzung(id)).toEqual(vorher);
+    put.mockRestore();
+    await sitzungBeenden(id);
+    await expect(trefferAnwenden(id, held!.id, 'dnd2024', 5)).rejects.toThrow('laufenden Spielabend');
+    expect((await sitzung(id)).kampf!.kaempfer[0]!.lp).toBe(30);
+    expect((await sitzung(id)).ereignisse.some((e) => e.art === 'schaden')).toBe(false);
+  });
+
+  it('wendet gleichzeitige Treffer ohne verlorene Ressourcen oder Logeinträge an', async () => {
+    const abenteuer = await setup();
+    const id = await sitzungStarten(abenteuer, null);
+    const [held] = await heldenKaempfer(abenteuer.data);
+    await kampfStarten(id, [held!], null, 'Kampf');
+    await Promise.all([trefferAnwenden(id, held!.id, 'dnd2024', 5), trefferAnwenden(id, held!.id, 'dnd2024', 7)]);
+    const stand = await sitzung(id);
+    expect(stand.kampf!.kaempfer[0]!.lp).toBe(18);
+    expect(stand.heldenZustaende[0]!.lp).toBe(18);
+    expect(stand.ereignisse.filter((e) => e.art === 'schaden').map((e) => e.text)).toEqual(['Mira: 5', 'Mira: 7']);
+  });
+
   it('ignoriert irrtümlich verknüpfte Helden eines fremden Regelsystems', async () => {
     const abenteuer = await setup();
     await store.saveDoc({ type: 'held', id: 'held:fremd', parentId: null, system: 'dsa5', deleted: false, data: { held: { name: 'Fremder Held' } } });
@@ -72,7 +114,7 @@ describe('Kampf- und Sitzungszustand', () => {
     const db = new LocalStore(`kampf-konto-${crypto.randomUUID()}`, 'konto-a');
     try {
       const abenteuer = await setup(db);
-      const entry = LibraryEntry.parse({ id: 'dnd2024:eigen:goblin', system: 'dnd2024', kind: 'kreatur', name: 'Goblin', origin: 'manuell', updatedAt: new Date().toISOString(), data: { hp: 7, ac: 15, abilities: { dex: 14 } } });
+      const entry = LibraryEntry.parse({ id: 'dnd2024:eigen:goblin', system: 'dnd2024', kind: 'kreatur', name: 'Goblin', origin: 'manuell', updatedAt: new Date().toISOString(), data: { ...dnd2024.parseDndStatblock('Goblin').value, hp: 7, ac: 15, abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 } } });
       await db.saveLibrary(entry);
       const begegnung = Begegnung.parse({ name: 'Hinterhalt', gegner: [{ libraryId: entry.id, name: entry.name, anzahl: 2 }] });
       const id = await sitzungStarten(abenteuer, null, db);

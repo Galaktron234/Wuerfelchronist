@@ -20,6 +20,7 @@ function build() {
   writeFileSync(join(dir, 'assets/app-hash.js'), 'window.ready = true;');
   writeFileSync(join(dir, 'assets/app-hash.css'), 'body { color: black; }');
   writeFileSync(join(dir, 'assets/font.woff2'), 'font');
+  writeFileSync(join(dir, 'assets/optional-hash.wasm'), 'large optional runtime bundled by Vite');
   writeFileSync(join(dir, 'ort/optional.wasm'), 'large optional runtime');
   execFileSync(process.execPath, [script, dir, template]);
   return { dir, source: readFileSync(join(dir, 'sw.js'), 'utf8') };
@@ -34,6 +35,7 @@ describe('vollständiger und isolierter Offline-Appcache', () => {
     expect(source).toContain('"/assets/app-hash.css"');
     expect(source).toContain('"/assets/font.woff2"');
     expect(source).not.toContain('"/ort/optional.wasm"');
+    expect(source).not.toContain('"/assets/optional-hash.wasm"');
     writeFileSync(join(dir, 'assets/app-hash.js'), 'window.ready = 2;');
     execFileSync(process.execPath, [script, dir, template]);
     const updated = readFileSync(join(dir, 'sw.js'), 'utf8');
@@ -44,11 +46,15 @@ describe('vollständiger und isolierter Offline-Appcache', () => {
     const { source } = build();
     const origin = 'https://wuerfelchronist.test';
     const buckets = new Map<string, Map<string, Response>>();
+    const fetched: string[] = [];
+    const wasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
     let offline = false;
     const path = (request: Request | string) => new URL(typeof request === 'string' ? request : request.url, origin).pathname;
     const network = async (request: Request | string) => {
       if (offline) throw new Error('offline');
       const url = path(request);
+      fetched.push(url);
+      if (url.endsWith('.wasm')) return new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } });
       return new Response(url.endsWith('.js') ? 'window.ready = true;' : '<html>app</html>', { headers: { 'Content-Type': url.endsWith('.js') ? 'application/javascript' : 'text/html' } });
     };
     const caches = {
@@ -76,6 +82,7 @@ describe('vollständiger und isolierter Offline-Appcache', () => {
     let ready: Promise<unknown> | undefined;
     handlers.get('install')!({ waitUntil(promise) { ready = promise; } });
     await ready;
+    expect(fetched).not.toContain('/assets/optional-hash.wasm');
     buckets.set('wuerfelchronist-app-old', new Map());
     buckets.set('transformers-cache', new Map());
     handlers.get('activate')!({ waitUntil(promise) { ready = promise; } });
@@ -85,8 +92,11 @@ describe('vollständiger und isolierter Offline-Appcache', () => {
     offline = true;
     async function get(url: string) {
       let response: Promise<Response> | undefined;
-      handlers.get('fetch')!({ request: new Request(origin + url), waitUntil() {}, respondWith(promise) { response = promise; } });
-      return response!;
+      const work: Promise<unknown>[] = [];
+      handlers.get('fetch')!({ request: new Request(origin + url), waitUntil(promise) { work.push(promise); }, respondWith(promise) { response = promise; } });
+      const result = await response!;
+      await Promise.all(work);
+      return result;
     }
     const javascript = await get('/assets/app-hash.js');
     expect(javascript.headers.get('Content-Type')).toBe('application/javascript');
@@ -94,5 +104,17 @@ describe('vollständiger und isolierter Offline-Appcache', () => {
     const missing = await get('/assets/never-loaded.js');
     expect(missing.status).toBe(503);
     expect(missing.headers.get('Content-Type')).not.toContain('text/html');
+
+    expect((await get('/assets/optional-hash.wasm')).status).toBe(503);
+    offline = false;
+    const downloaded = await get('/assets/optional-hash.wasm');
+    expect(downloaded.headers.get('Content-Type')).toBe('application/wasm');
+    expect(new Uint8Array(await downloaded.arrayBuffer())).toEqual(wasm);
+    offline = true;
+    const cachedWasm = await get('/assets/optional-hash.wasm');
+    expect(cachedWasm.status).toBe(200);
+    expect(cachedWasm.headers.get('Content-Type')).toBe('application/wasm');
+    expect(new Uint8Array(await cachedWasm.arrayBuffer())).toEqual(wasm);
+    expect(fetched.filter((url) => url === '/assets/optional-hash.wasm')).toHaveLength(1);
   });
 });
