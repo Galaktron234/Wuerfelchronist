@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.1.0** (Arbeitsstand) · Dokumentationsstand: **10.12.2026** · Repository:
+Version **1.2.0** (Arbeitsstand) · Dokumentationsstand: **10.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -11,8 +11,9 @@ ohne Internet, und gleicht sich mit dem eigenen Server ab.
 
 Die optionale **Würfelkamera** lernt die Würfel der Spieler, schlägt Werte vor und übernimmt sie
 nach Bestätigung in Proben, Initiative, Angriff und Schaden. Sie unterstützt W4 bis W20 und
-W100-Paare sowie Vorteil und Nachteil. Kamera und Anlernen bleiben lokal; die Kamera läuft beim
-Wechsel zum Spieltisch weiter. Einrichtung und Grenzen stehen in der
+W100-Paare sowie Vorteil und Nachteil. Kamera, Kalibrierung und persönliche Würfelsätze bleiben lokal.
+Seit 1.2.0 können freiwillig beigetragene, freigegebene Würfelmerkmale kontenübergreifend für
+Wertvorschläge genutzt werden. Die Kamera läuft beim Wechsel zum Spieltisch weiter. Einrichtung und Grenzen stehen in der
 [Anleitung zur Würfelkamera](docs/ANLEITUNG.md#würfelkamera).
 
 - **Installation auf einem Oracle-Linux-VPS:** [docs/INSTALLATION.md](docs/INSTALLATION.md)
@@ -22,6 +23,16 @@ Wechsel zum Spieltisch weiter. Einrichtung und Grenzen stehen in der
 
 Ohne ausgewähltes Abenteuer stehen Kampagnenübersicht und allgemeine Einstellungen zur Verfügung.
 Nach der Auswahl folgen Bibliothek, Helden und alle Spielbereiche dem Regelsystem des Abenteuers.
+
+## Globale Würfelbibliothek in 1.2.0
+
+Die gemeinsame Bibliothek startet leer. Nach Kameraeinrichtung einen einzelnen Würfel aufnehmen,
+Art und Wert prüfen und **Geprüftes Muster beitragen** wählen. Die Vorschau zeigt genau das
+abstrahierte Merkmal, das nach ausdrücklicher Zustimmung übertragen wird. Administratoren geben
+Beiträge unter **Einstellungen → Globale Würfelmuster verwalten** frei oder widerrufen sie.
+Freigegebene Vorlagen werden im Browser zwischengespeichert und ergänzen die persönliche Erkennung.
+Es werden keine Fotos, Spielerzuordnungen oder Würfe in der gemeinsamen Bibliothek gespeichert.
+Siehe [Architektur und Grenzen](docs/WUERFELBIBLIOTHEK.md).
 
 ## Oberfläche in 1.1.0
 
@@ -60,7 +71,7 @@ beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vo
 GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
 liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
-## Update auf 1.1.0
+## Update auf 1.2.0
 
 Nach Veröffentlichung des vollständigen Releases als Dienstbenutzer im bestehenden Ordner:
 
@@ -72,6 +83,7 @@ cd ~/wuerfelchronist
 ```
 
 Das Update erhält Daten und Konfiguration, einschließlich eines abweichenden Ports wie 3200.
+1.2.0 ergänzt die SQLite-Datenbank beim Start automatisch um die Tabellen für gemeinsame Muster.
 Eine Neuinstallation ist nicht nötig. Anschließend gespeicherte Browseransichten schließen und
 neu öffnen. Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-110-aktualisieren).
 
@@ -124,7 +136,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
 Für eine separate Testinstallation lässt sich das Ziel mit `WUERFELCHRONIST_URL=https://deine-testdomain`
 ändern. Nach einem neuen Web-Build den Testserver neu starten.
 
-**Prüfstand 1.1.0 vom 10.12.2026:** **316 Tests** (78 shared, 183 web, 55 server),
+**Historischer Prüfstand 1.1.0 vom 10.12.2026:** **316 Tests** (78 shared, 183 web, 55 server),
 Typprüfung aller Pakete und Web-Produktionsbuild einschließlich Offline-Cache erfolgreich.
 Zusätzlich bestehen **alle 14 Browser-E2E-Tests** mit Chromium 158, ohne übersprungene Tests
 oder Wiederholungen. Die Hauptbereiche und die Würfelkamera bestehen die automatisierten
@@ -137,13 +149,14 @@ weiterhin eine Proberunde. Einzelheiten und die Reviewkorrekturen von 1.0.2 steh
 
 Der Release-Workflow prüft nach dem Tag-Push zusätzlich die fertigen Archive auf Oracle Linux
 8/9/10. Neue Releases bleiben bis zum vollständigen und geprüften Asset-Upload Entwürfe.
-Version 1.1.0 wurde durch diese Arbeiten weder veröffentlicht noch auf dem Nutzer-VPS installiert.
+1.2.0 benötigt einen erneuten vollständigen CI-Lauf einschließlich der neuen Regressionsfälle.
+Version 1.2.0 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.1.0`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.2.0`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 

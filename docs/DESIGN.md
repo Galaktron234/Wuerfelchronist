@@ -1,6 +1,6 @@
 # Würfelchronist: Gestaltung und Bedienkonzept
 
-Arbeitsstand **1.1.0** · **10.12.2026**.
+Arbeitsstand **1.2.0** · **10.12.2026**.
 
 Die Oberfläche verbindet die Klarheit eines Arbeitswerkzeugs mit der Ruhe eines gesetzten
 Spielleiterbuchs. Linear, Stripe und Braun dienen als Referenzen für Hierarchie und Präzision.
@@ -81,3 +81,11 @@ Die Grundlage liegt in [styles.css](../apps/web/src/styles.css),
 [themes.ts](../apps/web/src/lib/themes.ts) und [marke.tsx](../apps/web/src/marke.tsx).
 Bedienwege beschreibt die [Anleitung](ANLEITUNG.md), den aktuellen Prüfstand das
 [Handover](HANDOVER.md#aufbau-und-prüfbefehle).
+
+## Gemeinsame Würfelmerkmale (1.2.0)
+
+Ein einzelner Abschnitt in der Kameraansicht zeigt Anzahl und Stand der freigegebenen Vorlagen.
+Die Beitragsaktion erscheint nur an einem einzelnen geeigneten Würfel mit gültigem Wert. Erst
+nach der Vorschau folgt der zweite, ausdrückliche Schritt zum Teilen. Keine Änderung an der
+primären Wurfbestätigung. Die Moderation steht getrennt unter den allgemeinen Einstellungen und
+zeigt kompakte Vorschau, Würfelart, Wert und Entscheidung als Zeile, statt eines weiteren Grids.

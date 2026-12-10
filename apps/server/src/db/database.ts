@@ -81,6 +81,24 @@ const MIGRATIONS: string[] = [
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   INSERT INTO meta VALUES ('stand', lower(hex(randomblob(12))));
   `,
+  `
+  -- V2: Globale Würfelmerkmale. Keine Spieler-, Konto-, Kamera- oder Bilddaten in den Mustern.
+  CREATE TABLE wuerfelmuster (
+    id TEXT PRIMARY KEY,
+    format INTEGER NOT NULL,
+    art TEXT NOT NULL,
+    wert INTEGER NOT NULL,
+    merkmal TEXT NOT NULL,
+    freigegeben INTEGER NOT NULL DEFAULT 0 CHECK (freigegeben IN (0, 1))
+  );
+  CREATE INDEX wuerfelmuster_status ON wuerfelmuster(format, freigegeben, art, wert);
+  -- Separates, nicht mit Beiträgen verknüpftes Tageslimit gegen Überlastung der Prüfung.
+  CREATE TABLE wuerfelmuster_limit (
+    konto_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    tag TEXT NOT NULL,
+    anzahl INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Kennung des aktuellen Datenstands. */

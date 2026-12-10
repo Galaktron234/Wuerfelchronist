@@ -1,6 +1,6 @@
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import { checkAll, dnd2024, dsa5, normalizeLibraryEntry, SYNC_MAX_BYTES, SystemId, t, type LibraryEntry, type CheckResult, type Locale } from '@wuerfelchronist/shared';
+import { checkAll, dnd2024, dsa5, normalizeLibraryEntry, pruefeGlobalMuster, SYNC_MAX_BYTES, SystemId, t, type LibraryEntry, type CheckResult, type Locale } from '@wuerfelchronist/shared';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { datenstand, type DB } from './db/database';
 import { getEntry, listRulesets, searchLibrary, upsertEntry } from './library';
 import { dsa5Regeldaten, readOptolith } from './rules-import';
 import { sync, SyncRequest } from './sync';
+import { globaleMuster, musterEinreichen, musterEntscheiden, musterVerwaltung } from './wuerfelmuster';
 
 export interface AppOptions {
   db: DB;
@@ -178,6 +179,33 @@ export function buildApp(opts: AppOptions) {
     const body = z.object({ passwort: z.string().min(10).max(200) }).parse(req.body);
     if (!listUsers(db).some((u) => u.id === id)) return reply.code(404).send({ error: 'nicht-gefunden' });
     await setPassword(db, id, body.passwort, id === req.user!.id ? req.cookies[COOKIE] : undefined);
+    return { ok: true };
+  });
+
+  // ---------- Globale Würfelmerkmale (keine persönlichen Würfelsätze) ----------
+  app.get('/api/wuerfelmuster', { preHandler: requireUser }, async (req, reply) => {
+    const { revision } = z.object({ revision: z.string().regex(/^[a-f0-9]{64}$/).optional() }).parse(req.query);
+    reply.header('Cache-Control', 'no-store');
+    return globaleMuster(db, revision);
+  });
+  app.post('/api/wuerfelmuster', { preHandler: requireUser, bodyLimit: 4096 }, async (req, reply) => {
+    const m = pruefeGlobalMuster(req.body);
+    if (!m) return reply.code(400).send({ error: 'ungueltiges-wuerfelmerkmal' });
+    const status = musterEinreichen(db, req.user!.id, m);
+    if (status === 'tageslimit' || status === 'warteschlange-voll') return reply.code(429).send({ error: status });
+    if (status === 'widerspruch') return reply.code(409).send({ error: status });
+    return { status };
+  });
+  app.get('/api/wuerfelmuster/verwaltung', { preHandler: [requireUser, requireAdmin] }, async (req, reply) => {
+    const q = z.object({ status: z.enum(['wartend', 'freigegeben']).default('wartend'), offset: z.coerce.number().int().min(0).max(1000).default(0) }).parse(req.query);
+    reply.header('Cache-Control', 'no-store');
+    return musterVerwaltung(db, q.status === 'freigegeben', q.offset);
+  });
+  app.put('/api/wuerfelmuster/verwaltung/:id', { preHandler: [requireUser, requireAdmin], bodyLimit: 1024 }, async (req, reply) => {
+    const { id } = z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }).parse(req.params);
+    const { aktion } = z.object({ aktion: z.enum(['freigeben', 'entfernen']) }).strict().parse(req.body);
+    const status = musterEntscheiden(db, id, aktion);
+    if (status !== 'ok') return reply.code(status === 'nicht-gefunden' ? 404 : 409).send({ error: status });
     return { ok: true };
   });
 

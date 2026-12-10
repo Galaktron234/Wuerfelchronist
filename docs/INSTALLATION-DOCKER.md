@@ -3,7 +3,7 @@
 > Standard für V1 ist die [native Installation mit Host-Nginx](INSTALLATION.md).
 > Diese Anleitung gilt ausschließlich bei bewusst gewähltem Containerbetrieb.
 
-**Version 1.1.0 · Dokumentationsstand: 10.12.2026.** Repository:
+**Version 1.2.0 · Dokumentationsstand: 10.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 `x86_64` oder `aarch64`/ARM64. Docker führt diese Varianten in seiner
@@ -34,10 +34,10 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.1.0**.
+Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.2.0**.
 Alle technischen Kennungen verwenden den
 vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
-das lokale Image `wuerfelchronist:1.1.0`, der Verwaltungsbefehl `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.2.0`, der Verwaltungsbefehl `wuerfelchronist`,
 die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
 `WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
@@ -258,13 +258,14 @@ Sprechererkennung laufen auf dem Browsergerät, Audio wird dabei nicht zum VPS h
 jeweiligen Browsergerät einmal mit Verbindung und lade die benötigten Modelle sowie die Laufzeit.
 Auch die Web-App muss dort zunächst vollständig geladen und die gewünschten Dokumente abgeglichen
 sein. Prüfe den geplanten Offlinebetrieb vor einem Spielabend. Die Würfelkamera benötigt keine
-heruntergeladenen Sprachmodelle.
+heruntergeladenen Sprachmodelle. Die globale Würfelbibliothek wird beim ersten Start von 1.2.0
+als Schema-Erweiterung angelegt. Sie braucht keine zusätzlichen Bildmodelldateien.
 
 ## Daten, SELinux und Sicherungen
 
 | Speicherort | Inhalt | Durch `wuerfelchronist sichern` enthalten? |
 | --- | --- | --- |
-| `daten/wuerfelchronist.db` | Konten, synchronisierte Dokumente, Bibliothek und Regeldaten | Ja |
+| `daten/wuerfelchronist.db` | Konten, synchronisierte Dokumente, Bibliothek, Regeldaten und gemeinsame Würfelmerkmale | Ja |
 | `daten/sicherungen/` | Komprimierte Datenbankkopien | Hier werden neue Sicherungen abgelegt |
 | `daten/modelle/` | Heruntergeladene Modelle | Nein; separat kopieren oder erneut laden |
 | `.env` | Domain, Zeitzone und Betriebswerte | Nein |
@@ -372,7 +373,7 @@ verwendet, behält deren zusätzliche `-f`-Optionen bei und aktualisiert/startet
 
 Vorher auf der alten Adresse ausstehende Dokumente synchronisieren. Lokale Aufnahmen bei Bedarf
 in Text umwandeln und diesen synchronisieren; **„Alles abgeglichen“ überträgt kein lokales Audio,
-keine Kameramuster und keine Gerätewarteschlange**. Der Browser speichert diese Daten pro Origin
+keine persönlichen Kameramuster und keine Gerätewarteschlange**. Der Browser speichert diese Daten pro Origin
 und Konto, daher stehen sie auf einer neuen Domain nicht automatisch bereit.
 
 Dann DNS für die neue Domain einrichten, `WUERFELCHRONIST_DOMAIN` in der bestehenden `.env` ändern und mit

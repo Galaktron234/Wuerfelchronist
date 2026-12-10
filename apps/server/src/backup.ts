@@ -92,10 +92,11 @@ export async function sicherungEinspielen(sicherung: string, dbDatei: string): P
     const probe = new Database(tmp, { readonly: true });
     try {
       if (probe.pragma('quick_check', { simple: true }) !== 'ok') throw new Error('Sicherung ist beschädigt.');
-      if (Number(probe.pragma('user_version', { simple: true })) < 1)
+      const schema = Number(probe.pragma('user_version', { simple: true }));
+      if (schema < 1)
         throw new Error('Keine Würfelchronist-Datenbank.');
       // Auch eine beliebige, technisch intakte SQLite-Datei ist keine gültige Sicherung.
-      for (const t of ['users', 'sessions', 'documents', 'library', 'seq', 'rulesets', 'meta']) {
+      for (const t of ['users', 'sessions', 'documents', 'library', 'seq', 'rulesets', 'meta', ...(schema >= 2 ? ['wuerfelmuster', 'wuerfelmuster_limit'] : [])]) {
         if (!probe.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(t))
           throw new Error(`Ungültige Würfelchronist-Sicherung: Tabelle ${t} fehlt.`);
       }

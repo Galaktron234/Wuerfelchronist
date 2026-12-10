@@ -4,7 +4,9 @@ import type { LocalStore } from '../store';
 import { mitteln, type Bild } from './bild';
 import { auswerten, lichtPruefen, WurfErkenner, type Auswertung, type GefundenerWuerfel, type Lichthinweis } from './erkennung';
 import { bildAusVideo, einstellungenLaden, einstellungenSpeichern, hintergrundLaden, hintergrundSpeichern, kameraWechsel, type KameraEinstellungen } from './kamera';
-import { drehungen, lesen, musterAus, type WuerfelArt } from './lesen';
+import { drehungen, lesen, musterAus, globalesMerkmal, type WuerfelArt } from './lesen';
+import { GLOBAL_MUSTER_FORMAT } from '@wuerfelchronist/shared';
+import { globalLesen, ladeGlobaleMuster, teileGlobalesMuster } from './global';
 import { messungUebernehmen, zuordnen, type WuerfelSatz } from './saetze';
 import { gueltigerWert, w100Wert, type WurfWert } from './werte';
 import { bestaetigeWurf } from './wuerfe';
@@ -23,6 +25,7 @@ export interface KameraWuerfel {
   wert: number | null;
   sicher: boolean;
   guete: number;
+  quelle?: 'global' | 'lokal';
   auslassen: boolean;
   erledigt: boolean;
 }
@@ -70,6 +73,7 @@ let abenteuerId: string | undefined;
 let passendeHelden: ReadonlySet<string> | null = null;
 let sub: { unsubscribe(): void } | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
+let globaleAktualisierungBeenden: (() => void) | null = null;
 let erkennen: WurfErkenner | null = null;
 let letztesBild: Bild | null = null;
 let sammlung: Bild[] | null = null;
@@ -141,6 +145,7 @@ export function initialisiereKamera(target: LocalStore): Promise<void> {
 /** Beendet auch eine ausstehende Berechtigungsanfrage, sobald sie verspätet antwortet. */
 export function stopKamera(): void {
   anfrage++;
+  globaleAktualisierungBeenden?.(); globaleAktualisierungBeenden = null;
   if (timer) clearInterval(timer);
   timer = null;
   const stream = state.stream;
@@ -193,6 +198,15 @@ export async function starteKamera(geraetId: string | null = state.e.geraetId): 
     await video.play();
     if (request !== anfrage || gen !== generation) { video.pause(); stream.getTracks().forEach((t) => t.stop()); return; }
     publish({ status: state.hintergrund ? 'bereit' : 'ohne' });
+    if (target.accountId) {
+      const konto = target.accountId;
+      const refresh = () => { if (!target.syncSignal.aborted && navigator.onLine) void ladeGlobaleMuster(konto, target.syncSignal); };
+      // Load the cache even when starting offline. Subsequent refreshes are bounded.
+      void ladeGlobaleMuster(konto, target.syncSignal);
+      window.addEventListener('online', refresh);
+      const interval = setInterval(refresh, 5 * 60_000);
+      globaleAktualisierungBeenden = () => { window.removeEventListener('online', refresh); clearInterval(interval); };
+    }
     aktuellerErkenner();
     const klein = document.createElement('canvas');
     const gross = document.createElement('canvas');
@@ -285,6 +299,16 @@ function vorschaubild(original: Bild, w: GefundenerWuerfel): string {
   return ziel.toDataURL('image/jpeg', 0.8);
 }
 
+/** Personal templates have priority. Shared templates are only suggestions, never secure matches. */
+function wertVorschlag(original: Bild, gefunden: GefundenerWuerfel, satz: WuerfelSatz | undefined, kameraId: string | null) {
+  if (!satz) return { wert: null, guete: 0, sicher: false, quelle: undefined };
+  const muster = satz.kameraId === kameraId ? satz.muster : [];
+  const l = lesen(muster.length ? drehungen(original, gefunden, satz.art) : [], muster, satz.art);
+  const global = l.sicher ? null : globalLesen(original, gefunden, satz.art);
+  return global ? { ...global, sicher: false, quelle: 'global' as const }
+    : { ...l, quelle: l.wert === null ? undefined : 'lokal' as const };
+}
+
 /** Gemeinsamer Eingang für die echte Bildschleife und synthetische Integrationsprüfungen. */
 export function empfangeKameraWurf(a: Auswertung, original: Bild): void {
   if (!state.stream) return;
@@ -296,11 +320,10 @@ export function empfangeKameraWurf(a: Auswertung, original: Bild): void {
     const z = training ? null : zuordnen(gefunden, saetze);
     const satz = training ?? saetze.find((s) => s.id === z?.satzId);
     const art = satz?.art ?? 'w20';
-    const muster = satz?.kameraId === state.e.geraetId ? satz.muster : [];
-    const l = lesen(muster.length ? drehungen(original, gefunden, art) : [], muster, art);
+    const l = wertVorschlag(original, gefunden, satz, state.e.geraetId);
     return { id: crypto.randomUUID(), gefunden, bild: vorschaubild(original, gefunden), satzId: satz?.id ?? null,
       spieler: satz?.spieler ?? '', heldId: satz?.heldId ?? null, art, wert: l.wert,
-      sicher: !!z?.sicher && l.sicher && !a.anzahlUnsicher, guete: l.guete, auslassen: gefunden.liegtNoch && !training, erledigt: false };
+      sicher: !!z?.sicher && l.sicher && !a.anzahlUnsicher, guete: l.guete, quelle: l.quelle, auslassen: gefunden.liegtNoch && !training, erledigt: false };
   });
   if (!training && wuerfel.every((w) => w.auslassen)) return;
   const zuViele = new Set(state.saetze.filter((satz) => wuerfel.filter((w) => w.satzId === satz.id).length > satz.anzahl).map((satz) => satz.id));
@@ -318,14 +341,36 @@ export function korrigiereKameraWuerfel(wurfId: string, id: string, change: Part
     if ('satzId' in change) {
       const satz = kontextSaetze().find((s) => s.id === change.satzId);
       if (satz) {
-        const muster = satz.kameraId === wurf.kameraId ? satz.muster : [];
-        const l = lesen(muster.length ? drehungen(wurf.original, w.gefunden, satz.art) : [], muster, satz.art);
-        next = { ...next, art: satz.art, spieler: satz.spieler, heldId: satz.heldId, wert: l.wert, guete: l.guete };
+        const l = wertVorschlag(wurf.original, w.gefunden, satz, wurf.kameraId);
+        next = { ...next, art: satz.art, spieler: satz.spieler, heldId: satz.heldId, wert: l.wert, guete: l.guete, quelle: l.quelle };
       }
     }
-    if ('art' in change && change.art !== w.art) next = { ...next, satzId: null, wert: null };
+    if ('art' in change && change.art !== w.art) next = { ...next, satzId: null, wert: null, guete: 0, quelle: undefined };
+    if ('wert' in change) next = { ...next, quelle: undefined, guete: 0 };
     return next;
   }) } ) });
+}
+
+/** The user explicitly selects the type first; never guess a die type or owner from the global library. */
+export function globalenWertVorschlagen(wurfId: string, id: string): boolean {
+  if (inArbeit.has(wurfId)) return false;
+  const wurf = state.wuerfe.find((x) => x.id === wurfId), w = wurf?.wuerfel.find((x) => x.id === id);
+  if (!wurf || !w || w.erledigt || w.auslassen || w.wert !== null) return false;
+  const l = globalLesen(wurf.original, w.gefunden, w.art);
+  if (!l) return false;
+  publish({ wuerfe: state.wuerfe.map((x) => x.id !== wurfId ? x : { ...x, wuerfel: x.wuerfel.map((die) => die.id !== id ? die : { ...die, ...l, sicher: false, quelle: 'global' }) }) });
+  return true;
+}
+
+/** Separate, explicit opt-in; regular roll confirmation never sends descriptors. */
+export async function teileKameraMuster(wurfId: string, id: string, erwarteteArt: WuerfelArt, erwarteterWert: number, locale: 'de' | 'en' = 'de') {
+  const target = db, wurf = state.wuerfe.find((x) => x.id === wurfId), w = wurf?.wuerfel.find((x) => x.id === id);
+  if (!target?.accountId || target.syncSignal.aborted || !wurf || inArbeit.has(wurfId) || !w || wurf.unsicher || wurf.wuerfel.length !== 1 ||
+    w.erledigt || w.auslassen || w.gefunden.liegtNoch || w.art !== erwarteteArt || w.wert !== erwarteterWert || !gueltigerWert(w.art, erwarteterWert))
+    throw new Error(locale === 'de' ? 'Bitte einen einzelnen, neuen Würfel mit geprüftem Wert auswählen.' : 'Select one new die with a verified value.');
+  const merkmal = globalesMerkmal(wurf.original, w.gefunden, w.art);
+  if (!merkmal) throw new Error(locale === 'de' ? 'Kein ausreichend klares isoliertes Würfelmerkmal. Bitte erneut aufnehmen.' : 'No sufficiently clear isolated die descriptor. Capture again.');
+  return teileGlobalesMuster(target.accountId, { format: GLOBAL_MUSTER_FORMAT, art: w.art, wert: erwarteterWert, merkmal }, target.syncSignal);
 }
 
 export function verwerfeKameraWurf(id: string): void {

@@ -26,3 +26,10 @@
 .kamera-history > li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .kamera-protokoll details { margin-top: .75rem; }
 @media (max-width: 600px) { .kamera-wurf { padding: .6rem; } .kamera-saetze form .field { flex: 1 1 130px; } }
+.kamera-muster-aktionen { margin-top: .5rem; }
+.kamera-muster-aktionen:empty { display: none; }
+.kamera-muster-vorschau { border-top: 1px solid var(--line); padding-top: .5rem; }
+.kamera-muster-vorschau svg, .kamera-muster-liste svg { flex: 0 0 auto; border: 1px solid var(--line); }
+.kamera-muster-liste { list-style: none; padding: 0; }
+.kamera-muster-liste > li { padding: .6rem 0; border-top: 1px solid var(--line); }
+.kamera-muster-buttons { border: 0; padding: 0; margin: 0; min-width: 0; }

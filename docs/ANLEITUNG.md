@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.1.0** · Stand: **10.12.2026**.
+Version **1.2.0** · Stand: **10.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
@@ -147,6 +147,31 @@ Werte **0, 10, …, 90**, wobei 0 die aufgedruckte 00 bedeutet. Beim W4 gelten j
 zusammengehörigen Zahlen an Spitze oder Basis. Diese Beschriftungen besonders sorgfältig prüfen.
 Auch W6 mit Augen werden als Muster angelernt.
 
+### Gemeinsame Würfelmuster nutzen und beitragen
+
+In **Vorbereitung → Würfelkamera** zeigt die globale Würfelbibliothek an, wie viele freigegebene
+Merkmale auf dem Gerät verfügbar sind. Der Stand wird beim Öffnen, Kamerastart und während des
+Betriebs regelmäßig aktualisiert. Ist der Server nicht erreichbar, bleibt der letzte gültige Stand
+lokal nutzbar. Ohne gespeicherten Stand funktioniert die persönliche Erkennung wie bisher.
+
+1. Würfelsatz mit Spieler und Würfelart anlegen. Beim ersten Wurf Satz auswählen; ein globaler
+   Vorschlag kann dann bereits einen Wert liefern. Bei einem Würfel ohne Satz die Art auswählen und
+   **Globalen W…-Wert vorschlagen** anklicken. Die Bibliothek entscheidet nicht über Würfelart oder Spieler.
+2. Jeden Vorschlag überprüfen. Nur bestätigte Würfe werden am Spieltisch verwendet. Persönliche
+   sichere Vorlagen haben Vorrang; globale Vorschläge werden ausdrücklich gekennzeichnet.
+3. Zum gemeinsamen Lernen einen einzelnen, neuen Würfel aufnehmen. Art und sichtbaren Wert
+   überprüfen und **Geprüftes Muster beitragen** anklicken. Die kleine Merkmalsvorschau prüfen
+   und **Merkmal freigeben lassen** wählen. Normales Bestätigen lädt keine Merkmale hoch.
+4. Administratoren öffnen **Einstellungen → Globale Würfelmuster verwalten → Zur Prüfung**.
+   Eindeutig lesbare, richtig beschriftete Muster können freigegeben werden. Unklare Muster ablehnen;
+   bereits freigegebene Muster lassen sich unter **Freigegeben** widerrufen.
+
+Der gemeinsame Bestand startet leer, wächst mit geprüften Beiträgen und enthält höchstens sechs
+Muster je Art und Wert. Zum Einreichen muss der Server erreichbar sein; es gibt keine automatische
+Offline-Übertragung. Ein fehlgeschlagener Beitrag kann erneut versucht werden, solange der Wurf offen ist.
+Kameraeinstellungen, Spielerzuordnung und Spielprotokoll bleiben separat. Die globale Bibliothek ist
+kein neuronales Bilderkennungsmodell; die Kameraerkennung selbst läuft weiterhin auf dem Gerät.
+
 ### Würfe prüfen und bestätigen
 
 Sobald die Würfel still liegen, erscheint ihr Bild im **Wurfprotokoll**. Bereits liegende Würfel
@@ -187,12 +212,15 @@ lassen sich verwerfen, ihr vorhandener Logbucheintrag bleibt erhalten.
 
 Kamerabilder werden lokal verarbeitet. Noch ungeprüfte Ausschnitte liegen nur im Arbeitsspeicher;
 *Kamera aus*, Abmelden oder Neuladen verwirft sie. Höchstens acht Würfe warten gleichzeitig auf
-Prüfung. Bestätigte Werte, Muster und Kalibrierung bleiben auf dem Gerät und sind nach Konten
-getrennt. Nur die bestätigten Textwerte im Spielprotokoll werden mit dem Server abgeglichen.
+Prüfung. Bestätigte Werte, persönliche Muster und Kalibrierung bleiben auf dem Gerät und sind nach Konten
+getrennt. Nur bestätigte Textwerte im Spielprotokoll werden regulär abgeglichen. Die separate,
+freiwillige Musterfreigabe sendet ausschließlich normalisierte, quantisierte Würfelmerkmale mit Art
+und Wert. Die Vorschau zeigt die Daten, die übertragen werden; bei möglichen persönlichen Inhalten
+nicht teilen. Es gibt keine automatische Übertragung vollständiger oder zugeschnittener Fotos.
 Nach einem Neuladen startet die Kamera erst wieder auf deinen Klick.
 
 Nach einem Kamerawechsel müssen Schalenbereich, Hintergrund, Würfelgröße und die Muster für die
-neue Kamera eingerichtet werden. Für verlässliche Vorschläge braucht jeder Satz alle Seiten;
+neue Kamera eingerichtet werden. Für als sicher markierte lokale Vorschläge braucht jeder Satz weiterhin alle Seiten;
 Glanz, ähnliche Farben, Verdeckungen und kleine oder mehrdeutige Ziffern erfordern Korrekturen.
 Die automatischen Bildtests verwenden synthetische Würfel. Die tatsächliche Erkennungsqualität
 mit deiner Kamera und deinen Würfeln muss in einer Proberunde geprüft werden.
@@ -257,8 +285,9 @@ Vor Navigation und Abmelden versucht die App, noch offene Editoränderungen voll
   Er behält Dateien der letzten **14 Sicherungstage**. Admins sehen diese Sicherungen in den
   Einstellungen und können sie herunterladen.
 
-**Audioaufnahmen, Kamerakalibrierung, angelernte Würfelsätze und die lokale Liste bestätigter
-Kamerawürfe sind in diesen Exporten und Server-Sicherungen nicht enthalten.** Bereits im Logbuch
+**Audioaufnahmen, Kamerakalibrierung, persönliche angelernte Würfelsätze und die lokale Liste bestätigter
+Kamerawürfe sind in diesen Exporten und Server-Sicherungen nicht enthalten.** Die gemeinsame Würfelbibliothek
+ist dagegen Teil der SQLite-Server-Sicherung und nicht Teil des persönlichen JSON-Exports. Bereits im Logbuch
 gespeicherte Wurftexte und Transkripte gehören dagegen zu den Dokumenten und werden mitgesichert.
 Der Browserbestand ist an Gerät, Browserprofil und Adresse der App gebunden. Vor einem Wechsel
 der Domain oder des Geräts Dokumente abgleichen und exportieren sowie benötigte Aufnahmen

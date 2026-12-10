@@ -1,8 +1,31 @@
 # Übergabe: Würfelchronist (Stand 10.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.1.0**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.2.0**. Bitte zuerst ganz lesen.
 
 ## Aktueller Arbeitsstand
+
+Ausgangspunkt für 1.2.0 ist der veröffentlichte Repository-Baum `f18ecc74f85685ddec55ce2241b05bd6a39a0324`
+(1.1.0; Baum `04765c15825fb77d251932ad2d07398b79075531`). Die neue Funktion ist die globale,
+versionierte und moderierte Würfelbibliothek. Die native Anwendung, persönliche Würfelsätze und
+bestehende Spielstände bleiben erhalten. Die gemeinsame Bibliothek beginnt ohne Trainingsdaten.
+Details, Freigabeablauf und künftiger ML-Plan: [WUERFELBIBLIOTHEK.md](WUERFELBIBLIOTHEK.md).
+
+- `packages/shared/src/model/wuerfelmuster.ts`: gemeinsamer Merkmalsvertrag, Normalisierung und Vorschläge.
+- `apps/server/src/wuerfelmuster.ts` und `db/database.ts`: Schema 2, Freigaben, Deduplizierung, Limits, Revision.
+- `apps/web/src/lib/wuerfel/global-stand.ts` und `global.ts`: validierte Snapshots, Cache, Kontowechsel.
+- `lesen.ts` und `laufzeit.ts`: maskierte Merkmale, persönliche Erkennung zuerst, globale Vorschläge danach.
+- `GlobaleWuerfelmuster.tsx`: Einreichen mit Vorschau, gemeinsame Statusanzeige, administrative Freigabe.
+
+Die neuen Regressionstests liegen in Shared, Server und Web. 14 gezielte, unabhängig von pnpm
+ausgeführte Node-Prüfungen mit tatsächlicher SQLite-Datenbank (node:sqlite-Testadapter),
+Merkmalsextraktion und Cache-Logik bestanden. Die strikte TypeScript-Prüfung der reinen
+Merkmals-, Erkennungs- und Cache-Module bestand. Der vollständige pnpm-Testlauf, paketweite
+Typprüfung, Produktionsbuild und Browser-E2E sind für 1.2.0 noch offen: Die npm-Registry war
+in dieser Arbeitsumgebung nicht erreichbar. Der frühere 1.1.0-Prüfstand unten ist historisch.
+Kein neuronales Modell, keine unbekannten Modelldateien und keine weiteren Serverdienste
+wurden hinzugefügt.
+
+### Ausgangsstand 1.1.0
 
 Ausgangspunkt der neuen Oberfläche ist der abgeschlossene Reviewstand **1.0.2**, Commit
 `3882ae4` (`Prepare 1.0.2 with verified draft releases and current operations docs`) auf `origin/main`. Der aktuelle
@@ -21,8 +44,8 @@ Zuletzt vom Nutzer gemeldeter Betriebsstand: native Installation unter dem Linux
 ist **127.0.0.1:3200**, die Konfiguration liegt unter `~/wuerfelchronist/configuration/environment`.
 Dieser Betriebsstand wurde hier nicht erneut auf dem VPS geprüft. Der Updatebefehl ist
 `./wuerfelchronist update`. Die tatsächlich installierte Version vor einem Eingriff mit
-`./wuerfelchronist version` prüfen. Dieses Update benötigt keine Schema-Migration und erhält
-Daten, Modelle, Konfiguration sowie den bestehenden Kontospeicher im Browser.
+`./wuerfelchronist version` prüfen. Das Update auf 1.2.0 migriert SQLite von Schema 1 auf 2. Es erhält Daten, Modelle, Konfiguration
+sowie den bestehenden Kontospeicher im Browser. Vor dem Update die vorhandene Serversicherung behalten.
 
 ### Oberfläche in 1.1.0
 
@@ -133,7 +156,7 @@ pnpm --filter @wuerfelchronist/web build
 bash deployment/native/test-management.sh
 ```
 
-**Prüfstand 1.1.0 vom 10.12.2026:** **316 Tests** (shared 78, web 183, server 55),
+**Historischer Prüfstand 1.1.0 vom 10.12.2026:** **316 Tests** (shared 78, web 183, server 55),
 Typprüfung aller Pakete und Web-Produktionsbuild einschließlich Offline-Cache erfolgreich.
 Alle **14 echten Browser-E2E-Tests** bestehen mit frischer SQLite-Datenbank und Chromium 158;
 kein Test wurde übersprungen oder wiederholt. Der vollständige Lauf dauerte rund 146 Sekunden.
@@ -205,7 +228,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.1.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.2.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
   Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Erst danach auf dem VPS updaten.
 
 ## Würfelkamera: Schritte 1 bis 4 implementiert
@@ -243,7 +266,8 @@ Vorgaben des Nutzers:
   Registrierung, Bearbeitung und Entfernen von Sätzen, Heldzuordnung, Farbwarnings und Seitenübersicht.
   `KameraStatus` bleibt in der Navigation sichtbar; `KameraWurfProtokoll` ist auch am Spieltisch eingebettet.
 - `saetze.ts` speichert Spieler, Held, Art, Anzahl, Bezeichnung, Farbe, Fläche, Muster und Kamera-ID.
-  Die Dexie-Tabelle `wuerfelsaetze` bleibt lokal im jeweiligen Konto. Metadatenänderungen erhalten
+  Die Dexie-Tabelle `wuerfelsaetze` bleibt lokal im jeweiligen Konto. Seit 1.2.0 enthält eine separate,
+  kontounabhängige Dexie-Datenbank ausschließlich freigegebene globale Würfelmerkmale. Metadatenänderungen erhalten
   zwischenzeitlich eingelernte Muster; ein Artwechsel setzt unpassende Muster zurück.
 - `lesen.ts` vergleicht 32×32-Tintenmuster über Drehungen und Verschiebungen. Höchstens vier Muster
   je gültigem Wert. Ein sicherer Vorschlag setzt vollständige, gültige Seitenabdeckung voraus,

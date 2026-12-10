@@ -8,14 +8,9 @@ import { helligkeit, type Bereich, type Bild } from './bild';
  * Erkennung mit jedem Spielabend besser.
  */
 
-/** w10z ist der Zehnerwürfel eines W100 mit den Aufschriften 00, 10, …, 90. */
-export const WUERFEL_ARTEN = ['w4', 'w6', 'w8', 'w10', 'w10z', 'w12', 'w20'] as const;
-export type WuerfelArt = (typeof WUERFEL_ARTEN)[number];
-
-export const SEITEN: Record<WuerfelArt, number> = { w4: 4, w6: 6, w8: 8, w10: 10, w10z: 10, w12: 12, w20: 20 };
-export const WERTE: Record<WuerfelArt, readonly number[]> = Object.fromEntries(WUERFEL_ARTEN.map((art) => [
-  art, Object.freeze(Array.from({ length: SEITEN[art] }, (_, i) => art === 'w10z' ? i * 10 : i + 1)),
-])) as Record<WuerfelArt, readonly number[]>;
+// Würfelarten und Wertebereiche sind auch Bestandteil des globalen Merkmalsformats.
+export { WUERFEL_ARTEN, SEITEN, WERTE, type WuerfelArt } from '@wuerfelchronist/shared';
+import { WERTE, quantisiereWuerfelMerkmal, type WuerfelArt } from '@wuerfelchronist/shared';
 
 /** Zahlenargumente bleiben für ältere Aufrufer erhalten; Zehnerwürfel benötigen ihre Art. */
 export function gueltigeSeiten(art: WuerfelArt | number): readonly number[] {
@@ -89,7 +84,7 @@ export function musterRadius(bild: Bild, lage: Lage, art: WuerfelArt): number {
 }
 
 /** Oberseite als normiertes Graustufenmuster, gedreht um `winkel` und verschoben um (dx, dy) Pixel. */
-export function musterAus(bild: Bild, lage: Lage, art: WuerfelArt, winkel = 0, dx = 0, dy = 0): Float32Array {
+export function musterAus(bild: Bild, lage: Lage, art: WuerfelArt, winkel = 0, dx = 0, dy = 0, isoliert = false): Float32Array {
   const n = MUSTER_GROESSE;
   const r = musterRadius(bild, lage, art);
   const cx = lage.mitte.x * bild.breite + dx, cy = lage.mitte.y * bild.hoehe + dy;
@@ -101,7 +96,7 @@ export function musterAus(bild: Bild, lage: Lage, art: WuerfelArt, winkel = 0, d
     const x = p % n, y = (p - x) / n;
     const u = ((x + 0.5) / n * 2 - 1) * r, v = ((y + 0.5) / n * 2 - 1) * r;
     const px = cx + c * u - s * v, py = cy + s * u + c * v;
-    if (art === 'w4' && !innen(lage, bild, px, py)) return;
+    if ((isoliert || art === 'w4') && !innen(lage, bild, px, py)) return;
     aktiv[i] = 1;
     werte[i] = grauBilinear(bild, px, py);
   });
@@ -109,6 +104,12 @@ export function musterAus(bild: Bild, lage: Lage, art: WuerfelArt, winkel = 0, d
   // dunkel wie dunkel auf hell), kaum Schattierung und Kanten, die alle Seiten gemeinsam haben.
   const sortiert = werte.filter((_, i) => aktiv[i]).sort();
   if (!sortiert.length) return daten;
+  if (isoliert) {
+    // Do not turn low-light noise or a tiny foreground fragment into a shared template.
+    const minimum = art === 'w4' ? 0.2 : 0.6;
+    if (sortiert.length < MASKE.length * minimum ||
+      sortiert[Math.floor((sortiert.length - 1) * 0.95)]! - sortiert[Math.floor((sortiert.length - 1) * 0.05)]! < 18) return daten;
+  }
   const median = sortiert[Math.floor(sortiert.length / 2)]!;
   let summe = 0;
   MASKE.forEach((p, i) => {
@@ -206,4 +207,20 @@ export function bekannteWerte(muster: Muster[], art?: WuerfelArt | number): Set<
 
 function musterGueltig(daten: Float32Array): boolean {
   return daten?.length === MUSTER_GROESSE * MUSTER_GROESSE && daten.every(Number.isFinite);
+}
+
+/** Nur die erodierte Vordergrundsilhouette verwenden, niemals den Schalenhintergrund. */
+export function globalesMerkmal(bild: Bild, lage: Lage, art: WuerfelArt, winkel = 0): number[] | null {
+  if (!lage.rahmen || !lage.silhouette || lage.silhouette.breite < 5 || lage.silhouette.hoehe < 5) return null;
+  return quantisiereWuerfelMerkmal(musterAus(bild, lage, art, winkel, 0, 0, true));
+}
+
+export function globaleDrehungen(bild: Bild, lage: Lage, art: WuerfelArt): number[][] {
+  const result: number[][] = [];
+  // Fewer rotations and a fourfold smaller descriptor than the personal matching path.
+  for (let i = 0; i < 40; i++) {
+    const m = globalesMerkmal(bild, lage, art, i * Math.PI * 2 / 40);
+    if (m) result.push(m);
+  }
+  return result;
 }

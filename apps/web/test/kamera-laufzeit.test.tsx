@@ -7,7 +7,7 @@ import { auswerten, STANDARD } from '../src/lib/wuerfel/erkennung';
 import * as kamera from '../src/lib/wuerfel/kamera';
 import {
   anlernSatzWaehlen, empfangeKameraWurf, getKameraSnapshot, initialisiereKamera, kameraKontext,
-  korrigiereKameraWuerfel, speichereWuerfelSatz, starteKamera, stopKamera, uebernehmeKameraGruppe,
+  korrigiereKameraWuerfel, speichereWuerfelSatz, starteKamera, stopKamera, teileKameraMuster, uebernehmeKameraGruppe,
 } from '../src/lib/wuerfel/laufzeit';
 import { musterAus, type WuerfelArt } from '../src/lib/wuerfel/lesen';
 import { messungUebernehmen, neuerSatz } from '../src/lib/wuerfel/saetze';
@@ -295,5 +295,31 @@ describe('Kameraoberfläche', () => {
     const row = within(old.closest('li')!);
     fireEvent.click(row.getByRole('button', { name: 'Vorschlag verwerfen', hidden: true }));
     await waitFor(async () => expect((await leseBestaetigteWuerfe(db)).find((w) => w.id === 'wurf:0')!.verwendet).toBe(true));
+  });
+});
+
+
+describe('Globale Beiträge bleiben eine getrennte, ausdrückliche Aktion', () => {
+  it('sendet beim normalen Bestätigen nichts und überträgt beim Teilen ausschließlich das Merkmal', async () => {
+    const fetch = vi.fn(async (_url: string, init?: RequestInit) => ({
+      ok: true, json: async () => init?.method === 'POST' ? { status: 'eingereicht' } : { format: 1, revision: 'a'.repeat(64), muster: [] },
+    }));
+    vi.stubGlobal('fetch', fetch);
+    const db = await start(await account());
+    let wurf = receive();
+    let id = correct(wurf.id, 0, 'w20', 3);
+    await uebernehmeKameraGruppe(wurf.id, [id], false);
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
+    wurf = receive(); id = correct(wurf.id, 0, 'w20', 3);
+    await expect(teileKameraMuster(wurf.id, id, 'w20', 4)).rejects.toThrow();
+    await teileKameraMuster(wurf.id, id, 'w20', 3);
+    const requests = fetch.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(requests).toHaveLength(1);
+    expect(requests[0]![0]).toBe('/api/wuerfelmuster');
+    expect(requests[0]![1]?.headers).toMatchObject({ 'x-wuerfelchronist-account': db.accountId });
+    const payload = JSON.parse(String(requests[0]![1]?.body));
+    expect(Object.keys(payload).sort()).toEqual(['art', 'format', 'merkmal', 'wert']);
+    expect(payload.merkmal).toHaveLength(256);
+    expect(payload.wert).toBe(3);
   });
 });

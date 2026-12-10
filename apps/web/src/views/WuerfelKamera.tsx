@@ -18,11 +18,12 @@ import type { Sitzung } from '@wuerfelchronist/shared';
 import { store } from '../lib/store';
 import { ConfirmButton, fmt, useT } from './ui';
 import './WuerfelKamera.css';
+import { GlobaleMusterStatus, MusterAktionen } from './GlobaleWuerfelmuster';
 
 const L = {
   de: {
     titel: 'Würfelkamera', einleitung: 'Die Kamera liest angelernte Würfel und schlägt Spieler und Werte vor. Prüfe jeden Wurf und bestätige ihn, bevor er am Spieltisch verwendet wird.',
-    datenschutz: 'Bildverarbeitung und Anlernen bleiben auf diesem Gerät. Nur bestätigte Werte gelangen ins Logbuch. Die Kamera läuft beim Seitenwechsel weiter.',
+    datenschutz: 'Bildverarbeitung und persönliche Würfelsätze bleiben auf diesem Gerät. Gemeinsame Merkmale werden nur nach deiner ausdrücklichen Zustimmung übertragen. Nur bestätigte Werte gelangen ins Logbuch. Die Kamera läuft beim Seitenwechsel weiter.',
     kameraHinweis: 'Externe USB-Webcam oder Handy als Webcam, möglichst senkrecht über der Schale und bei gleichmäßigem Licht.',
     starten: 'Kamera starten', startet: 'Kamera startet …', stoppen: 'Kamera aus', kamera: 'Kamera', kameraFehler: 'Die Kamera konnte nicht geöffnet oder verarbeitet werden. Prüfe Kamera und Browserberechtigung.',
     aus: 'Die Kamera ist aus.', schritte: 'Einrichtung', s1: 'Kamera', s2: 'Schalenbereich', s2text: 'Ziehe im Bild einen Rahmen um den Boden der Schale.', ganz: 'Ganzes Bild',
@@ -53,7 +54,7 @@ const L = {
   },
   en: {
     titel: 'Dice camera', einleitung: 'The camera reads trained dice and suggests players and values. Check and confirm each roll before using it at the table.',
-    datenschutz: 'Image processing and training stay on this device. Only confirmed values enter the journal. The camera keeps running when you change pages.',
+    datenschutz: 'Image processing and personal dice sets stay on this device. Shared descriptors are sent only with your explicit consent. Only confirmed values enter the journal. The camera keeps running when you change pages.',
     kameraHinweis: 'Use an external USB webcam or phone as a webcam, preferably straight above the tray in even light.',
     starten: 'Start camera', startet: 'Starting camera …', stoppen: 'Camera off', kamera: 'Camera', kameraFehler: 'The camera could not be opened or processed. Check the camera and browser permission.',
     aus: 'The camera is off.', schritte: 'Setup', s1: 'Camera', s2: 'Tray area', s2text: 'Drag a rectangle around the floor of the tray.', ganz: 'Whole picture',
@@ -200,6 +201,7 @@ export function WuerfelKameraView() {
         {s.meldung && <p role="status" className={s.meldung === 'aufgenommen' || s.meldung === 'eingemessen' ? 'ok' : 'warn-text'}>{meldungText(s, l)}</p>}
       </section>
     </div>
+    <GlobaleMusterStatus />
     <WuerfelSaetze />
     <KameraWurfProtokoll />
   </>;
@@ -337,6 +339,7 @@ function WurfPruefen({ wurf, helden }: { wurf: KameraWurf; helden: { id: string;
         <div className="row"><label className="field grow">{l.art}<select aria-label={`${l.art} ${label}`} disabled={!!wurf.anlernenSatzId} value={w.art} onChange={(ev) => set({ art: ev.target.value as WuerfelArt })}>{WUERFEL_ARTEN.map((a) => <option key={a} value={a}>{artLabel(a, locale)}</option>)}</select></label>
           <label className="field kamera-kurz">{l.wert}<input type="number" aria-label={`${l.wert} ${label}`} min={w.art === 'w10z' ? 0 : 1} max={w.art === 'w10z' ? 90 : Math.max(...gueltigeSeiten(w.art))} step={w.art === 'w10z' ? 10 : 1} value={w.wert ?? ''} aria-invalid={w.wert !== null && !gueltigerWert(w.art, w.wert)} onChange={(ev) => set({ wert: ev.target.value.trim() ? Number(ev.target.value) : null })} /></label>
         </div>
+        <MusterAktionen key={`${w.art}:${w.wert}`} wurf={wurf} w={w} />
       </fieldset>;
     })}</div>
     {wurf.wuerfel.some((w) => !w.erledigt && w.auslassen && !w.gefunden.liegtNoch) && <p className="muted kamera-klein">{l.ausgelassenHinweis}</p>}

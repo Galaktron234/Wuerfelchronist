@@ -16,7 +16,7 @@ describe('Datensicherung', () => {
     const dir = tmp();
     const dbDatei = join(dir, 'wuerfelchronist.db');
     const db = openDatabase(dbDatei);
-    expect(db.pragma('user_version', { simple: true })).toBe(1);
+    expect(db.pragma('user_version', { simple: true })).toBe(2);
     db.prepare("INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES ('u1','anna','Anna','x','2026')").run();
     const s = await sicherungAnlegen(db, join(dir, 'sicherungen'), { now: new Date(2026, 11, 9, 3) });
     expect(s.datei).toBe('wuerfelchronist-2026-12-09.db.gz');

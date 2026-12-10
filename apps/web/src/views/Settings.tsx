@@ -5,6 +5,7 @@ import { backupEinspielen, backupExportieren, dateiLesen } from '../lib/austausc
 import { THEMES, themeContrastProblems } from '../lib/themes';
 import { fmt, useT } from './ui';
 import { Verwaltung } from './Verwaltung';
+import { GlobaleMusterVerwaltung } from './GlobaleWuerfelmuster';
 
 const B = {
   de: {
@@ -109,6 +110,7 @@ export function SettingsView() {
       </section>
       <Datensicherung />
       <Verwaltung />
+      {user.isAdmin && <GlobaleMusterVerwaltung key={user.id} />}
       <section className="panel row">
         <label className="field">
           {t('einst.sprache')}

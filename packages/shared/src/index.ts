@@ -7,3 +7,4 @@ export * from './model/abenteuer';
 export * from './model/austausch';
 export * from './model/sprecher';
 export * from './model/sync';
+export * from './model/wuerfelmuster';
