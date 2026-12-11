@@ -34,7 +34,7 @@ test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }
   const importBereich = page.getByRole('region', { name: 'Abenteuer aus Datei importieren' });
   await importBereich.getByLabel('Datei wählen (.wuerfelchronist.json)').setInputFiles({ name: 'vorlage.wuerfelchronist.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vorlage)) });
   await importBereich.getByRole('button', { name: 'Importieren', exact: true }).click();
-  await expect(page.getByRole('heading', { name: vorlage.titel, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: vorlage.titel, exact: true, level: 1 })).toBeVisible();
   await bereichOeffnen(page, 'Kampagnen & Abenteuer');
 
   const kampagne = page.getByRole('region', { name: kampagnenName, exact: true });
@@ -56,7 +56,7 @@ test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }
   await importBereich.getByLabel('Datei wählen (.wuerfelchronist.json)').setInputFiles(pfad);
   await importBereich.getByLabel('In Kampagne').selectOption({ label: kampagnenName });
   await importBereich.getByRole('button', { name: 'Importieren' }).click();
-  await expect(page.getByRole('heading', { name: vorlage.titel, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: vorlage.titel, exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Ankunft in Wolfsfurt' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Ankunft in Wolfsfurt' }).click();
   await expect(page.locator('.editor-side').getByText('2 · Die Mühle am Bach')).toBeVisible();

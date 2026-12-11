@@ -3,7 +3,7 @@
 > Standard für V1 ist die [native Installation mit Host-Nginx](INSTALLATION.md).
 > Diese Anleitung gilt ausschließlich bei bewusst gewähltem Containerbetrieb.
 
-**Version 1.4.2 (Release-Kandidat) · Dokumentationsstand: 11.12.2026.** Repository:
+**Version 1.4.3 (Release-Kandidat) · Dokumentationsstand: 11.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 `x86_64` oder `aarch64`/ARM64. Docker führt diese Varianten in seiner
@@ -12,7 +12,7 @@ Ein echter Start auf deinem VPS wurde durch die Dokumentationsprüfung nicht ers
 Vor einer Veröffentlichung müssen die Workflows **Oberfläche – Navigation und Darstellung**
 und **Würfelmodelle – echte Inferenz** sowie die nativen Linux-Builds erfolgreich sein.
 Die Versionsangabe allein bestätigt diese Prüfungen nicht.
-Den aktuellen Prüfstand für 1.4.2 und noch ausstehende Nachweise beschreibt
+Den aktuellen Prüfstand für 1.4.3 und noch ausstehende Nachweise beschreibt
 [HANDOVER.md](HANDOVER.md). Ergebnisse früherer Tags gelten nicht als Freigabe für diesen Stand.
 
 ## Aufbau und Wahl des Webservers
@@ -39,10 +39,10 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.4.2**.
+Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.4.3**.
 Alle technischen Kennungen verwenden den
 vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
-das lokale Image `wuerfelchronist:1.4.2`, der Verwaltungsbefehl `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.4.3`, der Verwaltungsbefehl `wuerfelchronist`,
 die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
 `WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
@@ -268,7 +268,7 @@ Gewichte und Klassenlisten (ca. 204 MB) separat beim ersten ruhigen Wurf im Brow
 manuelle Eingabe funktionieren ohne diese Gewichte. Die globale Bibliothek aus Schema 2
 benötigt keine zusätzlichen Bildmodelldateien. Siehe [Würfelmodelle](WUERFELMODELLE.md).
 
-**1.4.2 ergänzt ein vortrainiertes Würfelwertmodell für W6-Ergebnisse.** Nach dem Update
+**Die Würfelkamera nutzt seit 1.4.2 ein zusätzliches W6-Modell.** Beim Update von 1.4.1 oder älter
 `docker compose exec app wuerfelchronist modelle wuerfel` ausführen: Der Befehl ergänzt das
 Modell und seine Klassenliste (ca. 20,6 MB) und prüft die vorhandenen Dateien. Die Modellrevision
 bleibt gleich. Anschließend die Kamera auf jedem verwendeten Browsergerät einmal online öffnen
@@ -360,14 +360,10 @@ Nach fünf falschen Passwörtern ist ein Konto 15 Minuten gesperrt. Ein Admin bz
 
 ## Aktualisieren
 
-1.4.2 korrigiert die Verarbeitung der tatsächlichen ONNX-Ausgaben der vortrainierten
-dieCamera-Würfelmodelle, ergänzt deren W6-Werterkennung und aktualisiert die verwendeten
-JavaScript-Actions auf Node 24.
-Das Docker-Image verwendet weiterhin Node 22. Für das korrigierte Release wird `v1.4.2`
-verwendet; die bisherigen Tags `v1.4.0` und `v1.4.1` bleiben unverändert. Ein erneuter Lauf
-eines alten Tags übernimmt keine Änderungen aus `main`.
+1.4.3 korrigiert den Offline-Start mit einer gespeicherten Sitzung und den Seitenwechsel nach
+einem Abenteuerimport. Das Docker-Image verwendet Node 22.
 
-Für **1.4.2** zunächst die erfolgreichen UI- und Würfelmodellprüfungen des vorgesehenen
+Für **1.4.3** zunächst die erfolgreichen UI- und Würfelmodellprüfungen des vorgesehenen
 Repository-Stands prüfen. Die native Release-Pipeline veröffentlicht weiterhin erst nach allen
 Prüfungen und vier vollständigen Dateien: AMD64-/ARM64-Archiv sowie jeweils die SHA-256-Datei.
 Ein Docker-Build aus `main` wartet nicht automatisch auf diese Release-Freigabe.
@@ -381,11 +377,11 @@ git pull --ff-only origin main
 docker compose build --pull app
 docker compose pull caddy
 docker compose up -d --wait --wait-timeout 180
-docker compose exec app wuerfelchronist modelle wuerfel
 docker compose logs --tail=100 app caddy
 ```
 
-Wer die Würfelkamera nicht verwendet, kann den Modellbefehl auslassen.
+Bei einem Update der Würfelkamera von 1.4.1 oder älter anschließend einmal
+`docker compose exec app wuerfelchronist modelle wuerfel` ausführen.
 Eigene Änderungen vor `git pull` klären. Der Build muss erfolgreich sein, bevor die neuen Container
 starten. Datenbankanpassungen werden beim App-Start ausgeführt. `build --pull` prüft das Basisimage,
 `pull caddy` das Proxy-Image; ein gewöhnliches `up --build` aktualisiert nicht automatisch alle
@@ -396,14 +392,14 @@ Daten und Caddy-Volumes bleiben bei normalen Containerneustarts erhalten. `docke
 würde benannte Volumes löschen und gehört nicht zu diesem Updateablauf. Wer die Nginx-Alternative
 verwendet, behält deren zusätzliche `-f`-Optionen bei und aktualisiert/startet nur `app`.
 
-Version 1.4.2 verwendet wie 1.4.0 und 1.4.1 **SQLite-Schema 3** für kontogebundene Themes und den ausdrücklichen
-Abenteuer-Override. Beim Wechsel von 1.4.0 oder 1.4.1 gibt es keine zusätzliche Migration. Versionen
+Version 1.4.3 verwendet wie 1.4.0 bis 1.4.2 **SQLite-Schema 3** für kontogebundene Themes und den ausdrücklichen
+Abenteuer-Override. Beim Wechsel von 1.4.0 bis 1.4.2 gibt es keine zusätzliche Migration. Versionen
 1.2.0/1.3.0 bringen Schema 2 mit; ältere 1.0.x-/1.1.0-Stände werden zunächst von Schema 1 auf 2
 und anschließend auf 3 migriert. Bestehende Konten und Abenteuer
 bleiben erhalten. Die Sicherung vor dem Update aufbewahren: Für eine Rückkehr zu 1.3.0 oder
 älter werden sowohl das alte Image als auch die Vorab-Sicherung benötigt. Das alte Programm
 kann Schema 3 nicht öffnen. Die Rückkehr-Sicherung mit dem Verwaltungsbefehl des alten Images
-einspielen; der Wiederherstellungsbefehl aus 1.4.2 migriert ältere Sicherungen erneut auf Schema 3.
+einspielen; der Wiederherstellungsbefehl aus 1.4.3 migriert ältere Sicherungen erneut auf Schema 3.
 
 Die Navigation nutzt `#/…`-Adressen und benötigt keine zusätzlichen Nginx-Rewrite-Regeln.
 Nach dem Update offene Arbeit speichern, alle App-Tabs und App-Fenster schließen und erneut

@@ -7,7 +7,7 @@ name: wuerfelchronist
 services:
   app:
     build: .
-    image: wuerfelchronist:1.4.2
+    image: wuerfelchronist:1.4.3
     restart: unless-stopped
     init: true
     environment:

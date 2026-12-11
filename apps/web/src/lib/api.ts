@@ -12,6 +12,7 @@ export async function api<T>(url: string, init: { method?: string; body?: unknow
   const res = await fetch(url, {
     method: init.method ?? 'GET',
     credentials: 'same-origin',
+    cache: url === '/api/auth/me' ? 'no-store' : undefined,
     headers: { ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(expectedAccount ? { 'x-wuerfelchronist-account': expectedAccount } : {}) },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     signal: init.signal,

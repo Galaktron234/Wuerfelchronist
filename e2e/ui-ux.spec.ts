@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, request, test, type Page } from '@playwright/test';
+import { offlineOrigin } from './fixtures/offline-origin';
 import { abenteuerAnlegen, bereichOeffnen } from './abenteuer-kontext';
 
 const BASE = process.env.WUERFELCHRONIST_UI_TEST_URL ?? 'http://127.0.0.1:3001';
@@ -22,8 +23,8 @@ async function createAccount() {
   } finally { await api.dispose(); }
 }
 
-async function login(page: Page, username: string) {
-  await page.goto(BASE);
+async function login(page: Page, username: string, url = BASE) {
+  await page.goto(url);
   await page.getByLabel('Benutzername').fill(username);
   await page.getByLabel('Passwort').fill(PASSWORD);
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
@@ -115,14 +116,15 @@ test('Konkrete Seiten und Entwürfe bleiben erhalten; Filter und frischer Einsti
   expect(new URL(page.url()).hash).toBe('#/uebersicht');
 });
 
-test('Darstellung folgt dem Konto auf weiteren Geräten, übersteht Offline-Reload und bleibt von anderen Konten getrennt', async ({ page, browser }) => {
+test('Darstellung folgt dem Konto auf weiteren Geräten, übersteht Offline-Reload und bleibt von anderen Konten getrennt', async ({ page, browser, browserName }) => {
   const account = await createAccount();
-  await login(page, account);
-  await bereichOeffnen(page, 'Einstellungen');
-  await page.getByRole('radio', { name: /Abendlicht/ }).check();
-  await savedAppearance(page);
   const secondDevice = await browser.newContext();
+  const gateway = browserName === 'webkit' ? await offlineOrigin(BASE) : undefined;
   try {
+    await login(page, account, gateway?.url);
+    await bereichOeffnen(page, 'Einstellungen');
+    await page.getByRole('radio', { name: /Abendlicht/ }).check();
+    await savedAppearance(page);
     const second = await secondDevice.newPage();
     await login(second, account);
     await bereichOeffnen(second, 'Einstellungen');
@@ -132,12 +134,24 @@ test('Darstellung folgt dem Konto auf weiteren Geräten, übersteht Offline-Relo
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
     });
-    await page.context().setOffline(true);
+    const settings = page.url();
+    if (gateway) gateway.disconnect();
+    else await page.context().setOffline(true);
+    expect(await page.evaluate(async () => {
+      try { await fetch('/api/health', { cache: 'no-store' }); return false; }
+      catch { return true; }
+    })).toBe(true);
     await page.getByRole('radio', { name: /Pergament/ }).check();
+    const documentStart = await page.evaluate(() => performance.timeOrigin);
     await page.reload();
+    expect(await page.evaluate(() => performance.timeOrigin)).not.toBe(documentStart);
+    expect(page.url()).toBe(settings);
     await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
     await theme(page, 'aventurien');
-    await page.context().setOffline(false);
+    if (gateway) {
+      gateway.reconnect();
+      await page.reload();
+    } else await page.context().setOffline(false);
     await savedAppearance(page);
     await second.reload();
     await savedAppearance(second);
@@ -149,12 +163,12 @@ test('Darstellung folgt dem Konto auf weiteren Geräten, übersteht Offline-Relo
     if (await menu.isVisible() && await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
     await nav.getByRole('button', { name: 'Abmelden', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
-    await login(page, await createAccount());
+    await login(page, await createAccount(), gateway?.url);
     await bereichOeffnen(page, 'Einstellungen');
     await savedAppearance(page);
     await theme(page, 'aventurien');
     await expect(page.getByRole('checkbox', { name: 'Darstellung des Abenteuers verwenden' })).not.toBeChecked();
-  } finally { await secondDevice.close(); }
+  } finally { await Promise.all([secondDevice.close(), gateway?.close()]); }
 });
 
 test('Desktop und Tablet: beide Themes, sichtbare Aktionen, kein Seitenüberlauf und zugängliche Hauptbereiche', async ({ page }, testInfo) => {
@@ -172,7 +186,7 @@ test('Desktop und Tablet: beide Themes, sichtbare Aktionen, kein Seitenüberlauf
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
 
   await bereichOeffnen(page, 'Bibliothek');
-  await page.getByLabel('Kategorie', { exact: true }).selectOption('zauber');
+  await page.getByRole('combobox', { name: 'Kategorie', exact: true }).selectOption('zauber');
   await page.getByRole('searchbox').fill('adlerauge');
   await page.getByRole('button', { name: /Adlerauge/ }).first().click();
   await expect(page.getByRole('heading', { name: /Adlerauge/, level: 2 })).toBeVisible();

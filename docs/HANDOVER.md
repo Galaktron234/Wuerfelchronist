@@ -1,8 +1,32 @@
 # Übergabe: Würfelchronist (Stand 11.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.2 (Release-Kandidat)**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.3 (Release-Kandidat)**. Bitte zuerst ganz lesen.
 
-## Aktueller Arbeitsstand 1.4.2: Modellvertrag und Browserregressionen
+## Arbeitsstand 1.4.3 – Offline-Neuladen und Browserprüfungen
+
+Basis ist `v1.4.2` (`167e579`). Im [Release-Lauf](https://github.com/Galaktron234/Wuerfelchronist/actions/runs/48757484028)
+bestanden Workflowprüfung, beide nativen Linux-Builds und die echte Würfelerkennung in Chromium.
+Der UI-Job meldete 13 von 14 bestandene Legacy-Fälle und 7 von 12 bestandene UI-Fälle.
+
+- Firefox verwendete offline die frühere 401-Antwort der Sitzungsabfrage. Client und Server
+  setzen für die Sitzungsabfrage `no-store`, auch beim ersten, unangemeldeten Aufruf.
+- Bei WebKit brach der simulierte Offline-Modus die Dokumentnavigation ab. Der Tablet-Test
+  trennt jetzt die TCP-Verbindung des ersten Geräts zum Testserver. Er prüft die unterbrochene
+  API-Verbindung, ein neues Dokument mit derselben Adresse und die lokal gespeicherte Darstellung.
+- Der Layouttest wählt die Combobox über ihren zugänglichen Namen aus. Der Importtest wartet
+  auf die Hauptüberschrift des geöffneten Abenteuers. Nach Verlassen der Übersicht wechselt
+  ein später fertiggestellter Import die Seite nicht mehr.
+- Für die Veröffentlichung zuerst den UI-Workflow auf dem aktualisierten Commit ausführen.
+  Der nächste Release-Tag ist `v1.4.3`. Der Modellbestand und SQLite-Schema 3 entsprechen 1.4.2.
+
+Lokal geprüft: 443 Pakettests, TypeScript für die Pakete und die E2E-Dateien, Web-Produktionsbuild
+und alle 73 Dateien der generierten Offline-Liste am Testserver. Bei drei Verbindungsabbrüchen
+war nur der erste Zugangsweg getrennt. Sitzungsantworten vor und nach Anmeldung trugen
+`Cache-Control: no-store`. Nach dem Abmelden wurde das vorherige Cookie zurückgewiesen.
+Die 14 Legacy- und 12 UI-Fälle wurden von Playwright erkannt. Der komplette Browserlauf
+für diesen Commit steht aus.
+
+## Historischer Arbeitsstand 1.4.2: Modellvertrag und Browserregressionen
 
 Ausgangspunkt ist Remote-main und Tag `v1.4.1` auf
 `e8c1684d7723ede115cceebeaf483c688157e402`. Die Änderungen entstehen in einer isolierten
@@ -499,7 +523,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.2` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.3` und pusht den Tag. Nach erfolgreicher CI müssen vier
   Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 

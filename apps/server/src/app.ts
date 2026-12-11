@@ -155,7 +155,10 @@ export function buildApp(opts: AppOptions) {
     return { ok: true };
   });
 
-  app.get('/api/auth/me', { preHandler: requireUser }, async (req) => ({ user: req.user }));
+  app.get('/api/auth/me', {
+    onRequest: async (_req, reply) => { reply.header('Cache-Control', 'no-store'); },
+    preHandler: requireUser,
+  }, async (req) => ({ user: req.user }));
 
   app.get('/api/preferences/appearance', { preHandler: requireUser }, async (req, reply) => {
     reply.header('Cache-Control', 'no-store');

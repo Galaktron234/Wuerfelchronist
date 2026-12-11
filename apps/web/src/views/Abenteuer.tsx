@@ -258,7 +258,8 @@ function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[];
       if (r.bibliothekNurLokal) teile.push(fmt(l.importOffline, { n: r.bibliothekNurLokal }));
       setMeldung({ ok: true, text: teile.join(' ') });
       setDatei(null);
-      if (r.abenteuerId) onOpen(r.abenteuerId);
+      // Der Import darf eine inzwischen verlassene Übersicht nicht erneut öffnen.
+      if (r.abenteuerId && dateiFeld.current) onOpen(r.abenteuerId);
     } catch (error) {
       setMeldung({ ok: false, text: error instanceof Error ? error.message : String(error) });
     } finally {

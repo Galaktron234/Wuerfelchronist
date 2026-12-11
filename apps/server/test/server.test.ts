@@ -27,6 +27,9 @@ describe('Einrichtung und Anmeldung', () => {
     expect((await req('POST', '/api/setup', { username: 'x', displayName: 'x', password: 'geheim-1234' })).status).toBe(409);
   });
   it('ohne Anmeldung kein Zugriff', async () => {
+    const me = await req('GET', '/api/auth/me', undefined, '');
+    expect(me.status).toBe(401);
+    expect(me.headers['cache-control']).toBe('no-store');
     expect((await req('GET', '/api/library?system=dnd2024', undefined, '')).status).toBe(401);
   });
   it('Anmeldung setzt ein HttpOnly-Cookie', async () => {
@@ -35,7 +38,10 @@ describe('Einrichtung und Anmeldung', () => {
     const set = String(r.headers['set-cookie']);
     expect(set).toMatch(/HttpOnly/);
     cookie = set.split(';')[0]!;
-    expect((await req('GET', '/api/auth/me')).body.user.username).toBe('galak');
+    const me = await req('GET', '/api/auth/me');
+    expect(me.status).toBe(200);
+    expect(me.body.user.username).toBe('galak');
+    expect(me.headers['cache-control']).toBe('no-store');
   });
   it('sperrt nach 5 Fehlversuchen', async () => {
     for (let i = 0; i < 5; i++) {
