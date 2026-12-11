@@ -4,13 +4,17 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DIECAMERA_FILES, DIECAMERA_PATH, DIECAMERA_REPO, DIECAMERA_REVISION, diceFileLimit, parseDiceClasses, parseDiceManifest, type DiceModelManifest } from '@wuerfelchronist/shared';
 
-const digest = async (path: string) => {
-  const hash = createHash('sha256');
+const digest = async (path: string, algorithm: 'sha256' | 'sha1' = 'sha256', prefix = '') => {
+  const hash = createHash(algorithm).update(prefix);
   for await (const chunk of createReadStream(path)) hash.update(chunk);
   return hash.digest('hex');
 };
-async function validFile(path: string, meta: {size: number; sha256: string}) {
-  try { return (await stat(path)).size === meta.size && await digest(path) === meta.sha256; }
+async function validFile(path: string, meta: {size: number; sha256?: string; blobId?: string}) {
+  try {
+    if ((await stat(path)).size !== meta.size) return false;
+    return meta.sha256 ? await digest(path) === meta.sha256
+      : !!meta.blobId && await digest(path, 'sha1', `blob ${meta.size}\0`) === meta.blobId;
+  }
   catch { return false; }
 }
 interface UpstreamFile { rfilename: string; size: number; blobId?: string; lfs?: {sha256?: string} }
@@ -40,9 +44,12 @@ export async function wuerfelmodelleLaden(dataDir: string, fetcher: typeof fetch
       if (!entry || !Number.isInteger(entry.size) || entry.size < 1 || entry.size > diceFileLimit(file)) throw new Error(`Fehlende/zu große Modelldatei: ${file}`);
       const sha256 = entry.lfs?.sha256;
       if (file.endsWith('.onnx') && (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256))) throw new Error(`Fehlender LFS-Hash: ${file}`);
+      if (!sha256 && (typeof entry.blobId !== 'string' || !/^[0-9a-f]{40}$/.test(entry.blobId))) throw new Error(`Fehlender Git-Blob-Hash: ${file}`);
       const dest = resolve(dir, file), staging = resolve(temp, file);
-      if (sha256 && await validFile(dest, {size: entry.size, sha256})) {
-        manifest.files[file] = {size: entry.size, sha256}; continue;
+      // Reuse pinned files even when an older manifest is missing newly required artifacts.
+      if (await validFile(dest, {size: entry.size, sha256, blobId: entry.blobId})) {
+        if (file.endsWith('.json')) parseDiceClasses(JSON.parse(await readFile(dest, 'utf8')));
+        manifest.files[file] = {size: entry.size, sha256: sha256 ?? await digest(dest)}; continue;
       }
       const res = await fetcher(`https://huggingface.co/${DIECAMERA_REPO}/resolve/${upstream.sha}/${file}`, {signal: AbortSignal.timeout(600_000)});
       if (!res.ok || !res.body) throw new Error(`${file}: HTTP ${res.status}`);

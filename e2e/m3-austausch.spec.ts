@@ -1,5 +1,7 @@
 import { bereichOeffnen } from './abenteuer-kontext';
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { austauschVorlage } from './fixtures/austausch';
 
 const BASE = process.env.WUERFELCHRONIST_URL ?? 'http://127.0.0.1:3000';
 
@@ -25,42 +27,46 @@ async function anmelden(page: Page) {
 test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }) => {
   test.setTimeout(120_000);
   await anmelden(page);
-  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   await expect(page.getByText('Alles abgeglichen')).toBeVisible({ timeout: 20_000 });
   await bereichOeffnen(page, 'Kampagnen & Abenteuer');
-  const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
-  if (await wechseln.isVisible()) await wechseln.click();
+  const kampagnenName = `Austauschprüfung ${crypto.randomUUID().slice(0, 8)}`;
+  const vorlage = austauschVorlage(kampagnenName);
+  const importBereich = page.getByRole('region', { name: 'Abenteuer aus Datei importieren' });
+  await importBereich.getByLabel('Datei wählen (.wuerfelchronist.json)').setInputFiles({ name: 'vorlage.wuerfelchronist.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vorlage)) });
+  await importBereich.getByRole('button', { name: 'Importieren', exact: true }).click();
+  await expect(page.getByRole('heading', { name: vorlage.titel, exact: true })).toBeVisible();
+  await bereichOeffnen(page, 'Kampagnen & Abenteuer');
 
-  const hexer = page.getByRole('region', { name: 'Hexerpfade' });
-  const zeile = hexer.getByRole('listitem').filter({ hasText: 'Abend 1: Die Prüfung' });
+  const kampagne = page.getByRole('region', { name: kampagnenName, exact: true });
+  const zeile = kampagne.getByRole('listitem').filter({ hasText: vorlage.titel });
   const [download] = await Promise.all([page.waitForEvent('download'), zeile.getByRole('button', { name: 'Exportieren' }).click()]);
-  expect(download.suggestedFilename()).toBe('abend-1-die-prufung.wuerfelchronist.json');
-  const pfad = 'e2e/out/abend-1.wuerfelchronist.json';
+  expect(download.suggestedFilename()).toBe('der-spuk-von-wolfsfurt.wuerfelchronist.json');
+  const pfad = test.info().outputPath('abenteuer.wuerfelchronist.json');
   await download.saveAs(pfad);
-  const inhalt = JSON.parse(require('node:fs').readFileSync(pfad, 'utf8'));
+  const inhalt = JSON.parse(readFileSync(pfad, 'utf8'));
   expect(inhalt.format).toBe('wuerfelchronist');
   expect(inhalt.docs.map((d: { type: string }) => d.type)).toEqual(expect.arrayContaining(['kampagne', 'abenteuer', 'szene', 'nsc', 'quest', 'begegnung', 'held', 'sitzung']));
-  expect(inhalt.bibliothek.map((e: { name: string }) => e.name)).toContain('Räuber');
+  expect(inhalt.docs).toHaveLength(vorlage.docs.length);
+  expect(inhalt.bibliothek.map((e: { name: string }) => e.name)).toEqual(expect.arrayContaining(vorlage.bibliothek.map((e) => e.name)));
 
   // Fremde Datei wird abgelehnt
-  const importBereich = page.getByRole('region', { name: 'Abenteuer aus Datei importieren' });
   await importBereich.getByLabel('Datei wählen (.wuerfelchronist.json)').setInputFiles({ name: 'falsch.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"foundry"}') });
   await expect(importBereich.getByText('Das ist keine Würfelchronist-Datei (oder eine neuere Version).')).toBeVisible();
 
   await importBereich.getByLabel('Datei wählen (.wuerfelchronist.json)').setInputFiles(pfad);
-  await importBereich.getByLabel('In Kampagne').selectOption({ label: 'Hexerpfade' });
+  await importBereich.getByLabel('In Kampagne').selectOption({ label: kampagnenName });
   await importBereich.getByRole('button', { name: 'Importieren' }).click();
-  await expect(page.getByRole('heading', { name: 'Abend 1: Die Prüfung' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Das Lager' })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Das Lager' }).click();
-  await expect(page.locator('.editor-side').getByText('2 · Rotfurt')).toBeVisible();
+  await expect(page.getByRole('heading', { name: vorlage.titel, exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Ankunft in Wolfsfurt' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Ankunft in Wolfsfurt' }).click();
+  await expect(page.locator('.editor-side').getByText('2 · Die Mühle am Bach')).toBeVisible();
   await page.getByRole('button', { name: 'Abenteuer wechseln' }).click();
-  await expect(hexer.getByRole('listitem').filter({ hasText: 'Abend 1: Die Prüfung' })).toHaveCount(2);
+  await expect(kampagne.getByRole('listitem').filter({ hasText: vorlage.titel })).toHaveCount(2);
 
   // Komplett-Backup
   await bereichOeffnen(page, 'Einstellungen');
   const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Backup herunterladen' }).click()]);
-  const bpfad = 'e2e/out/backup.wuerfelchronist.json';
+  const bpfad = test.info().outputPath('backup.wuerfelchronist.json');
   await backup.saveAs(bpfad);
   await page.getByLabel('Backup einspielen (.wuerfelchronist.json)').setInputFiles(bpfad);
   await expect(page.getByText(/„Würfelchronist Backup .*“ vom .*: \d+ Einträge\./)).toBeVisible();

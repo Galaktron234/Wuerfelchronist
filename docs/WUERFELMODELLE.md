@@ -1,4 +1,4 @@
-# Vortrainierte Würfelerkennung – 1.3.0 (Release-Kandidat)
+# Vortrainierte Würfelerkennung – 1.4.2 (Release-Kandidat)
 
 ## Ziel und Architektur
 
@@ -11,12 +11,20 @@ Schalenbereich an einen lokalen Worker übergibt. Es gibt keinen externen Bilder
    den Hintergrund. Die Schale muss einmal kalibriert werden; bei zusammenhängenden oder
    nicht erkannten Vordergrundflächen kann auch das Modell keinen Spielwurf erzeugen.
 2. `dice-shape.onnx` lokalisiert und typisiert Würfel im Schalenbild (640 × 640, Letterbox,
-   RGB/NCHW, standardisierter YOLOv8-Ausgang, NMS).
-3. `dice-value-glyph.onnx` lokalisiert die Beschriftung. Nur eindeutig einem Würfel zugeordnete
-   Zahlenausschnitte werden klassifiziert. `dice-value.onnx` liest sie nach Skalierung auf
-   224 × 224 und ImageNet-Normalisierung. Die Originalklassenlisten bestimmen die Reihenfolge.
-   Für Vorschläge gelten zusätzliche konservative Mindestabstände und Grenzen; die Konfidenz
-   wird bewusst über alle Klassen normalisiert, nicht nur über die erlaubten Werte.
+   RGB/NCHW, Wertebereich 0–1). Der gepinnte Export ist **YOLOX**: Ausgabe `[1, 8400, 11]`
+   mit vier bereits dekodierten Koordinaten, Objectness und sechs Klassenwahrscheinlichkeiten.
+   Die Konfidenz ist Objectness × Klassenwahrscheinlichkeit; anschließend folgt NMS.
+3. Für W4/W8/W10/W12/W20 lokalisiert `dice-value-glyph.onnx` die Beschriftung. Dessen
+   YOLOX-Ausgabe `[1, 8400, 10]` enthält fünf Klassen, **keine W6-Klasse**. Nur eindeutig einem
+   Würfel zugeordnete Zahlenausschnitte werden klassifiziert. `dice-value.onnx` liest sie mit
+   10 % Rand auf jeder Seite, Skalierung auf 224 × 224 und ImageNet-Normalisierung.
+   Für W6 liest stattdessen `dice-value-cls.onnx` den gesamten Würfelausschnitt mit demselben
+   Rand und derselben Bildgröße, aber mit RGB-Werten 0–1 ohne ImageNet-Normalisierung.
+   Seine 60 Typ-/Wertklassen enthalten W6-1 bis W6-6. Der Export liefert bereits Softmax-
+   Wahrscheinlichkeiten; eine zweite Softmax-Berechnung würde diese verfälschen.
+   Die Originalklassenlisten bestimmen jeweils die Reihenfolge. Mindestkonfidenz und Abstand
+   zum zweitbesten legalen Wert begrenzen Vorschläge. Die Wahrscheinlichkeit wird nicht auf
+   die erlaubten Werte eines Würfels umnormiert.
 4. Ergebnisse werden eindeutig den vorhandenen Würfelrahmen zugeordnet. Sichere persönliche
    Vorlagen behalten Vorrang; bei fehlendem Modellwert kann die gemeinsame Bibliothek helfen.
    Manuell bearbeitete, ausgelassene, bestätigte oder zu einem anderen Kontext gehörende
@@ -24,10 +32,11 @@ Schalenbereich an einen lokalen Worker übergibt. Es gibt keinen externen Bilder
 
 Quellen: [Modellkarte](https://huggingface.co/G-G-Games/diecamera-models/blob/35480b8/README.md),
 [Modellverzeichnis](https://huggingface.co/G-G-Games/diecamera-models/tree/35480b8),
-[upstream dieCamera](https://github.com/eschatus/diecamera). Der veröffentlichte Modellvertrag
-war zugänglich, der upstream Anwendungscode und die tatsächlichen Gewichte in dieser Umgebung
-nicht. Die Adapterlogik folgt dem dokumentierten Vertrag; sie ist noch nicht gegen die echten
-Modelldateien verifiziert. Keine eigenen neuronalen Gewichte oder Trainingsbilder im Release.
+[upstream dieCamera](https://github.com/eschatus/diecamera). Die Modellkarte bezeichnet die
+beiden Detektoren als YOLOv8; die gepinnten Klassenlisten und tatsächlichen ONNX-Ausgaben
+belegen dagegen YOLOX. Diese Abweichung verursachte den CI-Abbruch in 1.4.1.
+Der Adapter folgt jetzt den überprüften Artefakten. Es werden keine eigenen neuronalen
+Gewichte oder Trainingsbilder mit dem Release ausgeliefert.
 
 ## Installation und Betrieb
 
@@ -35,7 +44,7 @@ Als Dienstbenutzer auf dem Oracle-Linux-VPS (nach erfolgreichem Release-Update):
 
 ```sh
 cd ~/wuerfelchronist
-./wuerfelchronist modelle wuerfel  # dieCamera, ca. 183 MB zusätzliche Gewichte
+./wuerfelchronist modelle wuerfel  # dieCamera, ca. 204 MB Gewichte insgesamt
 ./wuerfelchronist modelle         # alternativ sämtliche Sprach- und Würfelmodelle
 # ./wuerfelchronist modelle sprache   # nur Sprachmodelle
 ```
@@ -43,10 +52,18 @@ cd ~/wuerfelchronist
 Der Download löst den festgelegten Revisionspräfix `35480b8` in einen vollständigen Commit-Hash
 auf, prüft ONNX-Dateien gegen die von Hugging Face gemeldeten LFS-SHA-256-Hashes und kleine
 Klassenlisten gegen Git-Blob-Hashes. Das Manifest enthält vollständige Revision, SHA-256 und
-Größe aller sechs Dateien. Nur geprüfte Dateien werden atomar übernommen; das Manifest kommt
+Größe aller acht Dateien (vier Netze und vier Klassenlisten). Nur geprüfte Dateien werden atomar übernommen; das Manifest kommt
 zuletzt. Bereits vorhandene Artefakte werden geprüft und gegebenenfalls repariert. Kein Laden
-von einem beweglichen `main`-Modellstand. Keine Änderung an Port, Nginx oder SQLite-Schema durch
-1.3.0 gegenüber 1.2.0. Upgrades direkt von 1.1.0 enthalten zusätzlich die Migration auf Schema 2.
+von einem beweglichen `main`-Modellstand.
+
+**Update von 1.3.0, 1.4.0 oder 1.4.1:** Nach `./wuerfelchronist update` einmal
+`./wuerfelchronist modelle wuerfel` ausführen. Der native Updatebefehl ersetzt die Anwendung;
+der Modellbefehl ergänzt die bisher fehlenden rund 20,6 MB und die Klassenliste. Bereits
+vorhandene, unveränderte Dateien werden gegen die Upstream-Hashes geprüft und wiederverwendet.
+Das bisherige Manifest bleibt bis zum vollständigen Abschluss erhalten. Auf jedem Gerät die
+Kamera anschließend einmal online öffnen und die Modellinitialisierung abwarten, bevor sie
+offline verwendet wird. Port, Nginx und Schema 3 ändern sich gegenüber 1.4.1 nicht; ältere
+Datenbankschemata werden wie in der [Installationsanleitung](INSTALLATION.md) beschrieben migriert.
 
 Der Browser lädt beim ersten ruhigen Wurf die Dateien vom eigenen Server. Cache-Hits werden
 erneut verifiziert; beschädigte Einträge werden verworfen. Ein erfolgreich geladener Modellstand
@@ -63,12 +80,12 @@ und manuelle Eingaben nutzbar. Auf Geräten mit knappem RAM die Modellerkennung 
 
 ## Modellgrenzen und Datenschutz
 
-Die sechs Standardarten W4/W6/W8/W10/W12/W20 sind im dokumentierten Modellvertrag enthalten.
+Die sechs Standardarten W4/W6/W8/W10/W12/W20 sind in den verwendeten Modellen enthalten.
 W10 mit 0 wird als 10 gelesen. W100-Zehnerwürfel werden nicht automatisch aus einem unbekannten
 Modellwert konstruiert; manuell auswählen/korrigieren oder vorhandene Muster nutzen. W4-Bauformen,
 W6 mit Augen, glänzende oder fremde Würfel und W10-6/9 müssen besonders geprüft werden.
-Die optionalen spezialisierten W4-Gewichte und die alternative Zweipass-Pipeline sind nicht integriert:
-für sie ist der konkrete Vertrag hier nicht verifiziert. Die Modellautoren berichten eine
+Optionale spezialisierte W4-Gewichte sind nicht integriert. Der Zweipass-Weg wird für W6
+verwendet; die anderen Arten behalten die Beschriftungslokalisierung. Die Modellautoren berichten eine
 begrenzte Werterkennung, besonders bei W20 und bei neuen Kamera-/Lichtsituationen; das Modell
 ist deshalb ausdrücklich keine autonome Würfelauswertung. Alle Ergebnisse benötigen Bestätigung.
 Die globale Bibliothek aus 1.2.0 ist eine Ergänzung, kein Trainingsdienst. Bilder bleiben im Gerät.
@@ -90,31 +107,32 @@ keine rechtliche Freigabe oder Änderung der Lizenz des Gesamtprojekts wurde vor
 
 ## Test- und Freigabeplan
 
-Lokaler Arbeitsstand: 21 neue isolierte Node-Tests mit kompilierten TypeScript-Modulen, echtem
-Dateisystem und Testdoubles für HTTP, Cache und Worker. Geprüft: falsche Revision, fehlender Hash,
-Teil-/Fehldownload, beschädigte Dateien, parallele Installationen, Cache-Quota, Offline-Cache,
-Parallelität zweier Worker mit gleichen Request-IDs, verspätete Nachrichten, Stopp, Timeout,
+Der aktuelle Prüfstand steht im [Handover](HANDOVER.md). Regressionstests prüfen den echten
+YOLOX-Tensorvertrag einschließlich Objectness, ungültige Ausgaben, beide Klassifikatoren,
 Koordinaten bei Hoch-/Querformat, sechs Arten und legale Grenzen, mehrdeutige Zuordnungen,
-leere Schale und viele Detektionen. Die Testdoubles sind keine echten ONNX-Gewichte.
+leere Schalen und viele Detektionen. Download- und Cachetests decken unter anderem die
+Erweiterung von sechs auf acht Dateien, beschädigte Dateien, parallele Installationen,
+Quota und Offline-Nutzung ab. Testdoubles ersetzen dabei keinen Lauf mit echten Gewichten.
 
-Zusätzliche Vitest-Kamerafälle prüfen den echten App-Kameradienst (untrainierter Vorschlag,
-manuelle Korrektur vor verspäteter Antwort, serielle Würfe, Kontowechsel, Fehler-Fallback).
-Diese benötigen die Projektabhängigkeiten und konnten hier noch nicht laufen.
+Weitere Kamerafälle prüfen den App-Kameradienst: untrainierter Vorschlag, manuelle Korrektur
+vor verspäteter Antwort, serielle Würfe, Kontowechsel und Fehler-Fallback. Worker-Tests prüfen
+getrennte Instanzen mit gleichen Request-IDs, verspätete Nachrichten, Stopp und Timeout.
 
 Die CI `Würfelmodelle – echte Inferenz` lädt die wirklichen Gewichte. Ein eigener Playwright-Test
-führt alle drei Netze aus, liest vertrauenswürdig annotierte öffentliche Schalenbilder verschiedener
+führt alle vier Netze aus, liest vertrauenswürdig annotierte öffentliche Schalenbilder verschiedener
 Aufnahmegeräte und aller sechs Arten, protokolliert Typ-/Werttreffer (mindestens drei annotierte Würfel pro Art, mindestens je ein
 korrekter Typ und Wert als Freigabeschwelle), parallele getrennte Browserprofile und
 Offline-Wiederholung sowohl mit geladenem Worker als auch erneuter Modellinitialisierung. Es ist ein Kompatibilitäts-Smoke-Test, keine unabhängige Qualitätsmessung:
 der öffentliche Bildbestand wurde für Modelltraining verwendet. Der manuelle Workflow kann
 Chromium, Firefox und WebKit mit emulierten Geräten prüfen; der Release-Workflow verlangt den
 Chromium-Smoke-Test zusätzlich zu den bisherigen Linux-Builds. Der Test darf vor Veröffentlichung
-nicht übersprungen werden. Auch der normale Unit-Testlauf und die üblichen Browser-E2E bleiben nötig.
+nicht übersprungen werden. Bei einem Fehler archiviert `dice-model-failure` den Playwright-Trace,
+den Screenshot, den Fehlerkontext und beide Serverlogs. Auch der normale Unit-Testlauf und die
+üblichen Browser-E2E bleiben nötig.
 
-In der Arbeitsumgebung waren npm-Registry und Hugging Face nicht erreichbar; Chromium verweigerte
-lokale Navigation durch eine administrative Richtlinie. Daher wurden weder tatsächliche Inferenz
-noch die vollständige App-Suite oder echte Geräte erfolgreich geprüft. Erst nach grüner CI und
-kurzer Tischprobe mit den echten Würfeln (auch W4, W10/6/9, W100, mehrere gleichzeitige Würfe,
+Eine vollständige Browserprüfung von 1.4.2 und reale Geräte werden durch lokale Tensorprüfungen
+nicht bestätigt. Erst nach grüner CI und kurzer Tischprobe mit den echten Würfeln
+(auch W4, W10/6/9, W100, mehrere gleichzeitige Würfe,
 Hand im Bild, Lichtwechsel) als freigegeben betrachten. Für belastbare Qualität und Leistung
 mit Smartphone, Tablet und PC unabhängig von den Trainingsdaten testen; keine erfundenen
 Genauigkeits- oder Latenzwerte.

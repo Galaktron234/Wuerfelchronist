@@ -33,7 +33,7 @@ export function schalenBild(bild: Bild, bereich: Bereich): Bild {
   for (let y = y0; y < y1; y++) daten.set(bild.daten.subarray((y * bild.breite + x0) * 4, (y * bild.breite + x1) * 4), (y - y0) * breite * 4);
   return {breite, hoehe, daten};
 }
-/** Documented YOLOv8 letterbox; box mapping uses actual rounded raster dimensions. */
+/** Pinned exports accept RGB 0..1; BGR/255 conversion is baked into the ONNX graph. */
 export function letterbox(bild: Bild) {
   validiereBild(bild);
   const scale = Math.min(DETEKTOR / bild.breite, DETEKTOR / bild.hoehe);
@@ -55,19 +55,22 @@ export function iou(a: Bereich, b: Bereich): number {
   const overlap = Math.max(0, Math.min(a.x + a.b, b.x + b.b) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   return Math.min(1, overlap / (a.b * a.h + b.b * b.h - overlap || 1));
 }
-/** Standard raw YOLOv8 head (no objectness). Reject unknown or end-to-end NMS formats. */
-export function dekodiereYolo(output: ModellAusgabe, klassen: readonly string[], map: ReturnType<typeof letterbox>['rahmen'], threshold = .35): Treffer[] {
-  const channels = 4 + klassen.length, d = output.dims;
-  if (d.length !== 3 || d[0] !== 1 || (d[1] !== channels && d[2] !== channels) || d[1] === d[2]) throw new Error('Unbekannter YOLOv8-Ausgabevertrag.');
-  const transposed = d[1] === channels, n = d[transposed ? 2 : 1]!;
-  if (!Number.isInteger(n) || n < 1 || n > 50_000 || output.data.length !== n * channels) throw new Error('Ungültige YOLOv8-Ausgabegröße.');
-  const at = (i: number, c: number) => output.data[transposed ? c * n + i : i * channels + c]!;
+/** Pinned YOLOX exports: [1,N,5+C], decoded xywh, objectness, class probabilities.
+ * Grid/stride decoding is already in the graph. YOLOv8 and NMS exports are not interchangeable. */
+export function dekodiereYoloX(output: ModellAusgabe, klassen: readonly string[], map: ReturnType<typeof letterbox>['rahmen'], threshold = .35): Treffer[] {
+  const channels = 5 + klassen.length, d = output.dims;
+  if (!klassen.length || d.length !== 3 || d[0] !== 1 || d[2] !== channels) throw new Error(`Unbekannter YOLOX-Ausgabevertrag: [${d.join(',')}], erwartet [1,N,${channels}].`);
+  const n = d[1]!;
+  if (!Number.isInteger(n) || n < 1 || n > 50_000 || output.data.length !== n * channels) throw new Error('Ungültige YOLOX-Ausgabegröße.');
+  const at = (i: number, c: number) => output.data[i * channels + c]!;
   const hits: Treffer[] = [];
   for (let i = 0; i < n; i++) {
+    const objectness = at(i, 4);
+    if (!Number.isFinite(objectness) || objectness <= 0 || objectness > 1) continue;
     let best = -1, score = threshold;
     for (let c = 0; c < klassen.length; c++) {
-      const p = at(i, c + 4);
-      if (p > score && p <= 1) { best = c; score = p; }
+      const p = at(i, c + 5), confidence = objectness * p;
+      if (p >= 0 && p <= 1 && confidence > score) { best = c; score = confidence; }
     }
     if (best < 0) continue;
     const cx = at(i, 0), cy = at(i, 1), w = at(i, 2), h = at(i, 3);
@@ -83,16 +86,24 @@ export function dekodiereYolo(output: ModellAusgabe, klassen: readonly string[],
   }
   return selected;
 }
-/** Documented 10% margin and stretch to 224 square, ImageNet normalization. */
-export function zifferTensor(bild: Bild, r: Bereich): Float32Array {
+/** Both crop readers use a 10% margin and stretch to 224 square. Only ConvNeXt
+ * expects ImageNet normalization; the whole-die YOLOv8 classifier expects RGB 0..1. */
+function ausschnittTensor(bild: Bild, r: Bereich, imagenet: boolean): Float32Array {
   validiereBild(bild);
   const {x0, x1, y0, y1} = inPixel({x: r.x - r.b * .1, y: r.y - r.h * .1, b: r.b * 1.2, h: r.h * 1.2}, bild.breite, bild.hoehe);
   const data = new Float32Array(3 * KLASSIFIKATOR ** 2);
   for (let c = 0; c < 3; c++) for (let y = 0; y < KLASSIFIKATOR; y++) for (let x = 0; x < KLASSIFIKATOR; x++) {
     const v = pixel(bild, Math.max(x0, Math.min(x1 - 1, x0 + (x + .5) * (x1 - x0) / KLASSIFIKATOR - .5)), Math.max(y0, Math.min(y1 - 1, y0 + (y + .5) * (y1 - y0) / KLASSIFIKATOR - .5)), c);
-    data[c * KLASSIFIKATOR ** 2 + y * KLASSIFIKATOR + x] = (v - MEAN[c]!) / STD[c]!;
+    data[c * KLASSIFIKATOR ** 2 + y * KLASSIFIKATOR + x] = imagenet ? (v - MEAN[c]!) / STD[c]! : v;
   }
   return data;
+}
+export const zifferTensor = (bild: Bild, r: Bereich) => ausschnittTensor(bild, r, true);
+export const wuerfelTensor = (bild: Bild, r: Bereich) => ausschnittTensor(bild, r, false);
+function besterWert(legal: Map<number, number>): {wert: number | null; guete: number} {
+  const best = [...legal].sort((a, b) => b[1] - a[1]);
+  const [wert, guete] = best[0] ?? [0, 0];
+  return {wert: guete >= .35 && guete - (best[1]?.[1] ?? 0) >= .05 ? wert : null, guete};
 }
 /** Classifier returns logits. Range gate; use full softmax confidence so out-of-range
  * predictions cannot become artificially confident merely because of a smaller die. */
@@ -106,23 +117,35 @@ export function dekodiereWert(output: ModellAusgabe, klassen: readonly string[],
     if (art === 'w10' && value === 0) value = 10;
     if (value >= 1 && value <= Number(art.slice(1))) legal.set(value, (legal.get(value) ?? 0) + p[i]! / total);
   });
-  const best = [...legal].sort((a, b) => b[1] - a[1]);
-  const [wert, guete] = best[0] ?? [0, 0];
-  return {wert: guete >= .35 && guete - (best[1]?.[1] ?? 0) >= .05 ? wert : null, guete};
+  return besterWert(legal);
+}
+/** The whole-die export already applies softmax over all 60 type/face classes.
+ * Keep those probabilities; a second softmax or range renormalization is incorrect. */
+export function dekodiereWuerfelWert(output: ModellAusgabe, klassen: readonly string[], art: ModellArt): {wert: number | null; guete: number} {
+  if (output.dims.length !== 2 || output.dims[0] !== 1 || output.dims[1] !== klassen.length || output.data.length !== klassen.length || !output.data.every((p) => Number.isFinite(p) && p >= 0 && p <= 1) || Math.abs(output.data.reduce((a, b) => a + b, 0) - 1) > .001) throw new Error('Unbekannter Würfelklassifikator-Ausgabevertrag.');
+  const legal = new Map<number, number>();
+  klassen.forEach((s, i) => {
+    const match = /^(d(?:4|6|8|10|12|20))_(0|[1-9]|1\d|20)$/.exec(s);
+    if (!match || modellArt(match[1]!) !== art) return;
+    let value = Number(match[2]);
+    if (art === 'w10' && value === 0) value = 10;
+    if (value >= 1 && value <= Number(art.slice(1))) legal.set(value, (legal.get(value) ?? 0) + output.data[i]!);
+  });
+  return besterWert(legal);
 }
 function mittig(inner: Bereich, outer: Bereich) {
   const x = inner.x + inner.b / 2, y = inner.y + inner.h / 2;
   return x >= outer.x && x <= outer.x + outer.b && y >= outer.y && y <= outer.y + outer.h;
 }
 /** Model outputs are always suggestions. No owner, player or session information is passed here. */
-export async function liesWuerfel(bild: Bild, models: {shape: Modell; glyph: Modell; value: Modell; shapes: string[]; glyphs: string[]; values: string[]}): Promise<ModellLesung[]> {
+export async function liesWuerfel(bild: Bild, models: {shape: Modell; glyph: Modell; value: Modell; whole: Modell; shapes: string[]; glyphs: string[]; values: string[]; wholeValues: string[]}): Promise<ModellLesung[]> {
   const {daten, rahmen} = letterbox(bild);
   const dims = [1, 3, DETEKTOR, DETEKTOR];
-  const dice = dekodiereYolo(await models.shape(daten, dims), models.shapes, rahmen).flatMap((t) => {
+  const dice = dekodiereYoloX(await models.shape(daten, dims), models.shapes, rahmen).flatMap((t) => {
     const art = modellArt(t.klasse); return art ? [{...t, art}] : [];
   });
   if (!dice.length) return [];
-  const glyphs = dekodiereYolo(await models.glyph(daten, dims), models.glyphs, rahmen);
+  const glyphs = dice.some((d) => d.art !== 'w6') ? dekodiereYoloX(await models.glyph(daten, dims), models.glyphs, rahmen) : [];
   // Associate a numeral with exactly one die. Ambiguous overlapping boxes are not guessed.
   const matched = new Map<Treffer, Treffer[]>();
   for (const g of glyphs) {
@@ -134,8 +157,12 @@ export async function liesWuerfel(bild: Bild, models: {shape: Modell; glyph: Mod
   // Sequential classifier calls avoid a many-dice burst allocating many sessions/tensors.
   for (const d of dice) {
     const g = matched.get(d);
-    const v = g?.length === 1 ? dekodiereWert(await models.value(zifferTensor(bild, g[0]!.rahmen), [1, 3, KLASSIFIKATOR, KLASSIFIKATOR]), models.values, d.art) : {wert: null, guete: 0};
-    result.push({rahmen: d.rahmen, art: d.art, wert: v.wert, guete: Math.min(d.guete, g?.[0]?.guete ?? 0, v.guete)});
+    // The pinned glyph detector has no d6 class. Its whole-die reader is required
+    // for W6; assigning a differently typed glyph would fabricate a numeral crop.
+    const v = d.art === 'w6'
+      ? dekodiereWuerfelWert(await models.whole(wuerfelTensor(bild, d.rahmen), [1, 3, KLASSIFIKATOR, KLASSIFIKATOR]), models.wholeValues, d.art)
+      : g?.length === 1 ? dekodiereWert(await models.value(zifferTensor(bild, g[0]!.rahmen), [1, 3, KLASSIFIKATOR, KLASSIFIKATOR]), models.values, d.art) : {wert: null, guete: 0};
+    result.push({rahmen: d.rahmen, art: d.art, wert: v.wert, guete: Math.min(d.guete, d.art === 'w6' ? 1 : g?.[0]?.guete ?? 0, v.guete)});
   }
   return result;
 }

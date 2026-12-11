@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.4.1** (Release-Kandidat) · Dokumentationsstand: **11.12.2026** · Repository:
+Version **1.4.2** (Release-Kandidat) · Dokumentationsstand: **11.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -27,8 +27,8 @@ Nach der Auswahl folgen Bibliothek, Helden und alle Spielbereiche dem Regelsyste
 ## Vortrainierte Würfelmodelle seit 1.3.0
 
 Kein eigenes Modelltraining erforderlich. Einmalig als Dienstbenutzer
-`./wuerfelchronist modelle wuerfel` ausführen (ca. 183 MB zusätzliche Gewichte). Ohne Argument
-lädt `modelle` sowohl Sprach- als auch Würfelmodelle. Die App führt die drei dieCamera-Modelle
+`./wuerfelchronist modelle wuerfel` ausführen (ca. 204 MB für Gewichte und Klassenlisten). Ohne Argument
+lädt `modelle` sowohl Sprach- als auch Würfelmodelle. Die App führt die vier dieCamera-Modelle
 lokal in einem WASM-Worker aus; die Serverinstallation benötigt keine GPU. Schale kalibrieren,
 würfeln und Vorschläge bestätigen. Eigene Vorlagen sind optional, ebenso die globale Bibliothek.
 W10-Zehnerwürfel und unbekannte Beschriftungen gegebenenfalls manuell korrigieren.
@@ -90,18 +90,26 @@ beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vo
 GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
 liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
-## Update auf 1.4.1
+## Update auf 1.4.2
 
-1.4.1 korrigiert die GitHub-Actions-Konfiguration des Würfelmodelltests. Der bisherige Tag
-`v1.4.0` scheitert beim Parsen des Workflows; der korrigierte Stand wird unter `v1.4.1` geprüft
-und veröffentlicht. Die Oberfläche aus 1.4.0, SQLite-Schema 3 und Modelle bleiben unverändert.
-Von 1.4.0 auf 1.4.1 gibt es keine zusätzliche Datenbankmigration und keinen Modelldownload.
+1.4.2 korrigiert die Verarbeitung der tatsächlichen ONNX-Ausgaben der vortrainierten
+dieCamera-Würfelmodelle und ergänzt das vortrainierte Würfelwertmodell für W6-Ergebnisse.
+Beim Anlegen weiterer Szenen, NSCs, Quests oder Begegnungen schützt die Oberfläche den
+Datensatzwechsel, damit schnelle Eingaben nicht im zuvor geöffneten Eintrag landen.
+Die verwendeten JavaScript-Actions werden auf Node 24 aktualisiert.
+Die App und das native Paket verwenden weiterhin Node 22. Die bisherigen Tags `v1.4.0`
+und `v1.4.1` bleiben unverändert; die Korrekturen werden mit dem neuen Tag `v1.4.2` geprüft
+und veröffentlicht. Ein erneuter Lauf eines alten Tags übernimmt keine Änderungen aus `main`.
+Von 1.4.0 oder 1.4.1 auf 1.4.2 gibt es keine zusätzliche Datenbankmigration; SQLite-Schema 3
+bleibt unverändert. Für die Würfelkamera ergänzt `modelle wuerfel` das zusätzliche Modell samt
+Klassenliste (ca. 20,6 MB). Vorhandene Modelldateien bleiben erhalten und werden erneut geprüft.
 
 Nach Veröffentlichung des vollständigen Releases als Dienstbenutzer im bestehenden Ordner:
 
 ```sh
 cd ~/wuerfelchronist
 ./wuerfelchronist update
+./wuerfelchronist modelle wuerfel
 ./wuerfelchronist version
 ./wuerfelchronist status
 ```
@@ -110,10 +118,12 @@ Das Update erhält Daten und Konfiguration, einschließlich eines abweichenden P
 Beim Wechsel von 1.3.0 oder älter wird SQLite auf Schema 3 für persönliche Darstellungspräferenzen
 erweitert. Vor dem Update alle offenen Änderungen speichern und den Abgleich abschließen lassen;
 die vorherige Serversicherung
-behalten. Eine Neuinstallation und ein erneuter Download bereits installierter Modelle sind nicht
-nötig. Nach dem Update alle Tabs der App schließen und neu öffnen, damit derselbe Webstand aktiv
-ist. Browserdaten nicht löschen: Dort liegen unter anderem lokale Aufnahmen und Entwürfe.
-Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-141-aktualisieren).
+behalten. Eine Neuinstallation ist nicht nötig. Wer die Würfelkamera nicht verwendet, kann den
+Modellbefehl auslassen. Nach dem Update alle Tabs der App schließen und neu öffnen, damit derselbe
+Webstand aktiv ist. Die Würfelkamera einmal online öffnen und die ergänzten Dateien im Browser
+laden, bevor sie offline verwendet wird. Browserdaten nicht löschen: Dort liegen unter anderem
+lokale Aufnahmen und Entwürfe.
+Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-142-aktualisieren).
 
 ## Workflow-Prüfung
 
@@ -181,20 +191,17 @@ historisch gekennzeichnet. Sie ersetzen keine Prüfung dieses Arbeitsstands.
 
 Der Release-Workflow prüft nach dem Tag-Push zusätzlich die fertigen Archive auf Oracle Linux
 8/9/10. Neue Releases bleiben bis zum vollständigen und geprüften Asset-Upload Entwürfe.
-1.4.1 verlangt zusätzlich einen erfolgreichen UI-Workflow und weiterhin den echten Modelltest
-mit Originalgewichten. Pakettests, TypeScript und Web-Build des unveränderten Anwendungscodes
-aus 1.4.0 sind im [Handover](docs/HANDOVER.md) dokumentiert, ebenso die Workflowprüfung für 1.4.1.
-Die neue Browserreihe konnte hier wegen der abgewiesenen Browserinstallation und fehlendem
-Zugriff des Cloud-Browsers auf den lokalen Testserver nicht ausgeführt werden. Historische
-Browserergebnisse gelten nicht als Prüfung der neuen Oberfläche. Die echten Modellgewichte
-und Kamera-/Audiohardware benötigen weiterhin ihre eigene Prüfung.
-Version 1.4.1 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
+Auch 1.4.2 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
+Release-Stand. Der [Handover](docs/HANDOVER.md) dokumentiert die Ergebnisse und noch offenen
+Nachweise für diesen Stand; frühere Prüfergebnisse ersetzen diese Freigabe nicht.
+Kamera- und Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich
+erforderlich. Version 1.4.2 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.1`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.2`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 

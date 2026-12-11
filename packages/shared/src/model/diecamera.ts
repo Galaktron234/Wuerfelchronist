@@ -6,6 +6,7 @@ export const DIECAMERA_FILES = [
   'dice-shape.onnx', 'dice-shape.classes.json',
   'dice-value-glyph.onnx', 'dice-value-glyph.classes.json',
   'dice-value.onnx', 'dice-value.classes.json',
+  'dice-value-cls.onnx', 'dice-value-cls.classes.json',
 ] as const;
 export type DiceModelFile = typeof DIECAMERA_FILES[number];
 export const DIECAMERA_PATH = `${DIECAMERA_REPO}/${DIECAMERA_REVISION}`;

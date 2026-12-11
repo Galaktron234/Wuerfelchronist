@@ -1,8 +1,16 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.4.1** · Stand: **11.12.2026**.
+Version **1.4.2** · Stand: **11.12.2026**.
+
+Beim Anlegen einer Szene, eines NSCs, einer Quest oder einer Begegnung zeigt die App den
+neuen Editor erst nach dem Speichern und Seitenwechsel. So bleiben Eingaben dem richtigen
+Eintrag zugeordnet. Scheitert das Anlegen, bleibt eine sichtbare Fehlermeldung mit einem
+erneuten Versuch; der bisherige Eintrag bleibt erhalten.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
-1.4.1 korrigiert die Release-Workflows; Bedienung und Oberfläche aus 1.4.0 bleiben unverändert.
+1.4.2 korrigiert die Verarbeitung der vortrainierten Würfelmodelle, ergänzt deren W6-Werterkennung
+und aktualisiert die Release-Workflows. Nach dem Update die Würfelmodelle auf Server und Browser
+ergänzen; die Schritte stehen in der [Updateanleitung](INSTALLATION.md#bereits-installiert-auf-142-aktualisieren).
+Die Bedienung folgt der Oberfläche aus 1.4.0.
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
 **D&D 2024**. Gewürfelt wird weiter mit echten Würfeln: Die App fragt die Ergebnisse ab und
@@ -175,7 +183,7 @@ vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben 
 
 Mit installierten dieCamera-Modellen genügt die Schalenkalibrierung, um erste Typ- und
 Wertvorschläge ohne Anlernen zu erhalten. **Vortrainierte Erkennung** ist standardmäßig aktiv;
-beim ersten ruhigen Wurf werden die Gewichte vom eigenen Server geladen (ca. 183 MB).
+beim ersten ruhigen Wurf werden die Gewichte und Klassenlisten vom eigenen Server geladen (ca. 204 MB).
 Warte auf den Vorschlag oder trage Art und Wert sofort selbst ein. Die Modelle können keinen
 Spieler identifizieren; ordne ihn bei Bedarf selbst zu. Spätere Ergebnisse überschreiben keine
 manuellen Korrekturen. Bei knappen Ressourcen kann die Modellerkennung ausgeschaltet werden.

@@ -23,9 +23,9 @@ jobs:
     steps:
       - name: Temporären Datenpfad festlegen
         run: printf 'WUERFELCHRONIST_DATA_DIR=%s/dice-smoke\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: pnpm
@@ -52,3 +52,13 @@ jobs:
             sleep 1
           done
           pnpm exec playwright test -c e2e/diecamera-real.config.ts
+      - name: Fehlerdetails der Modellprüfung sichern
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dice-model-failure
+          path: |
+            test-results/
+            ${{ runner.temp }}/dice-server.log
+            ${{ runner.temp }}/dice-vite.log
+          if-no-files-found: ignore

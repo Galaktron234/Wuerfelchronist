@@ -23,7 +23,7 @@ jobs:
             architecture: arm64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Version prüfen
         if: startsWith(github.ref, 'refs/tags/')
         run: test "$GITHUB_REF_NAME" = "v$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
@@ -38,7 +38,7 @@ jobs:
             docker run --rm -v "$PWD/dist:/releases:ro" -v "$PWD/deployment/native:/scripts:ro" "oraclelinux:$oracle_version" \
               bash -c 'dnf -y install curl tar gzip findutils libstdc++ libgcc && bash /scripts/smoke-release.sh /releases/wuerfelchronist-*-linux-*.tar.gz'
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: wuerfelchronist-linux-${{ matrix.architecture }}
           path: |
@@ -55,8 +55,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
+          pattern: wuerfelchronist-linux-*
           path: dist
           merge-multiple: true
       - name: Release veröffentlichen

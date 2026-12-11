@@ -1,6 +1,6 @@
 // Dev-only page, not an application route or production entry point.
 import { DiceReaderClient } from '../src/lib/wuerfel/diecamera-client';
-import { dekodiereWert, dekodiereYolo, letterbox } from '../src/lib/wuerfel/diecamera-inferenz';
+import { dekodiereWert, dekodiereWuerfelWert, dekodiereYoloX, letterbox } from '../src/lib/wuerfel/diecamera-inferenz';
 import { initialisieren } from '../src/lib/wuerfel/diecamera-modelle';
 import type { Bild } from '../src/lib/wuerfel/bild';
 
@@ -11,10 +11,11 @@ async function contract() {
   const models = await initialisieren();
   try {
     const {daten, rahmen} = letterbox(blank);
-    // Force all three actual sessions to run, even if a blank image has no dice.
-    dekodiereYolo(await models.shape(daten, [1,3,640,640]), models.shapes, rahmen);
-    dekodiereYolo(await models.glyph(daten, [1,3,640,640]), models.glyphs, rahmen);
+    // Force all four actual sessions to run, even if a blank image has no dice.
+    dekodiereYoloX(await models.shape(daten, [1,3,640,640]), models.shapes, rahmen);
+    dekodiereYoloX(await models.glyph(daten, [1,3,640,640]), models.glyphs, rahmen);
     dekodiereWert(await models.value(new Float32Array(3*224**2), [1,3,224,224]), models.values, 'w20');
+    dekodiereWuerfelWert(await models.whole(new Float32Array(3*224**2), [1,3,224,224]), models.wholeValues, 'w6');
     return true;
   } finally { await models.release(); }
 }
@@ -31,4 +32,5 @@ async function read(base64: string) {
   return result;
 }
 export const smoke = {contract, read, stop: () => {client?.close(); client=null; error='';}};
+declare global { interface Window { diceSmoke: typeof smoke } }
 Object.assign(window, {diceSmoke: smoke});

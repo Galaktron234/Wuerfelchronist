@@ -2,7 +2,7 @@ import { Begegnung, dnd2024, type Abenteuer, type dsa5, type LibraryEntry } from
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/app-context';
 import { newId, removeDoc, saveData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
-import { SelectionPending, useViewSelection, ViewLoading } from '../lib/view-state';
+import { SelectionError, SelectionPending, useViewSelection, ViewLoading } from '../lib/view-state';
 import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungStarten, useAktiveSitzung } from '../lib/kampf';
 import { store } from '../lib/store';
 import { useSzenen } from './Abenteuer';
@@ -42,14 +42,13 @@ export function BegegnungenView() {
   const { abenteuerId } = useApp();
   const abenteuer = useDoc<Abenteuer>(abenteuerId);
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuerId ?? '__keins__');
-  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(begegnungen);
+  const { aktuell, warten, waehle: setSel, neu, busy, fehler } = useViewSelection(begegnungen);
   const [druck, setDruck] = useState(false);
   if (abenteuerId && abenteuer === undefined) return <ViewLoading title={l.titel} />;
   if (!abenteuer) return <><header className="page-header"><div className="page-heading-copy"><h1>{l.titel}</h1></div></header><p className="panel muted">{l.keinAbenteuer}</p></>;
   const anlegen = async () => {
     const id = newId('begegnung');
-    await saveData('begegnung', id, abenteuer.id, abenteuer.data.system, Begegnung.parse({ name: l.neue }));
-    neu(id);
+    await neu(id, () => saveData('begegnung', id, abenteuer.id, abenteuer.data.system, Begegnung.parse({ name: l.neue })));
   };
   return (
     <>
@@ -66,13 +65,14 @@ export function BegegnungenView() {
           <ul>
             {begegnungen.map((b) => (
               <li key={b.id}>
-                <button type="button" aria-current={b.id === aktuell?.id ? 'true' : undefined} onClick={() => setSel(b.id)}>{b.data.name}</button>
+                <button type="button" disabled={busy} aria-current={b.id === aktuell?.id ? 'true' : undefined} onClick={() => setSel(b.id)}>{b.data.name}</button>
               </li>
             ))}
           </ul>
-          <button type="button" className="add" onClick={() => void anlegen()}>{l.anlegen}</button>
+          <button type="button" className="add" disabled={busy} onClick={() => void anlegen()}>{l.anlegen}</button>
+          {fehler && <SelectionError />}
         </nav>
-        {warten ? <SelectionPending /> : aktuell ? <BegegnungEditor key={aktuell.id} begegnung={aktuell} abenteuer={abenteuer} l={l} /> : <p className="panel muted grow">{l.leer}</p>}
+        {warten ? <SelectionPending busy={busy} /> : aktuell ? <BegegnungEditor key={aktuell.id} begegnung={aktuell} abenteuer={abenteuer} l={l} /> : <p className="panel muted grow">{l.leer}</p>}
       </div>
     </>
   );

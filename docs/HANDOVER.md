@@ -1,8 +1,114 @@
 # Übergabe: Würfelchronist (Stand 11.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.1 (Release-Kandidat)**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.2 (Release-Kandidat)**. Bitte zuerst ganz lesen.
 
-## Aktueller Arbeitsstand 1.4.1: Release-Workflow korrigiert
+## Aktueller Arbeitsstand 1.4.2: Modellvertrag und Browserregressionen
+
+Ausgangspunkt ist Remote-main und Tag `v1.4.1` auf
+`e8c1684d7723ede115cceebeaf483c688157e402`. Die Änderungen entstehen in einer isolierten
+Arbeitskopie. Der Nutzer übernimmt den Patch, Push und neuen Tag selbst; weder Mac-Checkout
+noch VPS wurden verändert.
+
+### Befunde aus dem tatsächlichen GitHub-Lauf
+
+[Release-Lauf 48750204154](https://github.com/Galaktron234/Wuerfelchronist/actions/runs/48750204154):
+Workflow-Validierung und beide nativen Builds einschließlich Oracle-Linux-Prüfung bestanden.
+Der Modelljob scheiterte in `dekodiereYolo` mit „Unbekannter YOLOv8-Ausgabevertrag“.
+Die Node-20-Meldung war eine Warnung verwendeter Actions, kein Server-Startfehler.
+Der UI-Lauf meldete zusätzlich fünf fehlgeschlagene und neun bestandene Browserfälle;
+die anschließend vorgesehene neue UI/UX-Suite wurde wegen des ersten Fehlercodes nicht gestartet.
+
+### Korrekturen
+
+- **Originalmodelle:** Die gepinnten Artefakte sind tatsächlich YOLOX-Detektoren, trotz der
+  anderslautenden Modellkarte. `dekodiereYoloX` verarbeitet `[1,8400,11]` beziehungsweise
+  `[1,8400,10]` mit Objectness × Klassenwahrscheinlichkeit. Die bereits im Graph enthaltene
+  Grid-/Stride-Dekodierung und RGB/BGR-Umrechnung werden nicht wiederholt.
+- **W6-Werte:** Das Glyphmodell enthält nur fünf Würfelarten und keine W6-Klasse. Für W6
+  wird deshalb das veröffentlichte `dice-value-cls.onnx` derselben Revision ergänzt.
+  Das Netz liefert 60 bereits normalisierte Typ-/Wertwahrscheinlichkeiten. RGB-Vorverarbeitung
+  des Ganzwürfelnetzes und ImageNet-Vorverarbeitung des Glyphklassifikators sind getrennt;
+  beide Ausschnitte erhalten den vorgegebenen Rand von 10 %. Die übrigen Arten behalten
+  den Glyph-Weg. Es gibt keine Änderung an den Freigabeschwellen oder der Bildauswahl.
+- **Installation und Cache:** Acht statt sechs Dateien. Vorhandene Gewichte und Klassenlisten
+  werden gegen Upstream-Hashes geprüft und wiederverwendet; das neue Manifest wird erst
+  nach vollständiger Prüfung atomar veröffentlicht. Abgebrochene und parallele Upgrades
+  sowie die Erweiterung des bestehenden Browsercaches sind abgesichert.
+- **Actions:** Checkout, Node-Setup und pnpm-Setup verwenden v5, Artifact-Upload v6 und
+  Artifact-Download v7. Ihre offiziellen Manifeste deklarieren Node 24. Anwendungs-Node 22
+  bleibt unverändert. Publishing lädt ausschließlich die beiden Linux-Build-Artefakte.
+  Fehlgeschlagene Modell- und UI-Prüfungen archivieren Traces, Screenshots und Serverlogs.
+  Beide UI-Suiten laufen auch dann, wenn die erste scheitert; jeder Fehler hält den Job rot.
+- **UI-Rennen:** Beim Anlegen eines weiteren Eintrags war der bisherige Editor während des
+  asynchronen Speicherns und Routewechsels noch bearbeitbar. Die CI-Snapshots zeigen dadurch
+  überschriebenen Szenen-/NSC-Namen und zurückgesetzte NSC-Suche. Der gemeinsame Auswahlablauf
+  schützt diese Übergänge für Szenen, NSCs, Quests und Begegnungen. Szenenneuanlage und
+  automatischer Ausgang sind atomar; zuvor wird der Entwurf der bisherigen letzten Szene
+  gespeichert. Eine gerade als Endszene markierte Szene erhält so keinen falschen Ausgang.
+- **Browserfälle:** M1 wählt Kategorien über die tatsächlich vorhandene Combobox mit ihrem
+  zugänglichen Namen. M3 erhält eine vollständige eigene Importvorlage mit allen acht
+  Dokumenttypen und drei eigenen Bibliothekseinträgen; der Exporttest hängt damit nicht
+  mehr vom erfolgreichen Abschluss von M2 ab. Exportumfang und Verknüpfungen bleiben geprüft.
+
+### Verifikation und verbleibende Freigabe
+
+Die tatsächlichen Originaldateien der Revision
+`35480b868964b3044668d0d8fbb86b5e063ca409` wurden anhand veröffentlichter Hashes geprüft.
+Ein lokaler Lauf mit der Produktionsversion von `onnxruntime-web`/WASM und deaktiviertem Netz
+verarbeitete exakt die fünf unveränderten CI-Fotos verschiedener Aufnahmegeräte:
+
+| Art | Annotierte Würfel | Richtiger Typ | Richtiger Wert |
+| --- | ---: | ---: | ---: |
+| W4 | 3 | 3 | 1 |
+| W6 | 6 | 6 | 2 |
+| W8 | 3 | 3 | 3 |
+| W10 | 4 | 4 | 3 |
+| W12 | 3 | 3 | 2 |
+| W20 | 5 | 5 | 4 |
+
+Alle bestehenden Schwellen wurden erfüllt. Unabhängige parallele Modellsessions,
+deterministische Wiederholung sowie Freigeben und erneute Initialisierung aller vier Netze
+aus lokalen Bytes bestanden ebenfalls. Diese Bilder stammen aus dem öffentlichen
+Trainingskorpus; die Zahlen sind keine unabhängige Genauigkeitsmessung.
+Der reale Installer ergänzte bei sechs vorhandenen Originaldateien genau zwei Dateien
+(20.639.229 Bytes). Alle acht Artefakte umfassen 203.860.936 Bytes. Ein zweiter Aufruf mit
+ausdrücklich gesperrtem Netzwerk bestätigte alle Dateien ohne einen Netzaufruf.
+
+**Abschließender lokaler Prüfstand vom 11.12.2026:** Node 24.24.0, Corepack/pnpm 10.28.0,
+Installation mit unverändertem Lockfile. **443/443 Pakettests in 60 Dateien bestanden:**
+82 Shared, 71 Server, 290 Web. TypeScript aller drei Pakete sowie die separate strikte
+Prüfung sämtlicher E2E-Dateien und des Modell-Harness bestanden. Sieben neue UI-Regressionen
+prüfen verzögertes Anlegen/Navigieren, Wiederholung nach Fehlern, Transaktionsrollback,
+ungespeicherte Endszene, Kontowechsel und verspäteten Abschluss nach Unmount. Die Reproduktionen
+der falschen Szenen-/NSC-Zuordnung und der Endszene waren vor den jeweiligen Korrekturen rot.
+Die unabhängige Austauschvorlage ist schemageprüft: 17 Dokumente, acht Dokumenttypen,
+drei eigene Bibliothekseinträge; Exportumfang und umgeschriebene Szenenverknüpfungen stimmen.
+Playwright erkennt alle 14 bisherigen Browserfälle, zwölf UI/UX-Fälle und den echten Modellfall;
+das ist eine erfolgreiche Konfigurationsprüfung, kein ausgeführter Browserlauf.
+
+Der Web-Produktionsbuild einschließlich Service Worker bestand: 73 Dateien im Offline-Cache,
+Buildkennung `391b643f449253ab91d5`. Die bestehende Warnung über große JavaScript-Chunks bleibt
+sichtbar; Hauptchunk etwa 805 kB beziehungsweise 254 kB gzip. actionlint **1.7.12** prüfte alle
+Workflowdateien erfolgreich. Die tatsächliche neue UI-Exitlogik wurde mit beiden Erfolgsfällen
+und verschiedenen Fehlercodes geprüft: beide Suiten werden ausgeführt, jeder Fehler macht den
+Job rot. `git diff --check` ist sauber.
+
+Der Modelllauf verwendete WASM unter Node, keinen echten Browser. Ein lokaler
+Playwright-Browser ist hier nicht verfügbar; daher werden weder der vollständige neue
+Browserlauf noch physische Desktop-/Tablet-/Handytests behauptet. Das Browsergate bleibt
+Voraussetzung der Veröffentlichung. Offline-Session-Neustart in einer geladenen Seite
+belegt keinen vollständigen Browserneustart ohne Netz.
+
+### Veröffentlichung und bestehender VPS
+
+Patch auf 1.4.1 anwenden, main pushen und den neuen Tag **`v1.4.2`** erstellen. Die alten Tags
+nicht überschreiben. Erst nach bestandenen Pflichtgates und veröffentlichten vier Linux-Assets
+als Dienstbenutzer `./wuerfelchronist update` und anschließend einmal
+`./wuerfelchronist modelle wuerfel` ausführen. Der zweite Befehl ergänzt die fehlenden
+rund 20,6 MB. Danach alle App-Tabs neu öffnen und die Modelle pro Gerät einmal online laden.
+Schema 3, Benutzerdaten, Host-Nginx und der vorhandene Port `127.0.0.1:3200` bleiben erhalten.
+
+## Historischer Arbeitsstand 1.4.1: Release-Workflow korrigiert
 
 Ausgangspunkt ist Remote-main und Tag `v1.4.0` auf
 `af4c7b1381fa7734a78a41e72c10c2a17b01aa27`. Der Nutzer hat den UI-Patch übernommen;
@@ -393,7 +499,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.1` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.2` und pusht den Tag. Nach erfolgreicher CI müssen vier
   Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 

@@ -23,7 +23,7 @@ import { GlobaleMusterStatus, MusterAktionen } from './GlobaleWuerfelmuster';
 const L = {
   de: {
     titel: 'Würfelkamera', einleitung: 'Die Kamera schlägt Würfelart und Wert mit vortrainierten Modellen vor. Persönliche Würfelsätze sind optional. Prüfe jeden Wurf und bestätige ihn, bevor er am Spieltisch verwendet wird.',
-    modell: 'Vortrainierte Erkennung (dieCamera)', modellWartet: 'Lädt beim ersten ruhigen Wurf (ca. 183 MB Modelldaten).', modellLaedt: 'Modell wird geladen und initialisiert …', modellLiest: 'Würfel werden gelesen …', modellBereit: 'Vortrainierte Erkennung bereit.', modellFehler: 'Modell nicht verfügbar. Persönliche und globale Muster bleiben nutzbar.', modellRetry: 'Beim nächsten Wurf erneut versuchen', modellVorschlag: 'Modellvorschlag – bitte prüfen',
+    modell: 'Vortrainierte Erkennung (dieCamera)', modellWartet: 'Lädt beim ersten ruhigen Wurf (ca. 204 MB Modelldaten).', modellLaedt: 'Modell wird geladen und initialisiert …', modellLiest: 'Würfel werden gelesen …', modellBereit: 'Vortrainierte Erkennung bereit.', modellFehler: 'Modell nicht verfügbar. Persönliche und globale Muster bleiben nutzbar.', modellRetry: 'Beim nächsten Wurf erneut versuchen', modellVorschlag: 'Modellvorschlag – bitte prüfen',
     datenschutz: 'Bildverarbeitung und persönliche Würfelsätze bleiben auf diesem Gerät. Gemeinsame Merkmale werden nur nach deiner ausdrücklichen Zustimmung übertragen. Nur bestätigte Werte gelangen ins Logbuch. Die Kamera läuft beim Seitenwechsel weiter.',
     kameraHinweis: 'Externe USB-Webcam oder Handy als Webcam, möglichst senkrecht über der Schale und bei gleichmäßigem Licht.',
     starten: 'Kamera starten', startet: 'Kamera startet …', stoppen: 'Kamera aus', kamera: 'Kamera', kameraFehler: 'Die Kamera konnte nicht geöffnet oder verarbeitet werden. Prüfe Kamera und Browserberechtigung.',
@@ -55,7 +55,7 @@ const L = {
   },
   en: {
     titel: 'Dice camera', einleitung: 'The camera suggests die types and values with pretrained models. Personal dice sets are optional. Check and confirm each roll before using it at the table.',
-    modell: 'Pretrained recognition (dieCamera)', modellWartet: 'Loads on the first settled roll (approx. 183 MB of model data).', modellLaedt: 'Loading and initializing model …', modellLiest: 'Reading dice …', modellBereit: 'Pretrained recognition ready.', modellFehler: 'Model unavailable. Personal and shared templates remain available.', modellRetry: 'Retry on next roll', modellVorschlag: 'Model suggestion – check the result',
+    modell: 'Pretrained recognition (dieCamera)', modellWartet: 'Loads on the first settled roll (approx. 204 MB of model data).', modellLaedt: 'Loading and initializing model …', modellLiest: 'Reading dice …', modellBereit: 'Pretrained recognition ready.', modellFehler: 'Model unavailable. Personal and shared templates remain available.', modellRetry: 'Retry on next roll', modellVorschlag: 'Model suggestion – check the result',
     datenschutz: 'Image processing and personal dice sets stay on this device. Shared descriptors are sent only with your explicit consent. Only confirmed values enter the journal. The camera keeps running when you change pages.',
     kameraHinweis: 'Use an external USB webcam or phone as a webcam, preferably straight above the tray in even light.',
     starten: 'Start camera', startet: 'Starting camera …', stoppen: 'Camera off', kamera: 'Camera', kameraFehler: 'The camera could not be opened or processed. Check the camera and browser permission.',

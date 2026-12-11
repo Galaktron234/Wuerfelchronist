@@ -6,7 +6,6 @@ import type { smoke } from '../apps/web/test/diecamera-real';
 const source = 'https://huggingface.co/datasets/G-G-Games/diecamera-frames/resolve/5fca916/data/';
 const types = ['d4','d6','d8','d10','d12','d20'];
 type Frame = { file_name: string; camera: string; values_trusted: boolean; dice: {type:string; value:number; box:{x:number;y:number;w:number;h:number}}[] };
-type SmokeWindow = Window & {diceSmoke: typeof smoke};
 function overlap(a: {x:number;y:number;b:number;h:number}, b: Frame['dice'][number]['box']) {
   const inter=Math.max(0,Math.min(a.x+a.b,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
   return inter/(a.b*a.h+b.w*b.h-inter || 1);
@@ -30,15 +29,15 @@ test('real ONNX contract, six die types, multiple capture rigs, local workers an
   expect(new Set(selected.map(f=>f.camera)).size).toBeGreaterThan(1);
   try {
     await page.goto(`${baseURL}/test/diecamera-real.html`);
-    await page.waitForFunction(()=>!!(window as SmokeWindow).diceSmoke);
-    expect(await page.evaluate(()=> (window as SmokeWindow).diceSmoke.contract())).toBe(true);
+    await page.waitForFunction(()=>!!window.diceSmoke);
+    expect(await page.evaluate(()=> window.diceSmoke.contract())).toBe(true);
     const stats: Record<string,{total:number;type:number;value:number}> = Object.fromEntries(types.map(t=>[t,{total:0,type:0,value:0}]));
     const samples: {data:string; result:Awaited<ReturnType<typeof smoke.read>>}[] = [];
     for (const frame of selected) {
       const image=await fetch(source+frame.file_name,{signal:AbortSignal.timeout(90_000)});
       expect(image.ok, frame.file_name).toBe(true);
       const data=Buffer.from(await image.arrayBuffer()).toString('base64');
-      const result=await page.evaluate(data=>(window as SmokeWindow).diceSmoke.read(data),data);
+      const result=await page.evaluate(data=>window.diceSmoke.read(data),data);
       samples.push({data,result});
       for (const r of result) {
         expect(types).toContain(r.art.replace('w','d'));
@@ -67,18 +66,18 @@ test('real ONNX contract, six die types, multiple capture rigs, local workers an
     try {
       const secondPage=await other.newPage();
       await secondPage.goto(`${baseURL}/test/diecamera-real.html`);
-      await secondPage.waitForFunction(()=>!!(window as SmokeWindow).diceSmoke);
+      await secondPage.waitForFunction(()=>!!window.diceSmoke);
       const [a,b]=await Promise.all([
-        page.evaluate(data=>(window as SmokeWindow).diceSmoke.read(data),first.data),
-        secondPage.evaluate(data=>(window as SmokeWindow).diceSmoke.read(data),last.data),
+        page.evaluate(data=>window.diceSmoke.read(data),first.data),
+        secondPage.evaluate(data=>window.diceSmoke.read(data),last.data),
       ]);
       expect(a).toEqual(first.result); expect(b).toEqual(last.result);
     } finally {await other.close();}
-    // A warm worker needs no network. Stop it and also reopen the three actual
+    // A warm worker needs no network. Stop it and also reopen the four actual
     // sessions in the already-loaded page using only the verified model cache.
     await context.setOffline(true);
-    expect(await page.evaluate(data=>(window as SmokeWindow).diceSmoke.read(data),first.data)).toEqual(first.result);
-    await page.evaluate(()=> (window as SmokeWindow).diceSmoke.stop());
-    expect(await page.evaluate(()=> (window as SmokeWindow).diceSmoke.contract())).toBe(true);
+    expect(await page.evaluate(data=>window.diceSmoke.read(data),first.data)).toEqual(first.result);
+    await page.evaluate(()=> window.diceSmoke.stop());
+    expect(await page.evaluate(()=> window.diceSmoke.contract())).toBe(true);
   } finally {await context.close();}
 });

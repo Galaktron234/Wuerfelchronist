@@ -10,11 +10,18 @@ ort.env.wasm.wasmPaths = `${self.location.origin}/ort/`;
 
 export async function initialisieren() {
   const get = await modellDateien();
-  const klassen = async (f: DiceModelFile) => parseDiceClasses(JSON.parse(new TextDecoder().decode(await get(f))));
-  const shapes = await klassen('dice-shape.classes.json');
-  const glyphs = await klassen('dice-value-glyph.classes.json');
+  const klassen = async (f: DiceModelFile, family?: string) => {
+    const raw = JSON.parse(new TextDecoder().decode(await get(f)));
+    if (family && raw?.family !== family) throw new Error(`Unbekannte Detektorfamilie: ${f}`);
+    if (f === 'dice-value-cls.classes.json' && raw?.imgsz !== 224) throw new Error('Unbekannte Würfelklassifikator-Bildgröße.');
+    return parseDiceClasses(raw);
+  };
+  const shapes = await klassen('dice-shape.classes.json', 'yolox');
+  const glyphs = await klassen('dice-value-glyph.classes.json', 'yolox');
   const values = await klassen('dice-value.classes.json');
-  if (new Set(shapes.map(modellArt).filter(Boolean)).size !== 6 || values.length !== 21 || !Array.from({length: 21}, (_, n) => String(n)).every((n) => values.includes(n))) throw new Error('dieCamera-Klassenvertrag entspricht nicht dem dokumentierten Modell.');
+  const wholeValues = await klassen('dice-value-cls.classes.json');
+  const expectedWhole = [4, 6, 8, 10, 12, 20].flatMap((seiten) => Array.from({length: seiten}, (_, i) => `d${seiten}_${seiten === 10 ? i : i + 1}`));
+  if (shapes.length !== 6 || new Set(shapes.map(modellArt).filter(Boolean)).size !== 6 || glyphs.length !== 5 || !['d4', 'd8', 'd10', 'd12', 'd20'].every((s) => glyphs.includes(s)) || values.length !== 21 || !Array.from({length: 21}, (_, n) => String(n)).every((n) => values.includes(n)) || wholeValues.length !== expectedWhole.length || !expectedWhole.every((s) => wholeValues.includes(s))) throw new Error('dieCamera-Klassenvertrag entspricht nicht dem gepinnten Modell.');
   const sessions: ort.InferenceSession[] = [];
   async function modell(f: DiceModelFile): Promise<Modell> {
     const session = await ort.InferenceSession.create(new Uint8Array(await get(f)), {executionProviders: ['wasm']});
@@ -33,7 +40,7 @@ export async function initialisieren() {
   }
   try {
     // Sequential initialization bounds peak memory on phones and tablets.
-    const shape = await modell('dice-shape.onnx'), glyph = await modell('dice-value-glyph.onnx'), value = await modell('dice-value.onnx');
-    return {shape, glyph, value, shapes, glyphs, values, release: async () => { await Promise.allSettled(sessions.map((s) => s.release())); }};
+    const shape = await modell('dice-shape.onnx'), glyph = await modell('dice-value-glyph.onnx'), value = await modell('dice-value.onnx'), whole = await modell('dice-value-cls.onnx');
+    return {shape, glyph, value, whole, shapes, glyphs, values, wholeValues, release: async () => { await Promise.allSettled(sessions.map((s) => s.release())); }};
   } catch (error) { await Promise.allSettled(sessions.map((s) => s.release())); throw error; }
 }

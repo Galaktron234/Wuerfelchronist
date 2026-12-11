@@ -19,9 +19,10 @@ import {
 } from '@wuerfelchronist/shared';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApp } from '../lib/app-context';
+import { flushAutosave } from '../lib/autosave';
 import { newId, removeDoc, saveData, updateData, useAutosave, useDoc, useDocs, useLive, type Doc } from '../lib/docs';
 import { useDraft, useDraftFields, useDraftSubmit } from '../lib/drafts';
-import { SelectionPending, useViewSelection, useViewTab, ViewLoading } from '../lib/view-state';
+import { SelectionError, SelectionPending, useViewSelection, useViewTab, ViewLoading } from '../lib/view-state';
 import { store } from '../lib/store';
 import { normaliseThemeId, THEMES } from '../lib/themes';
 import { AbenteuerDruck } from './Druck';
@@ -436,7 +437,7 @@ export function useSzenen(abenteuerId: string | null): Doc<Szene>[] {
   return useMemo(() => [...szenen].sort((a, b) => a.data.nr - b.data.nr || a.data.titel.localeCompare(b.data.titel)), [szenen]);
 }
 
-function Liste<T>({ items, selected, onSelect, label, render, onAdd, addLabel }: {
+function Liste<T>({ items, selected, onSelect, label, render, onAdd, addLabel, busy = false, fehler = false }: {
   items: Doc<T>[];
   selected: string | null;
   onSelect(id: string): void;
@@ -444,17 +445,20 @@ function Liste<T>({ items, selected, onSelect, label, render, onAdd, addLabel }:
   render(d: Doc<T>, i: number): string;
   onAdd(): void;
   addLabel: string;
+  busy?: boolean;
+  fehler?: boolean;
 }) {
   return (
     <nav className="panel seiten-liste" aria-label={label}>
       <ul>
         {items.map((d, i) => (
           <li key={d.id}>
-            <button type="button" aria-current={d.id === selected ? 'true' : undefined} onClick={() => onSelect(d.id)}>{render(d, i)}</button>
+            <button type="button" disabled={busy} aria-current={d.id === selected ? 'true' : undefined} onClick={() => onSelect(d.id)}>{render(d, i)}</button>
           </li>
         ))}
       </ul>
-      <button type="button" className="add" onClick={onAdd}>{addLabel}</button>
+      <button type="button" className="add" disabled={busy} onClick={onAdd}>{addLabel}</button>
+      {fehler && <SelectionError />}
     </nav>
   );
 }
@@ -484,24 +488,30 @@ export function ProbeWaehlen({ system, onProbe }: { system: SystemId; onProbe(p:
 
 function SzenenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const szenen = useSzenen(abenteuer.id);
-  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(szenen);
+  const { aktuell, warten, waehle: setSel, neu, busy, fehler } = useViewSelection(szenen);
   const anlegen = async () => {
     const id = newId('szene');
     const nr = (szenen.at(-1)?.data.nr ?? 0) + 1;
-    await saveData('szene', id, abenteuer.id, abenteuer.data.system, Szene.parse({ titel: l.neueSzene, nr }));
-    neu(id);
-    // Vorherige letzte Szene führt automatisch hierher, wenn sie noch keinen Ausgang hat.
     const vorher = szenen.at(-1);
-    if (vorher && vorher.data.ausgaenge.length === 0 && !vorher.data.ende) {
-      await updateData<Szene>(vorher.id, (d) => (d.ausgaenge.length === 0 && !d.ende ? { ...d, ausgaenge: [id] } : d));
-    }
+    const db = store;
+    await neu(id, async () => {
+      if (vorher) await flushAutosave(db, vorher.id);
+      await db.transaction('rw', db.docs, async () => {
+        await db.saveDoc({type:'szene', id, parentId:abenteuer.id, system:abenteuer.data.system, deleted:false, data:Szene.parse({titel:l.neueSzene,nr})});
+        // Creation and the automatic exit either both commit or both roll back.
+        if (vorher) await db.updateDoc(vorher.id, (data) => {
+          const d = data as unknown as Szene;
+          return d.ausgaenge.length === 0 && !d.ende ? {...data,ausgaenge:[id]} : data;
+        });
+      });
+    });
   };
   const verschieben = (id: string, dir: -1 | 1) => szeneVerschieben(szenen, id, dir);
   return (
     <div className="arbeit">
-      <Liste items={szenen} selected={aktuell?.id ?? null} onSelect={setSel} label={l.szenen} render={(s, i) => `${i + 1} · ${s.data.titel}`} onAdd={() => void anlegen()} addLabel={l.szeneAnlegen} />
+      <Liste items={szenen} selected={aktuell?.id ?? null} onSelect={setSel} label={l.szenen} render={(s, i) => `${i + 1} · ${s.data.titel}`} onAdd={() => void anlegen()} addLabel={l.szeneAnlegen} busy={busy} fehler={fehler} />
       {warten ? (
-        <SelectionPending />
+        <SelectionPending busy={busy} />
       ) : aktuell ? (
         <SzeneEditor key={aktuell.id} szene={aktuell} abenteuer={abenteuer} szenen={szenen} l={l} onMove={(d) => void verschieben(aktuell.id, d)} />
       ) : (
@@ -750,16 +760,15 @@ function ProbenEditor({ system, proben, onChange, l }: { system: SystemId; probe
 function NscTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const nscs = useDocs<Nsc>('nsc', abenteuer.id);
   const sorted = useMemo(() => [...nscs].sort((a, b) => a.data.name.localeCompare(b.data.name)), [nscs]);
-  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(sorted);
+  const { aktuell, warten, waehle: setSel, neu, busy, fehler } = useViewSelection(sorted);
   const anlegen = async () => {
     const id = newId('nsc');
-    await saveData('nsc', id, abenteuer.id, abenteuer.data.system, Nsc.parse({ name: l.neuerNsc }));
-    neu(id);
+    await neu(id, () => saveData('nsc', id, abenteuer.id, abenteuer.data.system, Nsc.parse({ name: l.neuerNsc })));
   };
   return (
     <div className="arbeit">
-      <Liste items={sorted} selected={aktuell?.id ?? null} onSelect={setSel} label={l.nscs} render={(n) => n.data.name} onAdd={() => void anlegen()} addLabel={l.nscAnlegen} />
-      {warten ? <SelectionPending /> : aktuell && <NscEditor key={aktuell.id} nsc={aktuell} system={abenteuer.data.system} l={l} />}
+      <Liste items={sorted} selected={aktuell?.id ?? null} onSelect={setSel} label={l.nscs} render={(n) => n.data.name} onAdd={() => void anlegen()} addLabel={l.nscAnlegen} busy={busy} fehler={fehler} />
+      {warten ? <SelectionPending busy={busy} /> : aktuell && <NscEditor key={aktuell.id} nsc={aktuell} system={abenteuer.data.system} l={l} />}
     </div>
   );
 }
@@ -800,16 +809,15 @@ function NscEditor({ nsc, system, l }: { nsc: Doc<Nsc>; system: SystemId; l: Lx 
 
 function QuestTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const quests = useDocs<Quest>('quest', abenteuer.id);
-  const { aktuell, warten, waehle: setSel, neu } = useViewSelection(quests);
+  const { aktuell, warten, waehle: setSel, neu, busy, fehler } = useViewSelection(quests);
   const anlegen = async () => {
     const id = newId('quest');
-    await saveData('quest', id, abenteuer.id, abenteuer.data.system, Quest.parse({ titel: l.neueQuest }));
-    neu(id);
+    await neu(id, () => saveData('quest', id, abenteuer.id, abenteuer.data.system, Quest.parse({ titel: l.neueQuest })));
   };
   return (
     <div className="arbeit">
-      <Liste items={quests} selected={aktuell?.id ?? null} onSelect={setSel} label={l.quests} render={(q) => `${q.data.titel} (${l[q.data.status]})`} onAdd={() => void anlegen()} addLabel={l.questAnlegen} />
-      {warten ? <SelectionPending /> : aktuell && <QuestEditor key={aktuell.id} quest={aktuell} l={l} />}
+      <Liste items={quests} selected={aktuell?.id ?? null} onSelect={setSel} label={l.quests} render={(q) => `${q.data.titel} (${l[q.data.status]})`} onAdd={() => void anlegen()} addLabel={l.questAnlegen} busy={busy} fehler={fehler} />
+      {warten ? <SelectionPending busy={busy} /> : aktuell && <QuestEditor key={aktuell.id} quest={aktuell} l={l} />}
     </div>
   );
 }

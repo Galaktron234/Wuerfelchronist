@@ -19,9 +19,9 @@ jobs:
       WUERFELCHRONIST_SICHERUNG: aus
       WUERFELCHRONIST_UI_TEST_URL: http://127.0.0.1:3001
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: pnpm
@@ -42,13 +42,17 @@ jobs:
             if curl -fsS -o /dev/null http://127.0.0.1:3000/api/health && curl -fsS -o /dev/null http://127.0.0.1:3001/api/health; then break; fi
             sleep 1
           done
-          pnpm exec playwright test -c e2e/playwright.config.ts
-          pnpm exec playwright test -c e2e/ui-ux.config.ts
-      - uses: actions/upload-artifact@v4
+          status=0
+          pnpm exec playwright test -c e2e/playwright.config.ts --output=test-results/legacy || status=$?
+          pnpm exec playwright test -c e2e/ui-ux.config.ts --output=test-results/ui-ux || status=$?
+          exit "$status"
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ui-browser-results
           path: |
             test-results/
             playwright-report/
+            ${{ runner.temp }}/ui-legacy.log
+            ${{ runner.temp }}/ui-new.log
           if-no-files-found: ignore
