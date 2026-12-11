@@ -1,8 +1,50 @@
-# Übergabe: Würfelchronist (Stand 10.12.2026)
+# Übergabe: Würfelchronist (Stand 11.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.0 (Release-Kandidat)**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.1 (Release-Kandidat)**. Bitte zuerst ganz lesen.
 
-## Aktueller Arbeitsstand 1.4.0
+## Aktueller Arbeitsstand 1.4.1: Release-Workflow korrigiert
+
+Ausgangspunkt ist Remote-main und Tag `v1.4.0` auf
+`af4c7b1381fa7734a78a41e72c10c2a17b01aa27`. Der Nutzer hat den UI-Patch übernommen;
+der Release-Lauf scheitert jedoch bereits beim Parsen des aufgerufenen Modell-Workflows.
+
+**Ursache:** `.github/workflows/dice-model-test.yml` verwendet in `jobs.real-models.env`
+den Ausdruck `runner.temp`. Der Runner-Kontext ist an dieser Position nicht verfügbar.
+Die frühere allgemeine YAML-Prüfung erkennt diesen GitHub-spezifischen Fehler nicht.
+Die [offizielle Kontextliste](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability)
+unterscheidet ausdrücklich Job-Umgebung und Ausführungsschritte.
+
+**Korrektur:** Ein erster Ausführungsschritt schreibt den aus `RUNNER_TEMP` abgeleiteten
+Datenpfad nach `GITHUB_ENV`. Damit erhalten Modelldownload und Backend denselben Pfad.
+Die Kontrollen für Originalgewichte, Browseroberfläche und native Archive bleiben erforderlich.
+
+`workflow-lint.yml` prüft künftig alle Workflowdateien mit actionlint **1.7.12** auf Syntax,
+Ausdrücke und zulässige Kontexte. Der Linux-Download ist durch eine feste SHA-256-Prüfsumme
+abgesichert. Der Workflow läuft bei Änderungen auf main, Pull Requests, manuell und als
+Release-Voraussetzung. Zusätzliche Shell-/Python-Linter werden dabei nicht vorausgesetzt;
+die GitHub-Actions-Prüfungen sind vollständig aktiv.
+
+**Gezielte lokale Verifikation am 11.12.2026:**
+
+- Der originale Modell-Workflow wird von actionlint mit Exit 1 und genau dem unzulässigen
+  Runner-Kontext abgewiesen; alle vier korrigierten Workflowdateien bestehen mit Exit 0.
+- Der tatsächliche Initialisierungsschritt wurde mit normalem temporärem Pfad und mit
+  Leerzeichen ausgeführt. Beide nachfolgenden Testprozesse erhalten denselben Modellpfad.
+- Der vollständige neue Prüf-Schritt (Download, SHA-256-Prüfung, Entpacken und actionlint)
+  wurde zusätzlich unverändert aus der Workflowdatei ausgeführt und bestand.
+- Versionsangaben, Paket-JSON und Dokumentationsanker sind konsistent; `git diff --check` ist sauber.
+- Anwendungscode, Schema 3 und Modelle sind gegenüber 1.4.0 unverändert. Die unten aufgeführten
+  429 Pakettests und der Produktionsbuild gehören zum Lauf vom 10.12.2026; sie wurden für diesen
+  reinen Workflow-/Versionsnachtrag nicht als neue Vollprüfung wiederholt.
+
+**Veröffentlichung:** Den Korrekturpatch auf 1.4.0 anwenden, main pushen und anschließend den
+neuen Tag **`v1.4.1`** erstellen. `v1.4.0` nicht überschreiben: Ein Re-run des alten Tag-Laufs
+verwendet weiterhin dessen fehlerhafte Dateien. Erst nach erfolgreicher Release-Pipeline und
+vollständigen Linux-Assets auf dem VPS `./wuerfelchronist update` ausführen. Kein weiterer
+Modelldownload und keine zusätzliche Migration von Schema 3 nötig. Der Nutzer pusht selbst;
+durch diese Arbeitsumgebung wurden kein Tag, Release oder VPS verändert.
+
+## UI/UX-Stand 1.4.0
 
 Ausgangspunkt ist Remote-main **`e16f96207b74db56dad9d9d985ced25516a32544`** (1.3.0).
 Dieser Stand enthält die globale Würfelbibliothek und die dieCamera-Integration bereits.
@@ -351,8 +393,8 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.0` und pusht den Tag. Nach erfolgreicher CI müssen vier
-  Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. UI-Workflow und echter
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.1` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 
 ## Würfelkamera: Schritte 1 bis 4 implementiert

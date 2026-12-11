@@ -3,7 +3,7 @@
 > Standard für V1 ist die [native Installation mit Host-Nginx](INSTALLATION.md).
 > Diese Anleitung gilt ausschließlich bei bewusst gewähltem Containerbetrieb.
 
-**Version 1.4.0 (Release-Kandidat) · Dokumentationsstand: 10.12.2026.** Repository:
+**Version 1.4.1 (Release-Kandidat) · Dokumentationsstand: 11.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 `x86_64` oder `aarch64`/ARM64. Docker führt diese Varianten in seiner
@@ -12,8 +12,9 @@ Ein echter Start auf deinem VPS wurde durch die Dokumentationsprüfung nicht ers
 Vor einer Veröffentlichung müssen die Workflows **Oberfläche – Navigation und Darstellung**
 und **Würfelmodelle – echte Inferenz** sowie die nativen Linux-Builds erfolgreich sein.
 Die Versionsangabe allein bestätigt diese Prüfungen nicht.
-Paketinstallation, automatisierte Codeprüfungen, Typprüfung und Produktionsbuild konnten in der
-Arbeitsumgebung ausgeführt werden. Der Download echter Browser wurde mit HTTP 403 blockiert;
+Paketinstallation, automatisierte Codeprüfungen, Typprüfung und Produktionsbuild des unveränderten
+Anwendungscodes aus 1.4.0 konnten in der Arbeitsumgebung ausgeführt werden. Der Download echter
+Browser wurde mit HTTP 403 blockiert;
 echte Modellgewichte sind für diesen Arbeitsstand hier nicht verifiziert. Den aktuellen
 Prüfstand und die noch ausstehenden Nachweise beschreibt [HANDOVER.md](HANDOVER.md).
 
@@ -41,10 +42,10 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.4.0**.
+Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.4.1**.
 Alle technischen Kennungen verwenden den
 vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
-das lokale Image `wuerfelchronist:1.4.0`, der Verwaltungsbefehl `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.4.1`, der Verwaltungsbefehl `wuerfelchronist`,
 die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
 `WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
@@ -270,7 +271,7 @@ Gewichte (ca. 183 MB) separat beim ersten ruhigen Wurf im Browser; vorhandene Mu
 manuelle Eingabe funktionieren ohne diese Gewichte. Die globale Bibliothek aus Schema 2
 benötigt keine zusätzlichen Bildmodelldateien. Siehe [Würfelmodelle](WUERFELMODELLE.md).
 
-Beim UI-Update von **1.3.0 auf 1.4.0** bleiben die Modellrevision und Dateien unverändert;
+Beim Update von **1.3.0 oder 1.4.0 auf 1.4.1** bleiben die Modellrevision und Dateien unverändert;
 ein erneuter Modelldownload ist dafür nicht nötig. Ein neues Browsergerät muss die benötigten
 Modelle weiterhin beim ersten Gebrauch laden.
 
@@ -360,7 +361,11 @@ Nach fünf falschen Passwörtern ist ein Konto 15 Minuten gesperrt. Ein Admin bz
 
 ## Aktualisieren
 
-Für **1.4.0** zunächst die erfolgreichen UI- und Würfelmodellprüfungen des vorgesehenen
+1.4.1 korrigiert die Release-Workflows des fehlerhaften Tags `v1.4.0`. Die Oberfläche und
+Anwendungsfunktionen aus 1.4.0 bleiben unverändert. Für das korrigierte Release wird `v1.4.1`
+verwendet; ein erneuter Lauf des alten Tags übernimmt keine Änderungen aus `main`.
+
+Für **1.4.1** zunächst die erfolgreichen UI- und Würfelmodellprüfungen des vorgesehenen
 Repository-Stands prüfen. Die native Release-Pipeline veröffentlicht weiterhin erst nach allen
 Prüfungen und vier vollständigen Dateien: AMD64-/ARM64-Archiv sowie jeweils die SHA-256-Datei.
 Ein Docker-Build aus `main` wartet nicht automatisch auf diese Release-Freigabe.
@@ -387,13 +392,14 @@ Daten und Caddy-Volumes bleiben bei normalen Containerneustarts erhalten. `docke
 würde benannte Volumes löschen und gehört nicht zu diesem Updateablauf. Wer die Nginx-Alternative
 verwendet, behält deren zusätzliche `-f`-Optionen bei und aktualisiert/startet nur `app`.
 
-Version 1.4.0 verwendet **SQLite-Schema 3** für kontogebundene Themes und den ausdrücklichen
-Abenteuer-Override. Versionen 1.2.0/1.3.0 bringen Schema 2 mit; ältere 1.0.x-/1.1.0-Stände werden
-zunächst von Schema 1 auf 2 und anschließend auf 3 migriert. Bestehende Konten und Abenteuer
+Version 1.4.1 verwendet wie 1.4.0 **SQLite-Schema 3** für kontogebundene Themes und den ausdrücklichen
+Abenteuer-Override. Beim Wechsel von 1.4.0 gibt es keine zusätzliche Migration. Versionen
+1.2.0/1.3.0 bringen Schema 2 mit; ältere 1.0.x-/1.1.0-Stände werden zunächst von Schema 1 auf 2
+und anschließend auf 3 migriert. Bestehende Konten und Abenteuer
 bleiben erhalten. Die Sicherung vor dem Update aufbewahren: Für eine Rückkehr zu 1.3.0 oder
 älter werden sowohl das alte Image als auch die Vorab-Sicherung benötigt. Das alte Programm
 kann Schema 3 nicht öffnen. Die Rückkehr-Sicherung mit dem Verwaltungsbefehl des alten Images
-einspielen; der Wiederherstellungsbefehl aus 1.4.0 migriert ältere Sicherungen erneut auf Schema 3.
+einspielen; der Wiederherstellungsbefehl aus 1.4.1 migriert ältere Sicherungen erneut auf Schema 3.
 
 Die Navigation nutzt `#/…`-Adressen und benötigt keine zusätzlichen Nginx-Rewrite-Regeln.
 Nach dem Update offene Arbeit speichern, alle App-Tabs und App-Fenster schließen und erneut

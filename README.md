@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.4.0** (Release-Kandidat) · Dokumentationsstand: **10.12.2026** · Repository:
+Version **1.4.1** (Release-Kandidat) · Dokumentationsstand: **11.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -44,7 +44,7 @@ Freigegebene Vorlagen werden im Browser zwischengespeichert und ergänzen die pe
 Es werden keine Fotos, Spielerzuordnungen oder Würfe in der gemeinsamen Bibliothek gespeichert.
 Siehe [Architektur und Grenzen](docs/WUERFELBIBLIOTHEK.md).
 
-## Oberfläche in 1.4.0
+## Oberfläche seit 1.4.0
 
 Eine kompakte Kopfleiste hält Abenteuer und Regelsystem sichtbar; darunter liegt eine große
 Arbeitsfläche. **Spieltisch**, **Würfelkamera**, **Logbuch**, **Bibliothek** und **Vorbereitung**
@@ -90,7 +90,12 @@ beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vo
 GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
 liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
-## Update auf 1.4.0
+## Update auf 1.4.1
+
+1.4.1 korrigiert die GitHub-Actions-Konfiguration des Würfelmodelltests. Der bisherige Tag
+`v1.4.0` scheitert beim Parsen des Workflows; der korrigierte Stand wird unter `v1.4.1` geprüft
+und veröffentlicht. Die Oberfläche aus 1.4.0, SQLite-Schema 3 und Modelle bleiben unverändert.
+Von 1.4.0 auf 1.4.1 gibt es keine zusätzliche Datenbankmigration und keinen Modelldownload.
 
 Nach Veröffentlichung des vollständigen Releases als Dienstbenutzer im bestehenden Ordner:
 
@@ -102,12 +107,20 @@ cd ~/wuerfelchronist
 ```
 
 Das Update erhält Daten und Konfiguration, einschließlich eines abweichenden Ports wie 3200.
-1.4.0 ergänzt SQLite-Schema 3 für persönliche Darstellungspräferenzen. Vor dem Update alle
-offenen Änderungen speichern und den Abgleich abschließen lassen; die vorherige Serversicherung
+Beim Wechsel von 1.3.0 oder älter wird SQLite auf Schema 3 für persönliche Darstellungspräferenzen
+erweitert. Vor dem Update alle offenen Änderungen speichern und den Abgleich abschließen lassen;
+die vorherige Serversicherung
 behalten. Eine Neuinstallation und ein erneuter Download bereits installierter Modelle sind nicht
 nötig. Nach dem Update alle Tabs der App schließen und neu öffnen, damit derselbe Webstand aktiv
 ist. Browserdaten nicht löschen: Dort liegen unter anderem lokale Aufnahmen und Entwürfe.
-Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-140-aktualisieren).
+Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-141-aktualisieren).
+
+## Workflow-Prüfung
+
+`.github/workflows/workflow-lint.yml` prüft GitHub-Actions-Syntax und Ausdruckskontexte mit
+fest versioniertem actionlint. Sie läuft bei Workflowänderungen auf main und in Pull Requests
+sowie als Voraussetzung für die Veröffentlichung. Lokal mit actionlint 1.7.12:
+`actionlint -shellcheck= -pyflakes=`.
 
 ## Entwicklung
 
@@ -168,20 +181,20 @@ historisch gekennzeichnet. Sie ersetzen keine Prüfung dieses Arbeitsstands.
 
 Der Release-Workflow prüft nach dem Tag-Push zusätzlich die fertigen Archive auf Oracle Linux
 8/9/10. Neue Releases bleiben bis zum vollständigen und geprüften Asset-Upload Entwürfe.
-1.4.0 verlangt zusätzlich einen erfolgreichen UI-Workflow und weiterhin den echten Modelltest
-mit Originalgewichten. Pakettests, TypeScript und Web-Build wurden im aktuellen Arbeitsstand
-lokal ausgeführt; die genauen Ergebnisse stehen im [Handover](docs/HANDOVER.md).
+1.4.1 verlangt zusätzlich einen erfolgreichen UI-Workflow und weiterhin den echten Modelltest
+mit Originalgewichten. Pakettests, TypeScript und Web-Build des unveränderten Anwendungscodes
+aus 1.4.0 sind im [Handover](docs/HANDOVER.md) dokumentiert, ebenso die Workflowprüfung für 1.4.1.
 Die neue Browserreihe konnte hier wegen der abgewiesenen Browserinstallation und fehlendem
 Zugriff des Cloud-Browsers auf den lokalen Testserver nicht ausgeführt werden. Historische
 Browserergebnisse gelten nicht als Prüfung der neuen Oberfläche. Die echten Modellgewichte
 und Kamera-/Audiohardware benötigen weiterhin ihre eigene Prüfung.
-Version 1.4.0 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
+Version 1.4.1 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.0`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.1`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 

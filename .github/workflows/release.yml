@@ -6,6 +6,8 @@ on:
 permissions:
   contents: read
 jobs:
+  workflows:
+    uses: ./.github/workflows/workflow-lint.yml
   ui:
     uses: ./.github/workflows/ui-test.yml
   dice-models:
@@ -45,7 +47,7 @@ jobs:
           if-no-files-found: error
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, dice-models, ui]
+    needs: [build, dice-models, ui, workflows]
     runs-on: ubuntu-24.04
     concurrency:
       group: linux-release-publish-${{ github.ref }}

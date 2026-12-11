@@ -18,10 +18,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      WUERFELCHRONIST_DATA_DIR: ${{ runner.temp }}/dice-smoke
       WUERFELCHRONIST_DICE_ALL_BROWSERS: ${{ inputs.all_browsers && '1' || '0' }}
       WUERFELCHRONIST_SICHERUNG: aus
     steps:
+      - name: Temporären Datenpfad festlegen
+        run: printf 'WUERFELCHRONIST_DATA_DIR=%s/dice-smoke\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

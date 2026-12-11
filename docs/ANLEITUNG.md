@@ -1,7 +1,8 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.4.0** · Stand: **10.12.2026**.
+Version **1.4.1** · Stand: **11.12.2026**.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
+1.4.1 korrigiert die Release-Workflows; Bedienung und Oberfläche aus 1.4.0 bleiben unverändert.
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
 **D&D 2024**. Gewürfelt wird weiter mit echten Würfeln: Die App fragt die Ergebnisse ab und
