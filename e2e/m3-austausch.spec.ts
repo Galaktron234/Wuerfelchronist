@@ -60,7 +60,7 @@ test('M3: Abenteuer exportieren, als Kopie importieren, Backup', async ({ page }
   await expect(page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Ankunft in Wolfsfurt' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Szenen' }).getByRole('button', { name: '1 · Ankunft in Wolfsfurt' }).click();
   await expect(page.locator('.editor-side').getByText('2 · Die Mühle am Bach')).toBeVisible();
-  await page.getByRole('button', { name: 'Abenteuer wechseln' }).click();
+  await bereichOeffnen(page, 'Kampagnen & Abenteuer');
   await expect(kampagne.getByRole('listitem').filter({ hasText: vorlage.titel })).toHaveCount(2);
 
   // Komplett-Backup

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from 'react
 import { ACTIVE_APPEARANCE, AppearanceController, appearanceKey, appearanceStorage } from './appearance-state';
 import { applyTheme, knownThemeId, normaliseThemeId, themeFor } from './themes';
 
-type ActiveAppearance = { accountId?: string; themeId: string; route: string; source: 'account' | 'adventure' };
+type ActiveAppearance = { accountId?: string; themeId: string; route: string; source: 'account' | 'override' };
 
 function activeAppearance(): ActiveAppearance | null {
   let raw: string | null = null;
@@ -10,7 +10,7 @@ function activeAppearance(): ActiveAppearance | null {
   try {
     const value = JSON.parse(raw ?? appearanceStorage()?.getItem(ACTIVE_APPEARANCE) ?? 'null') as Record<string, unknown> | null;
     return value && (value.accountId === undefined || typeof value.accountId === 'string') && knownThemeId(value.themeId) && typeof value.route === 'string'
-      ? { accountId: value.accountId, themeId: normaliseThemeId(value.themeId), route: value.route, source: value.source === 'adventure' ? 'adventure' : 'account' } : null;
+      ? { accountId: value.accountId, themeId: normaliseThemeId(value.themeId), route: value.route, source: value.source === 'override' ? 'override' : 'account' } : null;
   } catch { return null; }
 }
 
@@ -40,13 +40,13 @@ export function useAppearance(accountId: string, adventureThemeId: string | null
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const active = activeAppearance();
   const route = location.href;
-  const heldAdventure = snapshot.allowAdventureTheme && adventureThemeId === undefined && active?.accountId === accountId && active.route === route && active.source === 'adventure';
-  const usesAdventure = snapshot.allowAdventureTheme && knownThemeId(adventureThemeId) || heldAdventure;
+  const heldAdventure = adventureThemeId === undefined && active?.accountId === accountId && active.route === route && active.source === 'override';
+  const usesAdventure = knownThemeId(adventureThemeId) || heldAdventure;
   const effectiveThemeId = heldAdventure ? normaliseThemeId(active!.themeId) : usesAdventure ? normaliseThemeId(adventureThemeId) : snapshot.themeId;
 
   useLayoutEffect(() => {
     applyTheme(themeFor(effectiveThemeId));
-    rememberActive({ accountId, themeId: effectiveThemeId, route, source: usesAdventure ? 'adventure' : 'account' });
+    rememberActive({ accountId, themeId: effectiveThemeId, route, source: usesAdventure ? 'override' : 'account' });
   }, [accountId, effectiveThemeId, adventureThemeId, route, usesAdventure]);
 
   useEffect(() => {
@@ -82,6 +82,5 @@ export function useAppearance(accountId: string, adventureThemeId: string | null
 
   return { ...snapshot, effectiveThemeId,
     setThemeId: (id: string) => controller.set({ themeId: normaliseThemeId(id) }),
-    setAllowAdventureTheme: (allowAdventureTheme: boolean) => controller.set({ allowAdventureTheme }),
   };
 }

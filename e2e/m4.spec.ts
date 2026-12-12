@@ -116,8 +116,6 @@ test('M4: Beispielabenteuer mit einem Klick laden', async ({ page }) => {
   await anmelden(page);
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   await bereichOeffnen(page, 'Kampagnen & Abenteuer');
-  const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
-  if (await wechseln.isVisible()) await wechseln.click();
   const imp = page.getByRole('region', { name: 'Abenteuer aus Datei importieren' });
   await imp.getByRole('button', { name: 'D&D 2024: Die Mine von Eschental' }).click();
   await expect(imp.getByRole('heading', { name: 'Die Mine von Eschental', level: 3, exact: true })).toBeVisible();

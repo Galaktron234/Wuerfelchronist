@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.4.4** (Release-Kandidat) · Dokumentationsstand: **12.12.2026** · Repository:
+Version **1.4.6** (Release-Kandidat) · Dokumentationsstand: **12.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -24,6 +24,19 @@ Wertvorschläge genutzt werden. Die Kamera läuft beim Wechsel zum Spieltisch we
 Ohne ausgewähltes Abenteuer stehen Kampagnenübersicht und allgemeine Einstellungen zur Verfügung.
 Nach der Auswahl folgen Bibliothek, Helden und alle Spielbereiche dem Regelsystem des Abenteuers.
 
+## Regelwerke aktualisieren
+
+Im Installationsordner genügt ein Befehl für beide Systeme.
+
+```sh
+./wuerfelchronist rules update
+```
+
+Der Befehl gleicht die mitgelieferten Versionen von D&D SRD und Optolith ab und lädt
+die erkennbaren Werteblöcke aus dem DSA5-Bestiarium der Regel-Wiki für die private Runde.
+Mit `--offline` prüft er nur die mitgelieferten Daten. Die Anwendung startet ohne Wiki-Abruf.
+[Quellen, Wiederaufnahme und Grenzen](docs/INSTALLATION.md#regelwerke-aktualisieren)
+
 ## Vortrainierte Würfelmodelle seit 1.3.0
 
 Kein eigenes Modelltraining erforderlich. Einmalig als Dienstbenutzer
@@ -44,13 +57,12 @@ Freigegebene Vorlagen werden im Browser zwischengespeichert und ergänzen die pe
 Es werden keine Fotos, Spielerzuordnungen oder Würfe in der gemeinsamen Bibliothek gespeichert.
 Siehe [Architektur und Grenzen](docs/WUERFELBIBLIOTHEK.md).
 
-## Oberfläche seit 1.4.0
+## Oberfläche in 1.4.6
 
-Eine kompakte Kopfleiste hält Abenteuer und Regelsystem sichtbar; darunter liegt eine große
-Arbeitsfläche. **Spieltisch**, **Würfelkamera**, **Logbuch**, **Bibliothek** und **Vorbereitung**
-sind direkt erreichbar, **Begegnungen** und **Helden** ergänzen die Navigation. Auf dem Tablet
-öffnet **Bereiche** die Auswahl. Aufnahme- und Kamerasteuerung bleiben außerhalb dieses Menüs
-erreichbar. Der Abgleichstatus steht am unteren Rand der Arbeitsfläche.
+Am Desktop steht die Navigation links, auf dem Tablet unter **Bereiche**.
+**Abenteuer** öffnet die Szenen, NSCs, Quests, Prüfung und Abenteuereinstellungen.
+Unter **Vorbereitung** findest du Bibliothek, Begegnungen, Helden und Würfelkamera.
+Du entscheidest, ob die Gruppe geöffnet bleibt. Der Browser merkt sich das pro Konto.
 
 Ein normaler Einstieg öffnet das Kampagnenregister. Ein Direktlink oder Neuladen erhält dagegen
 Abenteuer, Bereich, Unterreiter und ausgewählten Datensatz. Auch Zurück/Vorwärts im Browser
@@ -61,10 +73,12 @@ Konkurrierende Entwürfe werden sichtbar zur Entscheidung vorgelegt.
 
 **Pergament** und **Abendlicht** sind die beiden Darstellungen: helles Papier mit Siegelrot oder
 warme dunkle Flächen mit Kupfer. Die persönliche Auswahl wird mit dem Konto auf andere Geräte
-abgeglichen. Nur die ausdrücklich aktivierte Option **Darstellung des Abenteuers verwenden**
-erlaubt einem Abenteuer eine abweichende Darstellung. Alte Abenteuerfarben werden beim Lesen
-zugeordnet, ohne ihre Inhalte umzuschreiben. Lokale EB Garamond und Inter, feine Trennlinien und
-unterschiedlich breite Listen-/Detailbereiche bilden das gemeinsame Gestaltungssystem.
+abgeglichen. Alle Abenteuer folgen diesem Standard. Über **Abenteuer → Einstellungen**
+kannst du ein einzelnes Abenteuer anders gestalten. **Kontotheme** hebt die Ausnahme auf.
+Alte, automatisch beim Anlegen gesetzte Farben wirken sich nicht mehr aus.
+
+Die DSA5-Bibliothek startet mit **Alle Kategorien**. Der Optolith-Datensatz enthält 3.451
+Regeleinträge. Eigene NSCs und Kreaturen ergänzt du mit **Werteblock einfügen**.
 
 Die [Entscheidungen und Abnahmekriterien](docs/UI-UX-PLAN.md) halten den vereinbarten Umfang fest.
 
@@ -90,11 +104,10 @@ beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vo
 GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
 liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
-## Update auf 1.4.4
+## Update auf 1.4.6
 
-1.4.4 synchronisiert die offline gewählte Darstellung auch dann, wenn der Tab beim
-Wiederverbinden im Hintergrund ist oder der Browser das Online-Ereignis auslässt.
-Der Layouttest prüft Titel und Zusammenfassung im erneut geöffneten Logbuch.
+1.4.6 bündelt die Navigation, trennt Kontotheme und Abenteuerfarben und ermöglicht
+den Import eigener DSA5-Werteblöcke als NSC oder Kreatur.
 Das native Paket verwendet Node 22, SQLite-Schema 3 und die Würfelmodelle aus 1.4.2.
 
 Nach Veröffentlichung des vollständigen Releases als Dienstbenutzer im bestehenden Ordner:
@@ -115,7 +128,7 @@ behalten. Eine Neuinstallation ist nicht nötig. Wer die Würfelkamera von 1.4.1
 Webstand aktiv ist. Die Würfelkamera einmal online öffnen und die ergänzten Dateien im Browser
 laden, bevor sie offline verwendet wird. Browserdaten nicht löschen: Dort liegen unter anderem
 lokale Aufnahmen und Entwürfe.
-Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-144-aktualisieren).
+Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-145-aktualisieren).
 
 ## Workflow-Prüfung
 
@@ -183,17 +196,17 @@ historisch gekennzeichnet. Sie ersetzen keine Prüfung dieses Arbeitsstands.
 
 Der Release-Workflow prüft nach dem Tag-Push zusätzlich die fertigen Archive auf Oracle Linux
 8/9/10. Neue Releases bleiben bis zum vollständigen und geprüften Asset-Upload Entwürfe.
-Auch 1.4.4 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
+Auch 1.4.6 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
 Release-Stand. Der [Handover](docs/HANDOVER.md) dokumentiert die Ergebnisse und noch offenen
 Nachweise für diesen Stand; frühere Prüfergebnisse ersetzen diese Freigabe nicht.
 Kamera- und Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich
-erforderlich. Version 1.4.4 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
+erforderlich. Version 1.4.6 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.4`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.6`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 

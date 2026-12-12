@@ -11,14 +11,12 @@
         ? parse(localStorage.getItem(`wuerfelchronist.${active.accountId}.appearance`)) : null;
       if (typeof active.accountId === 'string') {
         own = own && typeof own === 'object' ? own : {};
-        for (const field of ['themeId', 'allowAdventureTheme']) {
-          const prefix = `wuerfelchronist.${active.accountId}.appearance`;
-          const intent = parse(localStorage.getItem(`${prefix}.intent.${field}`));
-          if (intent && typeof intent.id === 'string' && localStorage.getItem(`${prefix}.ack.${field}`) !== intent.id
-            && (field === 'themeId' ? ['aventurien', 'duester'].includes(intent.value) : typeof intent.value === 'boolean')) own[field] = intent.value;
-        }
+        const prefix = `wuerfelchronist.${active.accountId}.appearance`;
+        const intent = parse(localStorage.getItem(`${prefix}.intent.themeId`));
+        if (typeof intent?.id === 'string' && localStorage.getItem(`${prefix}.ack.themeId`) !== intent.id
+          && ['aventurien', 'duester'].includes(intent.value)) own.themeId = intent.value;
       }
-      const id = active.source === 'adventure' && own?.allowAdventureTheme === true && active.route === location.href
+      const id = active.source === 'override' && active.route === location.href
         ? active.themeId : own?.themeId ?? (active.accountId === undefined ? active.themeId : undefined);
       if (id === 'duester' || id === 'aventurien') theme = id;
     }

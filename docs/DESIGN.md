@@ -1,6 +1,6 @@
 # Würfelchronist: Gestaltung und Bedienkonzept
 
-Arbeitsstand **1.4.0** · **10.12.2026**.
+Arbeitsstand **1.4.6** · **12.12.2026**.
 
 Die Oberfläche ist ein persönlicher Arbeitsplatz für die Spielleitung. Aus den Referenzen
 D&D Beyond und Roll20 übernimmt das Konzept zwei gewünschte Eigenschaften: gut durchsuchbare
@@ -27,16 +27,10 @@ Dunkelgrau, helle Schrift und Kupfer. Die mittelalterliche Anmutung entsteht dur
 und die Schrift; Flächen bleiben ruhig und gut lesbar. Keine Neonverläufe, Glüheffekte oder
 Emoji-Navigation. Ein ausgewähltes Element ist auch an Beschriftung, Rahmen oder Form erkennbar.
 
-Die persönliche Auswahl wird im Konto gespeichert und auf dessen Geräte abgeglichen. Die
-Option **Darstellung des Abenteuers verwenden** ist zunächst ausgeschaltet. Erst nach bewusster
-Aktivierung darf das geöffnete Abenteuer die Darstellung bestimmen, auch in dessen allgemeinen
-Einstellungen. Ohne Abenteuer gilt wieder die persönliche Auswahl. Die Einstellungsseite benennt
-Auswahl, wirksame Darstellung und Ursprung getrennt.
-
-Die technischen IDs bleiben `aventurien` und `duester`. Bereits gespeicherte Werte `kueste` und
-`finsterwald` werden beim Lesen auf Pergament beziehungsweise Abendlicht abgebildet. Das lädt
-bestehende Abenteuer ohne eine Umschreibung ihrer Inhalte. Es gibt keine weiteren auswählbaren
-Farbvarianten.
+Das Kontotheme gilt für alle Bereiche. Nur eine ausdrücklich gespeicherte Auswahl
+unter **Abenteuer → Einstellungen** überschreibt es für dieses Abenteuer. **Kontotheme**
+hebt die Ausnahme auf. Die Übersicht und die persönlichen Einstellungen folgen dem Konto.
+Frühere automatisch zugewiesene Farben bleiben im Dokument erhalten und werden ignoriert.
 
 Ein externes Startskript setzt die bekannte Darstellung vor React und den ersten Styles.
 Die effektive Abenteuerdarstellung wird je Tab gesichert, damit ein anderes offenes Abenteuer
@@ -59,10 +53,9 @@ zeigt ausstehende oder fehlgeschlagene Übertragungen an.
 
 ## Arbeitsfläche und Navigation
 
-Die Kopfleiste enthält Produkt, aktives Abenteuer, Regelsystem und Konto. Die nächste Zeile
-führt unmittelbar zu Übersicht, Spieltisch, Würfelkamera, Logbuch, Bibliothek und Vorbereitung.
-Begegnungen und Helden bleiben erreichbar, ebenso Einstellungen und Abmelden. Eine dauerhafte
-Seitenleiste nimmt keinen Platz von der Arbeitsfläche weg.
+Ab 1281 px steht die Navigation links. Sie zeigt das aktive Abenteuer nur bei Auswahl.
+Unter **Vorbereitung** liegen Bibliothek, Begegnungen, Helden und Würfelkamera.
+Die Gruppe bleibt bei der Navigation und beim Neuladen im gewählten Zustand.
 
 Auf schmaleren Bildschirmen öffnet **Bereiche** dieselbe Navigation. Escape und Bereichswechsel
 schließen sie; danach erhält der passende Auslöser beziehungsweise Arbeitsbereich den Fokus.
@@ -72,7 +65,7 @@ Menü. Der Verbindungs- und Abgleichstatus mit dem Zugang zu Konflikten steht un
 | Bereich | Gewichtung |
 | --- | --- |
 | Übersicht | Breites Register mit Abenteuerzeilen; Import als schmalerer Nebenbereich |
-| Vorbereitung | Datensatzliste und größere Bearbeitungsfläche; Reiter für Szenen, NSCs, Quests und Prüfung |
+| Abenteuer | Datensatzliste und größere Bearbeitungsfläche; Reiter für Szenen, NSCs, Quests und Prüfung |
 | Spieltisch | Aktuelle Szene und Vorlesetext im Schwerpunkt; Kampf und Quests daneben oder darunter |
 | Würfelkamera | Große Kamerafläche; Einrichtung und Wurfprüfung klar zugeordnet |
 | Bibliothek | Kategorie und Suche über einer schmalen Ergebnisliste; breites Eintragsdetail |

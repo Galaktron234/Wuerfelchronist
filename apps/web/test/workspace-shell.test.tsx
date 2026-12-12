@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
   href: (section: string) => `#/abenteuer/a/${section}`,
   t: (key: string) => ({
     'nav.uebersicht': 'Kampagnen & Abenteuer', 'nav.spieltisch': 'Spieltisch', 'nav.wuerfelkamera': 'Würfelkamera',
-    'nav.logbuch': 'Logbuch', 'nav.bibliothek': 'Bibliothek', 'nav.begegnungen': 'Begegnungen', 'nav.helden': 'Helden',
+    'nav.vorbereitung': 'Vorbereitung', 'nav.abenteuer': 'Abenteuer', 'nav.logbuch': 'Logbuch', 'nav.bibliothek': 'Bibliothek', 'nav.begegnungen': 'Begegnungen', 'nav.helden': 'Helden',
     'nav.einstellungen': 'Einstellungen', 'einst.abmelden': 'Abmelden', 'status.online': 'Online',
     'status.offline': 'Offline', 'status.synchron': 'Alles synchronisiert', 'status.wartend': 'Änderungen ausstehend',
   } as Record<string, string>)[key] ?? key,
@@ -25,6 +25,7 @@ vi.mock('../src/views/Konflikte', () => ({ KonflikteKnopf: () => <button type="b
 
 const adventure = { id: 'a', data: Abenteuer.parse({ name: 'Die Salzstraße', system: 'dsa5' }), doc: { parentId: 'campaign' } } as Doc<Adventure>;
 beforeEach(() => {
+  localStorage.clear();
   state.section = 'spieltisch'; state.navigationPending = false; state.loggingOut = false;
   state.go.mockClear(); state.logout.mockClear();
   window.history.replaceState(null, '', '/#/abenteuer/a/spieltisch');
@@ -62,6 +63,24 @@ describe('Workspace shell', () => {
       expect(within(nav).queryByRole('link', { name })).toBeNull();
     }
     expect(view.queryByText('Kamera läuft')).toBeNull();
+  });
+
+  it('changes preparation only on explicit toggle, even across routes and reloads', () => {
+    const shell = () => <WorkspaceShell abenteuer={adventure}>Inhalt</WorkspaceShell>;
+    const view = render(shell());
+    const toggle = view.getByRole('button', { name: 'Vorbereitung' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(toggle);
+    state.section = 'helden';
+    view.rerender(shell());
+    expect(view.queryByRole('link', { name: 'Helden' })).toBeNull();
+    view.unmount();
+    const again = render(shell());
+    expect(again.queryByRole('link', { name: 'Helden' })).toBeNull();
+    fireEvent.click(again.getByRole('button', { name: 'Vorbereitung' }));
+    state.section = 'logbuch';
+    again.rerender(shell());
+    expect(again.getByRole('link', { name: 'Helden' })).toBeDefined();
   });
 
   it('keeps real destinations and modified clicks while routing a normal click', () => {

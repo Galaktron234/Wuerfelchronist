@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.4.4** · Stand: **12.12.2026**.
+Version **1.4.6** · Stand: **12.12.2026**.
 
 Beim Anlegen einer Szene, eines NSCs, einer Quest oder einer Begegnung zeigt die App den
 neuen Editor erst nach dem Speichern und Seitenwechsel. So bleiben Eingaben dem richtigen
@@ -11,8 +11,8 @@ Eine auf diesem Gerät bereits angemeldete Sitzung kann die Einstellungen auch o
 Änderst du offline das Theme, übernimmt die App deine Auswahl sofort. Sobald die Verbindung
 zurückkehrt, gleicht sie die Auswahl mit deinem Konto ab. Den Status siehst du unter
 **Einstellungen → Aussehen**.
-Die Schritte zum Aktualisieren stehen in der [Updateanleitung](INSTALLATION.md#bereits-installiert-auf-144-aktualisieren).
-Die Bedienung folgt der Oberfläche aus 1.4.0.
+Die Schritte zum Aktualisieren stehen in der [Updateanleitung](INSTALLATION.md#bereits-installiert-auf-145-aktualisieren).
+Die geladene Version steht am Ende der Einstellungen.
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und
 **D&D 2024**. Gewürfelt wird weiter mit echten Würfeln: Die App fragt die Ergebnisse ab und
@@ -35,10 +35,10 @@ am Tisch lässt sich alles sofort ändern.
 ## Navigation
 
 Ohne geöffnetes Abenteuer stehen **Kampagnen & Abenteuer** und **Einstellungen** zur Verfügung.
-Mit einem Abenteuer erreichst du **Spieltisch**, **Würfelkamera**, **Logbuch**, **Bibliothek** und
-**Vorbereitung** direkt. **Begegnungen** und **Helden** stehen daneben. Vorbereitung öffnet die
-Szenen, NSCs, Quests und Einstellungen des Abenteuers. Alle Spielbereiche verwenden das
-Regelsystem des gewählten Abenteuers; Name und System bleiben oben sichtbar.
+Am Desktop steht die Navigation links. **Abenteuer** öffnet Szenen, NSCs, Quests, Prüfung
+und Abenteuereinstellungen. **Spieltisch** und **Logbuch** sind direkt erreichbar.
+Unter **Vorbereitung** findest du **Bibliothek**, **Begegnungen**, **Helden** und **Würfelkamera**.
+Nur du öffnest und schließt diese Gruppe. Der Browser merkt sich den Zustand pro Konto.
 
 Auf kleinen Bildschirmen öffnet der Knopf **Bereiche** die Navigation. Nach einem Bereichswechsel
 wird sie wieder geschlossen und der Arbeitsbereich erhält den Tastaturfokus. Mit Escape lässt
@@ -68,12 +68,12 @@ gehört zu deinem Konto und wird auf dessen Geräte abgeglichen. Der angezeigte 
 ob die Übertragung abgeschlossen ist. Ohne Verbindung gilt deine Auswahl sofort auf diesem
 Gerät und wird später erneut abgeglichen.
 
-**Darstellung des Abenteuers verwenden** ist zunächst ausgeschaltet. Aktivierst du diese Option,
-verwendet ein geöffnetes Abenteuer seine eigene Darstellung; ohne Abenteuer gilt deine
-persönliche Auswahl. Die Einstellungsseite benennt die tatsächlich verwendete Darstellung und
-ihren Ursprung. Die Abenteuerdarstellung änderst du unter **Vorbereitung → Einstellungen**.
-Ältere Varianten werden den beiden aktuellen Darstellungen zugeordnet: Küste zu Pergament,
-Finsterwald zu Abendlicht.
+Alle Abenteuer folgen zunächst dem Kontotheme, unabhängig vom Regelsystem. Unter
+**Abenteuer → Einstellungen** kannst du für das aktuelle Abenteuer **Pergament** oder
+**Abendlicht** festlegen. Wähle **Kontotheme**, damit es wieder deiner allgemeinen Auswahl
+folgt. Die Übersicht und die persönlichen Einstellungen zeigen immer das Kontotheme.
+Früher automatisch zugewiesene Farben werden ignoriert. Prüfe alte individuelle Ausnahmen
+nach dem Update und wähle sie bei Bedarf erneut.
 
 ## Vorbereitung
 
@@ -96,8 +96,7 @@ Bei einem Importfehler bleiben Datei und Ziel für einen erneuten Versuch ausgew
 schließt die Vorschau.
 
 Das Regelsystem des Abenteuers bestimmt Kategorien, Regeldaten und Importfunktionen; ein separater
-Systemwechsel in der Bibliothek entfällt. Mit *Abenteuer wechseln* oder *Abenteuer schließen*
-kehrst du zur Übersicht zurück. Beim Wechsel werden Kamera und gegebenenfalls laufende Audioaufnahme gestoppt;
+Systemwechsel in der Bibliothek entfällt. Unter **Kampagnen & Abenteuer** öffnest du ein anderes Abenteuer oder wählst **Abenteuer schließen**. Beim Wechsel werden Kamera und gegebenenfalls laufende Audioaufnahme gestoppt;
 bei einer Aufnahme oder offenen Kamerawürfen erfolgt vorher eine Nachfrage. Ein laufender Spielabend
 bleibt erhalten und kann später fortgesetzt werden. Innerhalb eines Abenteuers bleiben Kamera und Aufnahme
 bei Seitenwechseln aktiv. Auch vor Beginn eines Spielabends bestätigte neue Kamerawürfe bleiben dem gewählten Abenteuer zugeordnet. Im Abenteuer gibt es die Reiter:
@@ -111,10 +110,17 @@ bei Seitenwechseln aktiv. Auch vor Beginn eines Spielabends bestätigte neue Kam
   begründest du es als **SL-Entscheid**, dann verschwindet die Warnung.
 - *Einstellungen*: Helden der Gruppe, Stufen (D&D) und Theme des Abenteuers.
 
-**Bibliothek**: Über **Kategorie** und Suche nur Regeldaten und eigene Werteblöcke des gewählten Systems (Optolith für DSA5, SRD 5.2.1 für D&D) durchsuchen. Einträge bleiben über Abenteuer desselben Systems hinweg wiederverwendbar. Eigene Gegner legst
-du mit *Werteblock einfügen* an: Text aus Regelwiki oder Abenteuer kopieren, „Werte erkennen“,
-Quelle angeben, speichern. Regelverstöße zeigt die App wie Optolith an; jede Regel ist zum
-Nachlesen verlinkt.
+**Bibliothek** zeigt für DSA5 anfangs **Alle Kategorien**. Suche beispielsweise nach
+„Adlerauge“ oder „Dolch“. Die 3.451 Optolith-Einträge enthalten keine fertigen NSC- oder
+Kreaturenwerte. Mit dem [Regelupdate](INSTALLATION.md#regelwerke-aktualisieren) ergänzt die
+Serververwaltung NSCs und Kreaturen aus der Regel-Wiki. Suche danach etwa „Gardist“ oder
+„Waldwolf“. Vergleiche bei Warnungen die erkannten Werte unter **Notizen und Quellenwerte**
+mit der Vorlage. Wähle in **Begegnungen** einen Eintrag über **Gegner aus der Bibliothek** aus.
+
+Unter **Werteblock einfügen** wählst du **NSC** oder **Kreatur**, fügst den
+Text ein, klickst auf **Werte erkennen** und gibst die Quelle an. Nach dem Speichern
+öffnet sich die passende Kategorie. Figuren unter **Abenteuer → NSCs** bleiben Teil der
+Geschichte und können mit einem Werteblock verknüpft werden. D&D verwendet die SRD 5.2.1.
 
 Ungültige Datenstrukturen werden beim Speichern oder Dateiimport abgewiesen. Bereits vorhandene
 fehlerhafte Einträge zeigen eine Warnung und ihre Originaldaten; sie bleiben erhalten. Korrigiere
@@ -155,13 +161,13 @@ Kampf und Quests stehen daneben, auf kleineren Bildschirmen darunter. Jede Szene
 - **Quests** abhaken oder unter **Neue Quest** ergänzen. **Ziel hinzufügen** legt ein weiteres
   Ziel an. **Schnellnotiz** erreichst du mit der Taste `N`.
 - **Aufnahme** (optional): nimmt den Abend auf und läuft beim Wechsel zwischen den Bereichen
-  weiter. Aufnahmestatus und Stoppknopf stehen unter der Kopfleiste, auch bei geschlossenem **Bereiche**-Menü. Beim Beenden
+  weiter. Aufnahmestatus und Stoppknopf stehen bei der Navigation, auch bei geschlossenem **Bereiche**-Menü. Beim Beenden
   des Spielabends oder Abmelden wird die Aufnahme gestoppt und gespeichert. Das Audio bleibt
   auf deinem Gerät.
 
 ## Würfelkamera
 
-Unter **Würfelkamera** in der Hauptnavigation richtest du
+Unter **Vorbereitung → Würfelkamera** richtest du
 eine Kamera über der Schale ein. Die App erkennt still liegende Würfel, schlägt Spieler und Werte
 vor und übernimmt ausschließlich bestätigte Werte. Manuelle Eingaben bleiben überall möglich.
 
@@ -240,7 +246,7 @@ bestätigen. Ein einzelner Zehnerwürfel kann nicht versehentlich als normaler W
 
 ### Am Spieltisch verwenden
 
-Die Kamera läuft beim Wechsel zwischen Bereichen weiter. Unter der Kopfleiste findest du
+Die Kamera läuft beim Wechsel zwischen Bereichen weiter. Bei der Navigation findest du
 Status, Prüfknopf und *Kamera aus*, auch bei geschlossenem **Bereiche**-Menü. Am Spieltisch kannst du ausstehende Würfe unter
 *Kamerawürfe prüfen* direkt bestätigen. In den jeweiligen Eingaben wählst du anschließend einen
 **bestätigten Wurf** aus und klickst auf *Werte übernehmen*:

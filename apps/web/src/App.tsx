@@ -126,8 +126,8 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(state: LocalLogou
   const geladen = useDoc<Abenteuer>(route.abenteuerId);
   const abenteuer = geladen?.doc.type === 'abenteuer' && (geladen.data.system === 'dsa5' || geladen.data.system === 'dnd2024') ? geladen : null;
   const system = abenteuer?.data.system ?? null;
-  const appearance = useAppearance(user.id, route.abenteuerId
-    ? (geladen === undefined || (!abenteuer && initialSync === 'loading') ? undefined : abenteuer?.data.themeId ?? null)
+  const appearance = useAppearance(user.id, route.abenteuerId && route.section !== 'uebersicht' && route.section !== 'einstellungen'
+    ? (geladen === undefined || (!abenteuer && initialSync === 'loading') ? undefined : abenteuer?.data.themeOverride ?? null)
     : null);
   const sitzung = useAktiveSitzung(abenteuer?.id ?? null);
   const heldenIds = useLive(async () => system ? (await accountStore.docs.where('type').equals('held').toArray()).filter((d) => !d.deleted && d.system === system).map((d) => d.id) : [], [accountStore.name, system], [] as string[]);

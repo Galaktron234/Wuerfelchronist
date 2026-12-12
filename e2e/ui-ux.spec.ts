@@ -58,20 +58,24 @@ test('Theme bleibt bei Refresh, Navigation und parallelen Tabs korrekt; Abenteue
   await theme(other, 'aventurien');
   await savedAppearance(page);
   await bereichOeffnen(page, 'Abenteuer');
+  await expect(page.getByRole('button', { name: 'Abenteuer wechseln' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
-  await page.getByRole('radio', { name: /Abendlicht/ }).check();
+  await expect(page.getByRole('radio', { name: /Kontotheme/ })).toBeChecked();
+  await page.getByRole('radio', { name: 'Abendlicht', exact: true }).check();
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
-  await theme(page, 'aventurien');
-  await bereichOeffnen(page, 'Einstellungen');
-  await page.getByRole('checkbox', { name: 'Darstellung des Abenteuers verwenden' }).check();
-  await savedAppearance(page);
   await theme(page, 'duester');
-  await expect(page.getByRole('radio', { name: /Pergament/ })).toBeChecked();
-  await expect(page.getByText('Aktuell angezeigt:', { exact: false })).toContainText('Vorgabe des geöffneten Abenteuers');
+  await theme(other, 'aventurien');
+  await bereichOeffnen(page, 'Bibliothek');
+  await theme(page, 'duester');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bibliothek' })).toBeVisible();
   await theme(page, 'duester');
-  await page.getByRole('checkbox', { name: 'Darstellung des Abenteuers verwenden' }).uncheck();
+  await bereichOeffnen(page, 'Einstellungen');
+  await savedAppearance(page);
+  await theme(page, 'aventurien');
+  await expect(page.getByRole('radio', { name: /Pergament/ })).toBeChecked();
+  await bereichOeffnen(page, 'Abenteuer');
+  await page.getByRole('radio', { name: /Kontotheme/ }).check();
   await theme(page, 'aventurien');
   await other.close();
 });
@@ -168,7 +172,7 @@ test('Darstellung folgt dem Konto auf weiteren Geräten, übersteht Offline-Relo
     await bereichOeffnen(page, 'Einstellungen');
     await savedAppearance(page);
     await theme(page, 'aventurien');
-    await expect(page.getByRole('checkbox', { name: 'Darstellung des Abenteuers verwenden' })).not.toBeChecked();
+    await expect(page.getByRole('radio', { name: /Pergament/ })).toBeChecked();
   } finally { await Promise.all([secondDevice.close(), gateway?.close()]); }
 });
 
@@ -236,4 +240,56 @@ test('Desktop und Tablet: beide Themes, sichtbare Aktionen, kein Seitenüberlauf
       }
     }
   }
+});
+
+test('Navigation, Abstände und Ausrichtung in Übersicht, Sicherung und Begegnungen', async ({ page }) => {
+  await login(page, await createAccount());
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+  await expect(nav.locator('.workspace-context')).toHaveCount(0);
+  await abenteuerAnlegen(page, 'Am Fluss', 'dsa5', 'Zollbrücke');
+  await bereichOeffnen(page, 'Kampagnen & Abenteuer');
+  const action = page.getByRole('button', { name: 'Neues Abenteuer', exact: true });
+  const measure = () => action.evaluate((el) => {
+    const css = getComputedStyle(el);
+    const { width, height } = el.getBoundingClientRect();
+    return [css.paddingLeft, css.paddingRight, css.paddingTop, css.paddingBottom, width, height];
+  });
+  await action.waitFor();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const before = await measure();
+  expect(before[0]).toBe(before[1]);
+  expect(parseFloat(String(before[0]))).toBeGreaterThanOrEqual(12);
+  await action.hover();
+  expect(await measure()).toEqual(before);
+  await bereichOeffnen(page, 'Einstellungen');
+  const backup = page.locator('.backup-actions');
+  await expect(backup).toBeVisible();
+  expect(await backup.evaluate((el) => {
+    const a = el.querySelector('button')!.getBoundingClientRect();
+    const b = el.querySelector('input')!.getBoundingClientRect();
+    return Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+  })).toBeLessThanOrEqual(1);
+  await bereichOeffnen(page, 'Begegnungen');
+  const empty = page.locator('.arbeit > p.panel');
+  await expect(empty).toBeVisible();
+  expect(await empty.evaluate((el) => Math.abs(el.getBoundingClientRect().top -
+    el.parentElement!.querySelector('nav')!.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
+  await bereichOeffnen(page, 'Helden');
+  await expect(page.getByRole('heading', { name: 'Helden' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('tablist')).toHaveCount(0);
+  await expect(page.getByRole('main').getByText(/Würfelkamera/)).toHaveCount(0);
+  const menu = nav.getByRole('button', { name: 'Bereiche' });
+  if (await menu.isVisible()) await menu.click();
+  const group = nav.getByRole('button', { name: 'Vorbereitung' });
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await group.click();
+  await bereichOeffnen(page, 'Abenteuer');
+  await page.getByRole('tab', { name: 'Quests' }).click();
+  await expect(page.getByRole('tab', { name: 'Quests' })).toHaveAttribute('aria-selected', 'true');
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Quests' })).toHaveAttribute('aria-selected', 'true');
+  if (await menu.isVisible()) await menu.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await group.click();
+  await expect(nav.getByRole('link', { name: 'Helden', exact: true })).toBeVisible();
 });

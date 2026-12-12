@@ -276,7 +276,7 @@ describe('Zwei kontrastreiche Themes und Initialisierung vor React', () => {
     const script = readFileSync('public/theme-init.js', 'utf8');
     const document = { documentElement: { dataset: {} as Record<string, string>, style: {} as Record<string, string> } };
     localStorage.setItem(appearanceKey('one'), JSON.stringify({ themeId: 'aventurien', allowAdventureTheme: true }));
-    localStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'duester', route: 'https://table.test/#/abenteuer/a/logbuch', source: 'adventure' }));
+    localStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'duester', route: 'https://table.test/#/abenteuer/a/logbuch', source: 'override' }));
     runInNewContext(script, { localStorage, document, location: { href: 'https://table.test/#/abenteuer/a/logbuch' } });
     expect(document.documentElement.dataset.theme).toBe('duester');
     expect(document.documentElement.style.colorScheme).toBe('dark');
@@ -289,12 +289,15 @@ describe('Zwei kontrastreiche Themes und Initialisierung vor React', () => {
     const document = { documentElement: { dataset: {} as Record<string, string>, style: {} as Record<string, string> } };
     const route = 'https://table.test/#/abenteuer/a/logbuch';
     localStorage.setItem(appearanceKey('one'), JSON.stringify({ themeId: 'aventurien', allowAdventureTheme: true }));
-    sessionStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'duester', route, source: 'adventure' }));
-    localStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'aventurien', route: 'https://table.test/#/abenteuer/b/logbuch', source: 'adventure' }));
+    sessionStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'duester', route, source: 'override' }));
+    localStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'aventurien', route: 'https://table.test/#/abenteuer/b/logbuch', source: 'override' }));
     runInNewContext(script, { localStorage, sessionStorage, document, location: { href: route } });
     expect(document.documentElement.dataset.theme).toBe('duester');
-    // Disabling adventure colors in another tab must take effect before React paints.
+    // An explicit choice survives account preference changes, but pre-upgrade automatic colors do not.
     localStorage.setItem(appearanceKey('one'), JSON.stringify({ themeId: 'aventurien', allowAdventureTheme: false }));
+    runInNewContext(script, { localStorage, sessionStorage, document, location: { href: route } });
+    expect(document.documentElement.dataset.theme).toBe('duester');
+    sessionStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'duester', route, source: 'adventure' }));
     runInNewContext(script, { localStorage, sessionStorage, document, location: { href: route } });
     expect(document.documentElement.dataset.theme).toBe('aventurien');
   });

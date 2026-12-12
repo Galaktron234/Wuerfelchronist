@@ -28,8 +28,6 @@ test('M3: spontan leiten und danach das Logbuch füllen', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
 
   await bereichOeffnen(page, 'Kampagnen & Abenteuer');
-  const wechseln = page.getByRole('button', { name: 'Abenteuer wechseln' });
-  if (await wechseln.isVisible()) await wechseln.click();
   await page.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
   await page.getByLabel('Neue Kampagne').fill('Gassen von Gareth');
   await page.getByRole('button', { name: 'Anlegen' }).first().click();

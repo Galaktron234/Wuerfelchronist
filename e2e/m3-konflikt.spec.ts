@@ -30,8 +30,6 @@ test('M3: Konflikt zwischen zwei Geräten sichtbar machen und lösen', async ({ 
   const navL = laptop.getByRole('navigation', { name: 'Hauptnavigation' });
 
   await bereichOeffnen(laptop, 'Kampagnen & Abenteuer');
-  const wechseln = laptop.getByRole('button', { name: 'Abenteuer wechseln' });
-  if (await wechseln.isVisible()) await wechseln.click();
   await laptop.getByRole('button', { name: 'Neue Kampagne', exact: true }).click();
   await laptop.getByLabel('Neue Kampagne').fill('Konfliktprobe');
   await laptop.getByRole('button', { name: 'Anlegen' }).first().click();
@@ -81,7 +79,7 @@ test('M3: Konflikt zwischen zwei Geräten sichtbar machen und lösen', async ({ 
 
   // Laptop bekommt die Kopie beim nächsten Abgleich
   await laptop.reload();
-  await bereichOeffnen(laptop, 'Vorbereitung');
+  await bereichOeffnen(laptop, 'Abenteuer');
   await laptop.getByRole('tab', { name: 'Quests' }).click();
   await expect(laptop.getByRole('navigation', { name: 'Quests' }).getByRole('button', { name: 'Der rostige Schlüssel (Kopie)' })).toBeVisible({ timeout: 20_000 });
 });

@@ -27,6 +27,7 @@ export WUERFELCHRONIST_PASSWORT='Nur-ein-Testpasswort-123'
 "$node" --import tsx scripts/wuerfelchronist.ts konto smoke Smoke
 unset WUERFELCHRONIST_PASSWORT
 curl --noproxy '*' -fsS "$url/api/setup" | grep -q '"needsSetup":false'
+"$node" --import tsx scripts/wuerfelchronist.ts rules update --offline
 "$node" --import tsx scripts/wuerfelchronist.ts sichern
 kill "$pid"; wait "$pid"; pid=''
 backup=$(find "$work/data/sicherungen" -name '*.db.gz' -print -quit)

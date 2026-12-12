@@ -1,8 +1,44 @@
 # Übergabe: Würfelchronist (Stand 12.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.4 (Release-Kandidat)**.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.6 (Release-Kandidat)**.
 
-## Arbeitsstand 1.4.4 – Logbuch und Kontoabgleich
+## Arbeitsstand 1.4.6 – Navigation, Kontotheme und DSA5
+
+Basis ist `v1.4.4` (`fc0c5a5`). Die Desktopnavigation steht links. Der Zustand von
+**Vorbereitung** ist lokal pro Konto gespeichert. Die Heldenansicht enthält ausschließlich
+Heldenfunktionen. Die Einstellungen zeigen die geladene Version.
+
+Nur `themeOverride` im Abenteuer weicht vom Kontotheme ab. Die alten Felder `themeId` im
+Abenteuer und `allowAdventureTheme` im Kontodatensatz bleiben lesbar, beeinflussen diese
+Auswahl aber nicht mehr. Frühere automatische und bewusste Zuweisungen waren nicht
+unterscheidbar. Alte Ausnahmen müssen daher einmal neu gewählt werden. SQLite bleibt auf Schema 3.
+
+DSA5 startet mit allen Kategorien. Der gebündelte Optolith-Import liefert 3.451 Einträge
+ohne NSCs und Kreaturen. Der Server vergleicht den gespeicherten Importzähler mit den vorhandenen
+Regeldaten. Die Eingabe eigener Werteblöcke unterscheidet NSC und Kreatur.
+
+Der CLI-Befehl `rules update` lädt zusätzlich das DSA5-Bestiarium. Die Unterseiten werden über
+die Contao-Menüklasse `ulSubMenu` entdeckt und aus `#main` gelesen. Online wird der Wiki-Stand
+neu abgefragt. Die beiden lokalen Pakete bleiben auf den im Release ausgelieferten Versionen.
+Nur Werteblöcke mit MU, positiven LeP und Initiative werden übernommen. Eindeutige parallele
+Erfahrungsstufen werden getrennt, beschreibende Änderungen mit „statt“ bleiben als Quellenangabe.
+Fehlende Angaben sind anhand der Quelle zu prüfen. Ein geänderter URL-Pfad kann zu einem neuen
+Eintrag führen. Quellen ohne aktuellen Treffer bleiben für bestehende Verweise erhalten.
+Die Regel-Wiki bietet hier HTML, keine zugesicherte API. Bei Layoutänderungen die Tests in
+`apps/server/test/regelwiki.test.ts` mit eigenen Beispielen erweitern. Keine Originalseiten einchecken.
+
+Lokal bestanden 456 Pakettests, die TypeScript-Prüfungen einschließlich E2E, der Web-Build
+und die CLI-Regressionstests. Alle 14 bestehenden Chromium-Fälle und 15 UI-Fälle in Chromium,
+Firefox und WebKit bestanden. Lokal kam ein separater Chromium-153-Build zum Einsatz.
+Die Stichprobe aus 29 echten Wiki-Seiten umfasste den Index, alle 17 Hauptkategorien,
+vier Unterkategorien und sieben Detailseiten. Daraus entstanden neun Werteblöcke.
+Die drei Browser zeigten Gardist und Waldwolf in der Bibliothek und in einer Begegnung.
+Der Offline-Test trennte bei WebKit die Verbindung zum lokalen Testserver über den TCP-Proxy,
+da Playwrights Offline-Schalter bei WebKit einen internen Fehler auslöste.
+Ein synthetischer Test mit 1.200 Einträgen prüfte wiederholte Übernahme und Einzeländerung.
+Offen bleiben ein vollständiger Live-Abruf, der reale Modelltest und die nativen Oracle-Linux-Builds.
+
+## Historischer Arbeitsstand 1.4.4 – Logbuch und Kontoabgleich
 
 Im [Release-Lauf für v1.4.3](https://github.com/Galaktron234/Wuerfelchronist/actions/runs/48771780053)
 auf `5fb84fb` bestanden die Workflowprüfung, beide nativen Builds, die Modellprüfung,
@@ -544,7 +580,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.4` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.6` und pusht den Tag. Nach erfolgreicher CI müssen vier
   Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 

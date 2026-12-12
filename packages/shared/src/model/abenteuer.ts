@@ -42,7 +42,9 @@ export const SlEntscheid = z.object({
 export const Abenteuer = z.object({
   name: z.string().min(1),
   system: SystemId,
-  themeId: z.string().default('aventurien'),
+  // Older releases assigned themeId automatically. Only an explicit override changes the account theme.
+  themeId: z.string().optional(),
+  themeOverride: z.enum(['aventurien', 'duester']).nullable().optional(),
   beschreibung: z.string().default(''),
   kapitel: z.array(Kapitel).default([]),
   /** Helden-Dokumente, die in diesem Abenteuer spielen. */

@@ -28,7 +28,7 @@ RUN pnpm install --frozen-lockfile --prod --filter @wuerfelchronist/server...
 # ---------- 3. Laufzeit ----------
 FROM node:${NODE_VERSION}
 LABEL org.opencontainers.image.title="Würfelchronist" \
-      org.opencontainers.image.version="1.4.4" \
+      org.opencontainers.image.version="1.4.6" \
       org.opencontainers.image.source="https://github.com/Galaktron234/Wuerfelchronist"
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

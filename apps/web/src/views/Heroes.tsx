@@ -62,7 +62,7 @@ function SystemHelden({ system }: { system: SystemId }) {
 }
 
 function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
-  const { locale, online, t, go } = useApp();
+  const { locale, online, t } = useApp();
   const l = L[locale];
   const [selected, setSelected] = useViewItem();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -171,7 +171,6 @@ function HeldenListe({ db, system }: { db: LocalStore; system: SystemId }) {
           <p className="eyebrow">{t(`system.${system}`)}</p>
           <h1>{l.titel}</h1>
         </div>
-        <button type="button" className="quiet-action" onClick={() => go('wuerfelkamera')}>{locale === 'de' ? 'Würfelkamera öffnen' : 'Open dice camera'}</button>
         {system === 'dsa5' ? <>
         <input ref={fileRef} type="file" accept=".json,application/json" className="sr-only" aria-label={l.importieren} onChange={(e) => void onFile(e)} />
         <button type="button" className="primary" disabled={busy} onClick={() => fileRef.current?.click()}>{l.importieren}</button>

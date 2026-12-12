@@ -89,7 +89,9 @@ describe('Kampagnenregister', () => {
     act(() => { fireEvent.submit(north.getByRole('form', { name: 'Abenteuer anlegen' })); fireEvent.submit(north.getByRole('form', { name: 'Abenteuer anlegen' })); });
     await waitFor(() => expect(view.onOpen).toHaveBeenCalledOnce());
     const [stored] = await db.docs.where('type').equals('abenteuer').toArray();
-    expect(stored).toMatchObject({ id: view.onOpen.mock.calls[0]![0], parentId: 'north', system: 'dnd2024', data: { name: 'Der letzte Pass', themeId: 'duester' } });
+    expect(stored).toMatchObject({ id: view.onOpen.mock.calls[0]![0], parentId: 'north', system: 'dnd2024', data: { name: 'Der letzte Pass' } });
+    expect(stored?.data.themeOverride).toBeUndefined();
+    expect(stored?.data.themeId).toBeUndefined();
   });
 
   it('behält Öffnen und Exportieren in der Zeile und löscht eine Kampagne erst nach Bestätigung', async () => {

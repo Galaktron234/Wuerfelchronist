@@ -2,7 +2,11 @@
 
 Stand: 10. Dezember 2026. Ausgangspunkt: `e16f962` (1.3.0).
 
-## Verbindliche Entscheidungen aus dem Interview
+Die folgenden Entscheidungen dokumentieren den ursprünglichen Stand. Seit 1.4.6 gilt
+das [aktuelle Bedienkonzept](DESIGN.md) mit linker Desktopnavigation, manuell schaltbarer
+Vorbereitung und einzelnen Ausnahmen vom Kontotheme.
+
+## Entscheidungen aus dem Interview
 
 Würfelchronist bleibt ein Werkzeug für die Spielleitung. Ein normaler Einstieg öffnet die
 Kampagnen- und Abenteuerübersicht. Ein vorhandener Direktlink oder Refresh behält dagegen

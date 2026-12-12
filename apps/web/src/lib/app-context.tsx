@@ -9,8 +9,6 @@ export interface AppState {
   setLocale(l: Locale): void;
   themeId: string;
   setThemeId(id: string): void;
-  allowAdventureTheme?: boolean;
-  setAllowAdventureTheme?(allow: boolean): void;
   effectiveThemeId?: string;
   appearanceStatus?: 'loading' | 'synced' | 'pending' | 'error';
   appearanceStorageError?: boolean;

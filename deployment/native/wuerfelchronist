@@ -13,6 +13,7 @@ Würfelchronist – Verwaltung
   start | stop | restart | status | logs [--follow] | version
   backup [--list]              Datenbanksicherung erstellen/auflisten
   restore DATEI               Datenbank bei gestopptem Dienst wiederherstellen
+  rules update [--offline]    Regelwerke und online das DSA5-Bestiarium aktualisieren
   update [VERSION | ARCHIV]   Offizielles Release oder geprüftes lokales Archiv installieren
   konto NAME "Anzeigename" [--admin] | passwort NAME | konten | modelle [sprache | wuerfel | MODELL]
 Konfiguration: ~/wuerfelchronist/configuration/environment
@@ -22,7 +23,7 @@ esac
 case "$command" in
   status) check_manager; manager status "$SERVICE" --no-pager || exit $?; show_endpoint || fail 'Dienst ist noch nicht bereit.';;
   logs) [[ $# == 0 || ( $# == 1 && $1 == --follow ) ]] || fail 'Aufruf: logs [--follow]'; exec journalctl --user -u "$SERVICE" -n 100 --no-pager "$@";;
-  start|stop|restart|backup|restore|update|konto|passwort|konten|modelle)
+  start|stop|restart|backup|restore|update|konto|passwort|konten|modelle|rules)
     check_manager
     exec 9>"$ROOT/state/management.lock"
     flock -n 9 || fail 'Ein anderer Verwaltungsvorgang läuft.'
@@ -54,7 +55,7 @@ case "$command" in
         if ! admin wiederherstellen "$restore_work/selected.db.gz"; then fail 'Wiederherstellung fehlgeschlagen. Dienst bleibt gestoppt; Logs und Sicherungen prüfen.'; fi
         if ((running)); then manager start "$SERVICE"; wait_ready; else printf 'Dienst bleibt gestoppt. Mit start starten.\n'; fi;;
       update) source "$(dirname "$(readlink -f "$0")")/update.sh"; update_release "$@";;
-      konto|passwort|konten|modelle) admin "$command" "$@";;
+      konto|passwort|konten|modelle|rules) admin "$command" "$@";;
     esac;;
   *) fail "Unbekannter Befehl: $command (siehe help)";;
 esac

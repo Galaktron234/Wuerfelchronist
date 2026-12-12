@@ -9,13 +9,21 @@ import { AufnahmeStatus } from './Aufnahme';
 import { KonflikteKnopf } from './Konflikte';
 import { KameraStatus } from './WuerfelKamera';
 
-const WORKSPACE_SECTIONS: Section[] = ['spieltisch', 'wuerfelkamera', 'logbuch', 'bibliothek', 'abenteuer'];
-const PREPARATION_SECTIONS: Section[] = ['begegnungen', 'helden'];
+const WORKSPACE_SECTIONS: Section[] = ['abenteuer', 'spieltisch', 'logbuch'];
+const PREPARATION_SECTIONS: Section[] = ['bibliothek', 'begegnungen', 'helden', 'wuerfelkamera'];
 
 /** Navigation owns no camera, recording or editor state; those outlive page changes. */
 export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteuer> | null; children: ReactNode }) {
   const { t, user, locale, section, go, href, online, pending, loggingOut, navigationPending, logout } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
+  const preparationKey = `wuerfelchronist.${user.id}.preparation-open`;
+  const [preparationOpen, setPreparationOpen] = useState(() => {
+    try { return localStorage.getItem(preparationKey) !== 'false'; } catch { return true; }
+  });
+  const togglePreparation = () => {
+    setPreparationOpen(!preparationOpen);
+    try { localStorage.setItem(preparationKey, String(!preparationOpen)); } catch { /* Keep the tab state. */ }
+  };
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -57,13 +65,10 @@ export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteu
       mainRef.current?.focus({ preventScroll: true });
     }
   };
-  const label = (target: Section) => target === 'abenteuer'
-    ? locale === 'de' ? 'Vorbereitung' : 'Preparation'
-    : t(`nav.${target}` as UiKey);
   const link = (target: Section, className = 'workspace-link') => (
     <a key={target} className={className} href={destination(target)} onClick={(event) => navigate(event, target)}
       aria-current={section === target ? 'page' : undefined}>
-      {label(target)}
+      {t(`nav.${target}` as UiKey)}
     </a>
   );
 
@@ -82,14 +87,11 @@ export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteu
             <a className="workspace-brand" href={destination('uebersicht')} onClick={(event) => navigate(event, 'uebersicht')}>
               <ZeichenKlein size={26} /><span>{APP_NAME[locale]}</span>
             </a>
-            {abenteuer ? (
+            {abenteuer && (
               <a className="workspace-context" href={destination('abenteuer')} onClick={(event) => navigate(event, 'abenteuer')}>
                 <span className="workspace-context-meta">{kampagne?.data.name ? `${kampagne.data.name} · ` : ''}{abenteuer.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'}</span>
                 <strong>{abenteuer.data.name}</strong>
               </a>
-            ) : (
-              <div className="workspace-context"><span className="workspace-context-meta">{locale === 'de' ? 'Spielleitung' : 'Game master'}</span>
-                <strong>{locale === 'de' ? 'Deine Abenteuer' : 'Your adventures'}</strong></div>
             )}
             <div className="workspace-identity"><span>{user.displayName || user.username}</span>{user.displayName && user.displayName !== user.username && <small>{user.username}</small>}</div>
             <button ref={menuRef} type="button" className="workspace-menu-toggle" aria-expanded={menuOpen}
@@ -103,8 +105,13 @@ export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteu
               {link('uebersicht')}
               {abenteuer && WORKSPACE_SECTIONS.map((target) => link(target))}
             </div>
-            {abenteuer && <div className="workspace-secondary" role="group" aria-label={locale === 'de' ? 'Weitere Vorbereitung' : 'More preparation'}>
-              {PREPARATION_SECTIONS.map((target) => link(target))}
+            {abenteuer && <div className="workspace-preparation">
+              <button type="button" className="workspace-link" aria-expanded={preparationOpen} aria-controls="preparation-links" onClick={togglePreparation}>
+                {t('nav.vorbereitung')}
+              </button>
+              <div id="preparation-links" className="workspace-secondary" hidden={!preparationOpen}>
+                {PREPARATION_SECTIONS.map((target) => link(target))}
+              </div>
             </div>}
             <div className="workspace-account">
               {link('einstellungen')}

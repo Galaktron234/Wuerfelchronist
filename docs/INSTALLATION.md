@@ -1,19 +1,19 @@
-# Würfelchronist 1.4.4 – Installation auf Oracle Linux
+# Würfelchronist 1.4.6 – Installation auf Oracle Linux
 
 Stand: 12.12.2026 · [Repository](https://github.com/Galaktron234/Wuerfelchronist) ·
 Standard: natives Linux-Release mit eigenem Benutzer und Host-Nginx.
 Die [Docker-Variante](INSTALLATION-DOCKER.md) ist optional und für diese Anleitung nicht erforderlich.
 
-**Stand 1.4.4 ist ein Release-Kandidat.** Diese Anleitung beschreibt den vorbereiteten Stand,
+**Stand 1.4.6 ist ein Release-Kandidat.** Diese Anleitung beschreibt den vorbereiteten Stand,
 keine bereits erfolgte Veröffentlichung oder Installation. Vor dem Release müssen die
 Workflow-Validierung, UI-Browserprüfung, Prüfung der echten Würfelmodelle und native Linux-Builds erfolgreich sein.
 
-## Bereits installiert: auf 1.4.4 aktualisieren
+## Bereits installiert: auf 1.4.6 aktualisieren
 
-1.4.4 verbessert den Kontoabgleich nach einer Offline-Änderung der Darstellung.
+1.4.6 verwendet das Kontotheme als Standard und speichert Ausnahmen einzeln im Abenteuer.
 Das native Paket enthält Node 22.
 
-Sobald das Release **v1.4.4** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
+Sobald das Release **v1.4.6** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
 per SSH als `wuerfelchronist` anmelden und im bestehenden Installationsordner ausführen:
 
 ```sh
@@ -24,25 +24,30 @@ cd ~/wuerfelchronist
 ./wuerfelchronist status
 ```
 
-`version` muss danach **1.4.4** anzeigen. Das Update erhält Datenbank, Modelle und
+`version` muss danach **1.4.6** anzeigen. Das Update erhält Datenbank, Modelle und
 `configuration/environment`; den Installationsassistenten nicht erneut ausführen. Beim bestehenden
 VPS bleibt **127.0.0.1:3200** mit Host-Nginx bestehen. Die neue Navigation verwendet Adressen
 mit `#/…`; dafür sind keine Änderungen an Nginx erforderlich.
 
-Seit 1.4.0 verwendet die App **SQLite-Schema 3**; 1.4.4 ergänzt keine weitere Migration.
-Konten, Abenteuer und bestehende Würfelmerkmale bleiben erhalten. Das Schema enthält die kontogebundene Darstellung mit ausdrücklich aktivierbaren
-Abenteuer-Themes. Bei älteren Installationen erfolgt die Migration beim ersten Start:
+Seit 1.4.0 verwendet die App **SQLite-Schema 3**; 1.4.6 ergänzt keine weitere Migration.
+Konten, Abenteuer und bestehende Würfelmerkmale bleiben erhalten. Die Voreinstellung gehört zum Konto,
+eine Ausnahme zum jeweiligen Abenteuer. Nach dem Update alle Würfelchronist-Tabs und
+installierten App-Fenster schließen und die Anwendung neu öffnen. Unten in den Einstellungen
+steht die geladene Version. Bei einem abweichenden Stand zuerst die installierte Version,
+das Nginx-Ziel und offene Fenster prüfen. Browserdaten mit lokalen Entwürfen nicht löschen.
 
-| Ausgangsstand | Migration auf 1.4.4 |
+Bei älteren Installationen erfolgt die Migration beim ersten Start:
+
+| Ausgangsstand | Migration auf 1.4.6 |
 | --- | --- |
 | 1.0.x oder 1.1.0, Schema 1 | Schema 2 für globale Würfelmerkmale, anschließend Schema 3 für Darstellungspräferenzen |
 | 1.2.0 oder 1.3.0, Schema 2 | Schema 3 für Darstellungspräferenzen |
-| 1.4.0 bis 1.4.3, Schema 3 | Keine zusätzliche Migration |
+| 1.4.0 bis 1.4.4, Schema 3 | Keine zusätzliche Migration |
 
 Die Sicherung **vor diesem Update** aufbewahren. Version 1.3.0 und ältere Anwendungen können
 Schema 3 nicht öffnen. Eine Rückkehr erfordert den passenden alten Anwendungsstand und die
 Vorab-Sicherung; nur das Programm zurückzusetzen genügt nicht. Die Wiederherstellung dafür mit
-dem Verwaltungsbefehl der alten Zielversion durchführen: Der Befehl aus 1.4.4 würde eine ältere
+dem Verwaltungsbefehl der alten Zielversion durchführen: Der Befehl aus 1.4.6 würde eine ältere
 Sicherung erneut auf Schema 3 migrieren.
 Offene Browseransichten vorher speichern lassen, anschließend alle Würfelchronist-Tabs schließen und
 die App neu öffnen, damit der neue Offline-Appcache aktiv wird. Browserdaten nicht löschen.
@@ -106,8 +111,8 @@ Die Dateien werden erst durch die Release-Pipeline erzeugt.
 
 | Hostarchitektur | Release-Datei |
 | --- | --- |
-| `x86_64` | `wuerfelchronist-1.4.4-linux-amd64.tar.gz` |
-| `aarch64` | `wuerfelchronist-1.4.4-linux-arm64.tar.gz` |
+| `x86_64` | `wuerfelchronist-1.4.6-linux-amd64.tar.gz` |
+| `aarch64` | `wuerfelchronist-1.4.6-linux-arm64.tar.gz` |
 
 Als Benutzer `wuerfelchronist`, Beispiel ARM64 (für AMD64 `architecture=amd64` setzen).
 Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
@@ -115,9 +120,9 @@ Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
 ```sh
 cd ~
 architecture=arm64
-archive="wuerfelchronist-1.4.4-linux-$architecture.tar.gz"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.4/$archive"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.4/$archive.sha256"
+archive="wuerfelchronist-1.4.6-linux-$architecture.tar.gz"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.6/$archive"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.6/$archive.sha256"
 sha256sum -c "$archive.sha256"
 ```
 
@@ -243,8 +248,10 @@ Alle Befehle als eigener Dienstbenutzer unter `~/wuerfelchronist` ausführen:
 | `./wuerfelchronist backup` | Konsistente komprimierte SQLite-Sicherung |
 | `./wuerfelchronist backup --list` | Sicherungen auflisten |
 | `./wuerfelchronist restore DATEI` | Dienst stoppen, bisherigen Stand sichern, DB wiederherstellen, zuvor laufenden Dienst wieder starten |
+| `./wuerfelchronist rules update` | Beide Regelsysteme abgleichen und das DSA5-Bestiarium abrufen |
+| `./wuerfelchronist rules update --offline` | Nur die im Release enthaltenen Regeldaten abgleichen |
 | `./wuerfelchronist update` | Neuestes stabiles öffentliches GitHub-Release beziehen und installieren |
-| `./wuerfelchronist update 1.4.4` | Bestimmtes veröffentlichtes Release installieren |
+| `./wuerfelchronist update 1.4.6` | Bestimmtes veröffentlichtes Release installieren |
 | `./wuerfelchronist update ARCHIV` | Lokales Release-Archiv mit gleichnamiger `.sha256` prüfen und installieren |
 | `./wuerfelchronist version` | Installierte Version und Architektur |
 | `./wuerfelchronist konto NAME "Anzeigename" [--admin]` | Konto anlegen |
@@ -257,13 +264,47 @@ Der systemd-Benutzerdienst wird beim Systemstart aktiviert und nach einem Abstur
 gewolltem Stillstand `systemctl --user disable --now wuerfelchronist.service` ausführen; mit
 `systemctl --user enable wuerfelchronist.service` und `./wuerfelchronist start` wieder aktivieren.
 
+### Regelwerke aktualisieren
+
+Als Dienstbenutzer im Installationsordner ausführen. Anwendung und Nginx können weiterlaufen.
+
+```sh
+cd ~/wuerfelchronist
+./wuerfelchronist rules update
+```
+
+- **D&D 2024 und DSA5** werden mit den mitgelieferten Ständen SRD 5.2.1 und Optolith 1.5.2
+  abgeglichen. Neue Versionen dieser Datenpakete kommen mit einem Programmrelease.
+- **Das DSA5-Bestiarium** wird beim ausdrücklichen Aufruf online aus dem
+  [Bestiarium von Ulisses](https://dsa.ulisses-regelwiki.de/bestiarium.html) eingelesen.
+  Der Dienst folgt den Unterkategorien und ordnet Kulturschaffende den NSCs zu.
+  Der Abruf erfolgt einzeln, mit höchstens einem Seitenstart pro Sekunde.
+  Für mehrere hundert Seiten entsprechend Zeit einplanen und die SSH-Verbindung offen lassen.
+- **Ohne Internet** gleicht `./wuerfelchronist rules update --offline` nur die Paketdaten ab.
+  Bereits importierte Wiki-Werte bleiben erhalten. Programmstart und `./wuerfelchronist update`
+  lösen keinen Bestiarium-Abruf aus.
+- **Bei Abbruch** denselben Befehl erneut starten. Für den Wiederanlauf verwendet der Import
+  erfolgreich geladene Seiten aus den letzten 24 Stunden in `data/regelwiki-cache.db`.
+  Nach erfolgreichem Online-Lauf wird der Zwischenspeicher geleert. Bei einem dauerhaften
+  Fehler durch eine ungültige Zwischenspeicherung die Datei bei beendetem Import entfernen.
+- **Das Ergebnis** nennt neue, geänderte, unveränderte und beibehaltene Einträge je Quelle.
+  Bei Netzfehlern oder Konflikten mit eigenen IDs erfolgt keine teilweise Übernahme.
+  Fehlende Seiten (404/410) und Seiten ohne erkennbaren Werteblock werden gemeldet und
+  übersprungen. Alte Bibliothekseinträge bleiben erhalten. Geänderte Werte erreichen die
+  Geräte beim nächsten Abgleich. Vor einer Offline-Runde einmal online öffnen.
+- **Nutzung** für die private Runde. Die [Hinweise von Ulisses](https://ulisses-regelwiki.de/impressum.html)
+  behandeln private, nicht kommerzielle Kopien. Eine ausdrückliche Zusage für vollständige
+  automatisierte Abrufe liegt nicht vor. Wiki-Daten bleiben außerhalb des Release-Pakets.
+  Alle angemeldeten Konten desselben Servers können die Einträge lesen. Sicherungen enthalten
+  die Bibliothek und gehören ebenfalls in private Ablage.
+
 ## 6. Dateien, Sicherung und Updates
 
 ```text
 ~/wuerfelchronist/
   wuerfelchronist           Verwaltungsbefehl (Verweis auf current)
   current                   Verweis auf aktive Version
-  releases/1.4.4/           Anwendung, Node-Laufzeit, Dienstdatei
+  releases/1.4.6/           Anwendung, Node-Laufzeit, Dienstdatei
   configuration/environment
   data/wuerfelchronist.db   SQLite-Datenbank
   data/sicherungen/         Komprimierte Datenbanksicherungen
@@ -298,7 +339,7 @@ Updates beziehen Archive und SHA-256-Prüfsummen aus dem offiziellen Release. Be
 Repository beide Dateien manuell herunterladen/übertragen und lokal aktualisieren:
 
 ```sh
-./wuerfelchronist update ~/wuerfelchronist-1.4.4-linux-arm64.tar.gz
+./wuerfelchronist update ~/wuerfelchronist-1.4.6-linux-arm64.tar.gz
 ```
 
 Version und Architektur im Beispiel ersetzen. Das Release muss zuvor erfolgreich gebaut und auf GitHub veröffentlicht worden sein. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
@@ -329,7 +370,7 @@ Node 22 noch die im nativen Paket gebündelte Version aus `NODE_VERSION`.
 
 Ein manueller Lauf von `Linux-Release` baut und prüft zunächst Actions-Artefakte. Das öffentliche
 Release für den Update-Befehl entsteht durch einen **Tag-Push**. Nach erfolgreichen Tests den
-sauberen Repository-Stand mit Version 1.4.4 pushen und beide manuellen Prüfworkflows auf diesem
+sauberen Repository-Stand mit Version 1.4.6 pushen und beide manuellen Prüfworkflows auf diesem
 Stand ausführen. Die zusätzliche Prüfung **Workflows – Syntax und Ausdrücke** läuft bei
 Workflowänderungen auf main automatisch und gehört ebenfalls zur Release-Freigabe:
 
@@ -342,8 +383,8 @@ Erst nach erfolgreichen Prüfungen und Klärung der Lizenzpflichten taggen:
 
 ```sh
 git push origin main
-git tag v1.4.4
-git push origin v1.4.4
+git tag v1.4.6
+git push origin v1.4.6
 ```
 
 Erst wenn Workflow-Validierung, beide Architektur-Builds, Smoke-Tests, der UI-Testworkflow und der Test mit den echten ONNX-Gewichten erfolgreich sind und alle vier Dateien vollständig
@@ -367,9 +408,9 @@ angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Chec
 | Nach Update alte Oberfläche | Offene Arbeit speichern, alle Tabs und installierte App-Fenster schließen, App erneut öffnen; Browserdaten erhalten |
 
 Der Shell-Regressionstest prüft Installation, Portwechsel, Sicherung, Update und den Rückwechsel
-bei einem Startfehler mit Testdoubles. Der native Build von **1.4.4** und seine Oracle-Linux-Matrix
+bei einem Startfehler mit Testdoubles. Der native Build von **1.4.6** und seine Oracle-Linux-Matrix
 werden beim Tag-Lauf geprüft. Ergebnisse eines früheren Tags gelten nicht als Freigabe für
-1.4.4. Den vollständigen aktuellen Prüfstand und offene Nachweise dokumentiert
+1.4.6. Den vollständigen aktuellen Prüfstand und offene Nachweise dokumentiert
 [HANDOVER.md](HANDOVER.md). Der Nutzer hatte seine vorhandene Installation mit Nginx und HTTPS
-bestätigt; Version 1.4.4 wurde hier nicht auf seinem VPS installiert oder veröffentlicht.
+bestätigt; Version 1.4.6 wurde hier nicht auf seinem VPS installiert oder veröffentlicht.
 Kamera- und Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich erforderlich.

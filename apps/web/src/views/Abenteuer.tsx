@@ -24,7 +24,7 @@ import { newId, removeDoc, saveData, updateData, useAutosave, useDoc, useDocs, u
 import { useDraft, useDraftFields, useDraftSubmit } from '../lib/drafts';
 import { SelectionError, SelectionPending, useViewSelection, useViewTab, ViewLoading } from '../lib/view-state';
 import { store } from '../lib/store';
-import { normaliseThemeId, THEMES } from '../lib/themes';
+import { normaliseThemeId, themeFor, THEMES } from '../lib/themes';
 import { AbenteuerDruck } from './Druck';
 import { abenteuerExportieren, abenteuerImportieren, dateiLesen, type ImportErgebnis } from '../lib/austausch';
 import type { Austausch } from '@wuerfelchronist/shared';
@@ -38,7 +38,7 @@ const L = {
     kampagneVerwalten: 'Kampagne verwalten', kampagneLoeschen: 'Kampagne löschen', kampagneLoeschenFrage: 'Kampagne und alle zugehörigen Abenteuer löschen?',
     neueKampagne: 'Neue Kampagne', name: 'Name', system: 'Regelsystem', anlegen: 'Anlegen', neuesAbenteuer: 'Neues Abenteuer',
     kampagneAnlegen: 'Kampagne anlegen', abenteuerAnlegen: 'Abenteuer anlegen',
-    oeffnen: 'Öffnen', geoeffnet: 'Geöffnet', wechseln: 'Abenteuer wechseln', szenen: 'Szenen', nscs: 'NSCs', quests: 'Quests', pruefung: 'Prüfung',
+    oeffnen: 'Öffnen', geoeffnet: 'Geöffnet', szenen: 'Szenen', nscs: 'NSCs', quests: 'Quests', pruefung: 'Prüfung',
     einstellungen: 'Einstellungen', szeneAnlegen: '+ Szene anlegen', keineSzene: 'Noch keine Szene. Lege die erste an.', neueSzene: 'Neue Szene',
     szeneTitel: 'Titel', ort: 'Ort', vorlesetext: 'Vorlesetext', wasPassiert: 'Was passiert', wennEsHaengt: 'Wenn es hängt', geheim: 'Geheim · nur SL',
     proben: 'Proben', beteiligte: 'Beteiligte', ausgaenge: 'Weiter zu', belohnung: 'Belohnung', ende: 'Letzte Szene (braucht keinen Ausgang)',
@@ -56,7 +56,7 @@ const L = {
     beispiele: 'Beispielabenteuer', beispielDsa: 'DSA5: Der Spuk von Wolfsfurt', beispielDnd: 'D&D 2024: Die Mine von Eschental', beispielFehler: 'Das Beispiel ließ sich nicht laden (offline?).',
     importKurz: 'Abenteuer importieren', importHinweis: 'Lade eine Würfelchronist-Datei oder beginne mit einem Beispiel.', importVorschau: 'Import vorbereiten',
     dateiWirdGelesen: 'Datei wird gelesen …', importLaeuft: 'Abenteuer wird importiert …', importUndBeispiele: 'Import und Beispiele',
-    importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.wuerfelchronist.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne „{name}“ aus der Datei',
+    importTitel: 'Abenteuer aus Datei importieren', importDatei: 'Datei wählen (.wuerfelchronist.json)', importZiel: 'In Kampagne', neueAusDatei: 'Neue Kampagne aus Datei',
     importieren: 'Importieren', importFertig: '„{name}“ importiert: {n} Einträge angelegt.', importHelden: '{n} Held(en) waren schon vorhanden.',
     importBib: '{n} eigene Werteblöcke übernommen.', importOffline: 'Offline: {n} Werteblöcke erst lokal, beim nächsten Import mit Verbindung auf den Server.',
     importFehlerJson: 'Die Datei ist kein gültiges JSON.', importFehlerFormat: 'Das ist keine Würfelchronist-Datei (oder eine neuere Version).', importBackup: 'Das ist ein Komplett-Backup. Bitte unter Einstellungen → Datensicherung einspielen.',
@@ -69,7 +69,7 @@ const L = {
     kampagneVerwalten: 'Manage campaign', kampagneLoeschen: 'Delete campaign', kampagneLoeschenFrage: 'Delete this campaign and all its adventures?',
     neueKampagne: 'New campaign', name: 'Name', system: 'Rules system', anlegen: 'Create', neuesAbenteuer: 'New adventure',
     kampagneAnlegen: 'Create campaign', abenteuerAnlegen: 'Create adventure',
-    oeffnen: 'Open', geoeffnet: 'Open now', wechseln: 'Switch adventure', szenen: 'Scenes', nscs: 'NPCs', quests: 'Quests', pruefung: 'Check',
+    oeffnen: 'Open', geoeffnet: 'Open now', szenen: 'Scenes', nscs: 'NPCs', quests: 'Quests', pruefung: 'Check',
     einstellungen: 'Settings', szeneAnlegen: '+ Add scene', keineSzene: 'No scene yet. Create the first one.', neueSzene: 'New scene',
     szeneTitel: 'Title', ort: 'Location', vorlesetext: 'Read-aloud text', wasPassiert: 'What happens', wennEsHaengt: 'If the players get stuck', geheim: 'Secret · GM only',
     proben: 'Checks', beteiligte: 'Involved', ausgaenge: 'Leads to', belohnung: 'Reward', ende: 'Final scene (needs no exit)',
@@ -87,7 +87,7 @@ const L = {
     beispiele: 'Sample adventures', beispielDsa: 'DSA5: The Haunting of Wolfsfurt (German)', beispielDnd: 'D&D 2024: The Mine of Eschental (German)', beispielFehler: 'The sample could not be loaded (offline?).',
     importKurz: 'Import an adventure', importHinweis: 'Load a Würfelchronist file or begin with a sample.', importVorschau: 'Prepare import',
     dateiWirdGelesen: 'Reading file …', importLaeuft: 'Importing adventure …', importUndBeispiele: 'Import and samples',
-    importTitel: 'Import adventure from file', importDatei: 'Choose file (.wuerfelchronist.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign “{name}” from the file',
+    importTitel: 'Import adventure from file', importDatei: 'Choose file (.wuerfelchronist.json)', importZiel: 'Into campaign', neueAusDatei: 'New campaign from file',
     importieren: 'Import', importFertig: '“{name}” imported: {n} entries created.', importHelden: '{n} hero(es) already existed.',
     importBib: '{n} own stat blocks added.', importOffline: 'Offline: {n} stat blocks only local for now; import again when online to put them on the server.',
     importFehlerJson: 'The file is not valid JSON.', importFehlerFormat: 'This is not a Würfelchronist file (or a newer version).', importBackup: 'This is a full backup. Please restore it under Settings → Backup.',
@@ -284,10 +284,11 @@ function AbenteuerImport({ kampagnen, l, onOpen }: { kampagnen: Doc<Kampagne>[];
           <label className="field">
             {l.importZiel}
             <select ref={zielFeld} value={ziel} disabled={!!laeuft} onChange={(e) => setZiel(e.target.value)}>
-              <option value="">{fmt(l.neueAusDatei, { name: String(kampagne?.data.name ?? datei.titel) })}</option>
+              <option value="">{l.neueAusDatei}</option>
               {passend.map((k) => <option key={k.id} value={k.id}>{k.data.name}</option>)}
             </select>
           </label>
+          {!ziel && <p className="muted">{l.kampagne} · {String(kampagne?.data.name ?? datei.titel)}</p>}
           <div className="overview-form-actions">
             <button type="button" className="primary" disabled={!!laeuft} onClick={() => void importieren()}>{l.importieren}</button>
             <button type="button" className="quiet-action" disabled={!!laeuft} onClick={() => { setDatei(null); setMeldung(null); dateiFeld.current?.focus(); }}>{l.abbrechen}</button>
@@ -346,8 +347,7 @@ function KampagneKarte({ kampagne, abenteuer, offen, onOpen, fokusAbenteuer, l }
     if (!name.trim()) return;
     await ausfuehren(async () => {
       const id = newId('abenteuer');
-      const theme = kampagne.data.system === 'dsa5' ? 'aventurien' : 'duester';
-      await saveData('abenteuer', id, kampagne.id, kampagne.data.system, Abenteuer.parse({ name: name.trim(), system: kampagne.data.system, themeId: theme }));
+      await saveData('abenteuer', id, kampagne.id, kampagne.data.system, Abenteuer.parse({ name: name.trim(), system: kampagne.data.system }));
       clearName(name);
       setFormularOffen(false);
       onOpen(id);
@@ -408,7 +408,6 @@ type Tab = 'szenen' | 'nscs' | 'quests' | 'pruefung' | 'einstellungen';
 
 function AbenteuerArbeit({ abenteuer }: { abenteuer: Doc<Abenteuer> }) {
   const l = useT(L);
-  const { setAbenteuerId } = useApp();
   const [tab, setTab] = useViewTab<Tab>('szenen', ['szenen', 'nscs', 'quests', 'pruefung', 'einstellungen']);
   const [druck, setDruck] = useState(false);
   return (
@@ -416,7 +415,6 @@ function AbenteuerArbeit({ abenteuer }: { abenteuer: Doc<Abenteuer> }) {
       <header className="page-header">
         <h1 className="grow" style={{ margin: 0 }}>{abenteuer.data.name}</h1>
         <button type="button" onClick={() => setDruck(true)}>{l.drucken}</button>
-        <button type="button" onClick={() => setAbenteuerId(null)}>{l.wechseln}</button>
       </header>
       {druck && <AbenteuerDruck abenteuer={abenteuer} onClose={() => setDruck(false)} />}
       <div role="tablist" className="row section-tabs" aria-label={l.titel}>
@@ -950,7 +948,7 @@ function PruefungTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
 // ------------------------------------------------------------------ Einstellungen
 
 function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
-  const { locale, allowAdventureTheme } = useApp();
+  const { locale, themeId } = useApp();
   const [d, change, dirty, flush] = useAutosave(abenteuer, 400);
   const helden = useDocs<{ held: dsa5.Dsa5Held }>('held');
   const [stufenText, setStufenText] = useState(() => abenteuer.data.gruppenstufen.join(', '));
@@ -977,17 +975,21 @@ function EinstellungenTab({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }
       <fieldset className="theme-wahl">
         <legend className="label">{l.theme}</legend>
         <div className="row">
+          <label className="theme-mini">
+            <input type="radio" name="abenteuer-theme" checked={!d.themeOverride} onChange={() => set('themeOverride', null)} />
+            {locale === 'de' ? 'Kontotheme' : 'Account theme'} ({themeFor(themeId).name})
+          </label>
           {THEMES.map((th) => (
             <label key={th.id} className="theme-mini" style={{ background: th.bg, color: th.ink, borderColor: th.line }}>
-              <input type="radio" name="abenteuer-theme" checked={normaliseThemeId(d.themeId) === th.id} onChange={() => set('themeId', th.id)} />
+              <input type="radio" name="abenteuer-theme" checked={d.themeOverride === th.id} onChange={() => set('themeOverride', normaliseThemeId(th.id))} />
               <span style={{ background: th.accent }} aria-hidden="true" />
               {th.name}
             </label>
           ))}
         </div>
         <p className="muted">{locale === 'de'
-          ? allowAdventureTheme ? 'Abenteuer-Themes sind für dein Konto aktiviert. Diese Auswahl gilt, solange dieses Abenteuer geöffnet ist.' : 'Dein persönliches Theme bleibt aktiv. Abenteuer-Themes kannst du ausdrücklich in deinen persönlichen Einstellungen einschalten.'
-          : allowAdventureTheme ? 'Adventure themes are enabled for your account. This choice applies while this adventure is open.' : 'Your personal theme stays active. Enable adventure themes explicitly in your personal settings.'}</p>
+          ? 'Eine eigene Auswahl gilt nur für dieses Abenteuer. „Kontotheme“ folgt auch späteren Änderungen in deinen Einstellungen.'
+          : 'A custom choice only affects this adventure. “Account theme” follows changes to your account settings.'}</p>
       </fieldset>
       <Section title={l.kapitel}>
         <ul className="tag-liste">

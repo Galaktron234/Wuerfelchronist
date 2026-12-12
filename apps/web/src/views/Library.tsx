@@ -1,4 +1,4 @@
-import { dnd2024, normalizeLibraryEntry, type CheckedIssue, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
+import { dnd2024, type dsa5, normalizeLibraryEntry, type CheckedIssue, type LibraryEntry, type SystemId } from '@wuerfelchronist/shared';
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -33,6 +33,7 @@ const KINDS: Record<SystemId, { id: string; de: string; en: string }[]> = {
     { id: 'spezies', de: 'Spezies', en: 'Species' },
   ],
   dsa5: [
+    { id: 'alle', de: 'Alle Kategorien', en: 'All categories' },
     { id: 'kreatur', de: 'Kreaturen', en: 'Creatures' },
     { id: 'nsc', de: 'NSCs', en: 'NPCs' },
     { id: 'zauber', de: 'Zauber', en: 'Spells' },
@@ -52,7 +53,8 @@ const KINDS: Record<SystemId, { id: string; de: string; en: string }[]> = {
 
 async function searchOffline(db: LocalStore, system: SystemId, kind: string, q: string): Promise<{ hits: Hit[]; total: number }> {
   const needle = q.trim().toLowerCase();
-  const all = await db.library.where('[system+kind]').equals([system, kind]).toArray();
+  const rows = kind === 'alle' ? db.library.where('system').equals(system) : db.library.where('[system+kind]').equals([system, kind]);
+  const all = await rows.toArray();
   const hits = all
     .filter((e) => !needle || e.name.toLowerCase().includes(needle))
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -67,7 +69,7 @@ export function LibraryView({ system }: { system: SystemId }) {
 function SystemBibliothek({ system }: { system: SystemId }) {
   const { t, locale, online } = useApp();
   const [db] = useState(() => store);
-  const [kind, setKind] = useViewTab('kreatur', KINDS[system].map((kind) => kind.id));
+  const [kind, setKind] = useViewTab(system === 'dsa5' ? 'alle' : 'kreatur', KINDS[system].map((kind) => kind.id));
   const [q, setQ] = useState('');
   const [selected, setSelected] = useViewItem();
   const [importOpen, setImportOpen] = useState(false);
@@ -81,7 +83,7 @@ function SystemBibliothek({ system }: { system: SystemId }) {
     let cancelled = false;
     const timer = setTimeout(() => {
       const run = online
-        ? api<{ hits: Hit[]; total: number }>(`/api/library?system=${system}&kind=${kind}&q=${encodeURIComponent(q)}&limit=100`, { accountId: db.accountId }).catch(() =>
+        ? api<{ hits: Hit[]; total: number }>(`/api/library?system=${system}${kind === 'alle' ? '' : `&kind=${kind}`}&q=${encodeURIComponent(q)}&limit=100`, { accountId: db.accountId }).catch(() =>
             searchOffline(db, system, kind, q),
           )
         : searchOffline(db, system, kind, q);
@@ -103,7 +105,8 @@ function SystemBibliothek({ system }: { system: SystemId }) {
         </button>
       </header>
 
-      {importOpen && <WerteblockImport system={system} onSaved={() => setReload((n) => n + 1)} />}
+      {importOpen && <WerteblockImport system={system} initialKind={kind === 'nsc' ? 'nsc' : 'kreatur'}
+        onSaved={(savedKind) => { setQ(''); setKind(savedKind); setReload((n) => n + 1); }} />}
 
       <div className="library-tools">
         <label className="field">
@@ -125,13 +128,15 @@ function SystemBibliothek({ system }: { system: SystemId }) {
             <span className="muted" role="status">{searching ? locale === 'de' ? 'Suche läuft …' : 'Searching …' : t('bib.treffer', { n: result.total })}</span>
           </div>
           {result.error ? <p className="error" role="alert">{locale === 'de' ? 'Die Bibliothek konnte nicht gelesen werden. Versuche es erneut.' : 'The library could not be read. Try again.'}<button type="button" onClick={() => setReload((n) => n + 1)}>{locale === 'de' ? 'Erneut versuchen' : 'Retry'}</button></p> : searching ? null : result.hits.length === 0 ? (
-            <p className="muted" style={{ padding: '0 16px 16px' }}>{t('bib.leer')}</p>
+            <p className="muted" style={{ padding: '0 16px 16px' }}>{system === 'dsa5' && !q.trim() && (kind === 'nsc' || kind === 'kreatur')
+              ? locale === 'de' ? 'Noch keine Werteblöcke vorhanden. Aktualisiere die Regelwerke auf dem Server oder wähle „Werteblock einfügen“.' : 'No stat blocks yet. Update the rules on the server or choose “Paste stat block”.'
+              : t('bib.leer')}</p>
           ) : (
             <ul className="library-results">
               {result.hits.map((h) => (
                 <li key={h.id}>
-                  <button type="button" className="library-entry" aria-describedby={h.origin !== 'regeldaten' ? `library-origin-${h.id}` : undefined} aria-current={selected === h.id ? 'true' : undefined} onClick={() => setSelected(h.id)}>{h.name}</button>
-                  {h.origin !== 'regeldaten' && <small id={`library-origin-${h.id}`} className="muted">{h.origin}</small>}
+                  <button type="button" className="library-entry" aria-describedby={kind === 'alle' || h.origin !== 'regeldaten' ? `library-origin-${h.id}` : undefined} aria-current={selected === h.id ? 'true' : undefined} onClick={() => setSelected(h.id)}>{h.name}</button>
+                  {(kind === 'alle' || h.origin !== 'regeldaten') && <small id={`library-origin-${h.id}`} className="muted">{kind === 'alle' ? kindLabel(system, h.kind, locale) : h.origin}</small>}
                 </li>
               ))}
             </ul>
@@ -195,6 +200,8 @@ function EntryDetail({ id, system, db }: { id: string; system: SystemId; db: Loc
         <details><summary>{locale === 'de' ? 'Originaldaten' : 'Original data'}</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(entry.data, null, 2)}</pre></details>
       ) : entry.system === 'dnd2024' && entry.kind === 'kreatur' ? (
         <DndMonsterView m={entry.data as unknown as dnd2024.DndMonster} />
+      ) : entry.system === 'dsa5' && (entry.kind === 'nsc' || entry.kind === 'kreatur') ? (
+        <Dsa5StatBlock data={entry.data as dsa5.Dsa5Kreatur} />
       ) : entry.system === 'dsa5' && entry.origin === 'regeldaten' ? (
         <Dsa5RegelView data={entry.data} />
       ) : (
@@ -306,6 +313,29 @@ export function DndMonsterView({ m }: { m: dnd2024.DndMonster }) {
       {(m.unparsed ?? []).length > 0 && <div className="warn-text"><strong>Ungeprüfte Angaben</strong><ul>{m.unparsed.map((line, i) => <li key={i}>{line}</li>)}</ul></div>}
       {m.rawText && <details className="no-print"><summary>Originaltext</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{m.rawText}</pre></details>}
       {m.sourceData && <details className="no-print"><summary>Originaldaten (SRD)</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(m.sourceData, null, 2)}</pre></details>}
+    </>
+  );
+}
+
+function Dsa5StatBlock({ data }: { data: dsa5.Dsa5Kreatur }) {
+  const { locale } = useApp();
+  const values = { LeP: data.lep, AsP: data.asp, KaP: data.kap, INI: data.ini, AW: data.aw, VW: data.vw, SK: data.sk, ZK: data.zk, GS: data.gs, RS: data.rs, BE: data.be };
+  return (
+    <>
+      {data.typus && <div>{data.typus}</div>}
+      {[data.eigenschaften, values].map((group, i) => (
+        <div className="row" key={i}>
+          {Object.entries(group).map(([label, value]) => value != null && <span key={label}><strong>{label}</strong> {value}</span>)}
+        </div>
+      ))}
+      {data.angriffe.map((a, i) => (
+        <div key={i}><strong>{a.name}</strong> {[a.at != null && 'AT ' + a.at, a.pa != null && 'PA ' + a.pa, a.fk != null && 'FK ' + a.fk, a.tp && 'TP ' + a.tp, a.rw && 'RW ' + a.rw].filter(Boolean).join(' · ')}</div>
+      ))}
+      {data.sonderfertigkeiten.length > 0 && <div><strong>{locale === 'de' ? 'Sonderfertigkeiten' : 'Special abilities'}</strong> {data.sonderfertigkeiten.join(', ')}</div>}
+      {data.zauber.length > 0 && <div><strong>{locale === 'de' ? 'Zauber' : 'Spells'}</strong> {data.zauber.map(z => [z.name, z.fw].join(' ').trim()).join(', ')}</div>}
+      {data.notizen && <details><summary>{locale === 'de' ? 'Notizen und Quellenwerte' : 'Notes and source values'}</summary>
+        <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{data.notizen}</p>
+      </details>}
     </>
   );
 }

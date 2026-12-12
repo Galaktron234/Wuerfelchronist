@@ -63,6 +63,32 @@ describe('Navigation der vollständigen App', () => {
     }
   });
 
+  it('erbt das Kontotheme, ignoriert alte Systemfarben und speichert Ausnahmen pro Abenteuer', async () => {
+    const { view, nav, main } = await openApp('dsa5');
+    const go = (name: string) => fireEvent.click(within(nav).getByRole('link', { name }));
+    const theme = (id: string) => waitFor(() => expect(document.documentElement.dataset.theme).toBe(id));
+    await db!.updateDoc('abenteuer:dsa5', data => ({ ...data, themeId: 'aventurien' }));
+    go('Einstellungen');
+    fireEvent.click(await within(main).findByRole('radio', { name: /Abendlicht/ }));
+    await theme('duester');
+    go('Abenteuer');
+    fireEvent.click(await view.findByRole('tab', { name: 'Einstellungen' }));
+    expect((await view.findByRole('radio', { name: /Kontotheme/ }) as HTMLInputElement).checked).toBe(true);
+    await theme('duester');
+    fireEvent.click(view.getByRole('radio', { name: 'Pergament' }));
+    await theme('aventurien');
+    go('Bibliothek');
+    await view.findByRole('heading', { name: 'Bibliothek' });
+    await theme('aventurien');
+    go('Kampagnen & Abenteuer');
+    await view.findByRole('heading', { name: 'Kampagnen und Abenteuer' });
+    await theme('duester');
+    go('Abenteuer');
+    fireEvent.click(await view.findByRole('radio', { name: /Kontotheme/ }));
+    await theme('duester');
+    await waitFor(async () => expect((await db!.docs.get('abenteuer:dsa5'))?.data.themeOverride).toBeNull());
+  });
+
   it('bindet Bibliothek und Helden nach Abenteuerwechsel an das neue System', async () => {
     const { view, nav, main } = await openApp('dsa5');
     for (const system of ['dsa5', 'dnd2024'] as const) {

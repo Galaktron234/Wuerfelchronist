@@ -57,6 +57,7 @@ make_release() {
 set -eu
 case "${1:-}" in --version) echo v22.24.0;; esac
 case "${4:-}" in
+  rules) test "$5" = update; echo "$*" >> "$HOME/wuerfelchronist/state/admin.log";;
   sichern) echo backup >> "$HOME/wuerfelchronist/state/admin.log";;
   wiederherstellen) test -f "$5"; echo restore >> "$HOME/wuerfelchronist/state/admin.log";;
   *) :;;
@@ -73,6 +74,8 @@ make_release 1.0.0
 "$work/release-1.0.0/install.sh" | grep 'proxy_pass http://127.0.0.1:3000;'
 cli="$root/wuerfelchronist"
 "$cli" version | grep 1.0.0
+"$cli" rules update --offline
+grep -q "rules update --offline" "$root/state/admin.log"
 "$cli" status | grep 'proxy_pass http://127.0.0.1:3000;'
 printf '12344\nhttp://127.0.0.1:3000\n' > "$root/state/ready"
 expect_failure "$cli" status

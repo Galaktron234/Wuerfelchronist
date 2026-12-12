@@ -34,6 +34,7 @@ export const Dsa5Kreatur = z.object({
   /** Initiative als Text, z. B. "13+1W6". */
   ini: z.string().nullable(),
   vw: Wert.optional(),
+  aw: Wert.optional(),
   sk: Wert,
   zk: Wert,
   gs: Wert,

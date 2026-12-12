@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { version } from '../../package.json';
 import type { Austausch } from '@wuerfelchronist/shared';
 import { useApp } from '../lib/app-context';
 import { backupEinspielen, backupExportieren, dateiLesen } from '../lib/austausch';
@@ -53,7 +54,7 @@ function Datensicherung() {
     <section className="panel" aria-labelledby="backup-h" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <h2 id="backup-h" style={{ margin: 0 }}>{l.titel}</h2>
       <p className="muted" style={{ margin: 0 }}>{l.erklaerung}</p>
-      <div className="row">
+      <div className="row backup-actions">
         <button type="button" className="primary" onClick={() => void backupExportieren(fmt(l.dateiname, { datum: heute }))}>{l.herunterladen}</button>
         <label className="field">
           {l.einspielen}
@@ -77,10 +78,9 @@ function Datensicherung() {
 }
 
 export function SettingsView() {
-  const { t, themeId, setThemeId, locale, setLocale, logout, loggingOut, user, abenteuerId,
-    allowAdventureTheme = false, setAllowAdventureTheme, effectiveThemeId = themeId,
+  const { t, themeId, setThemeId, locale, setLocale, logout, loggingOut, user,
     appearanceStatus = 'synced', appearanceStorageError = false } = useApp();
-  const current = themeFor(effectiveThemeId);
+  const current = themeFor(themeId);
   const de = locale === 'de';
   return (
     <>
@@ -101,14 +101,8 @@ export function SettingsView() {
             </label>
           ))}
         </div>
-        <div className="appearance-scope">
-          <label className="row"><input type="checkbox" checked={allowAdventureTheme} onChange={(event) => setAllowAdventureTheme?.(event.target.checked)} />
-            {de ? 'Darstellung des Abenteuers verwenden' : 'Use the adventure’s appearance'}</label>
-          <p className="muted">{de ? 'Wenn eingeschaltet, bestimmt das geöffnete Abenteuer die Darstellung. Ohne geöffnetes Abenteuer gilt deine persönliche Auswahl.' : 'When enabled, the open adventure controls appearance. Without an open adventure, your personal choice applies.'}</p>
-          <p>{de ? 'Aktuell angezeigt: ' : 'Currently displayed: '}<strong>{current.name}</strong>{allowAdventureTheme && abenteuerId
-            ? (de ? ' · Vorgabe des geöffneten Abenteuers' : ' · Open adventure’s choice')
-            : (de ? ' · Deine persönliche Auswahl' : ' · Your personal choice')}</p>
-        </div>
+        <p>{de ? 'Aktuell angezeigt: ' : 'Currently displayed: '}<strong>{current.name}</strong></p>
+        <p className="muted">{de ? 'Dieses Theme gilt für alle Abenteuer. Unter „Abenteuer → Einstellungen“ kannst du für ein einzelnes Abenteuer ein anderes wählen.' : 'This theme applies to all adventures. Choose a different one for an individual adventure in Adventures → Settings.'}</p>
         <p className="muted appearance-status" role="status">{de ? {
           loading: 'Kontoeinstellung wird geladen.', synced: 'Darstellung mit deinem Konto abgeglichen.', pending: 'Auswahl auf diesem Gerät übernommen. Der Kontoabgleich steht noch aus.', error: 'Der Kontoabgleich ist momentan nicht möglich. Deine lokale Auswahl bleibt erhalten und wird erneut abgeglichen.',
         }[appearanceStatus] : {
@@ -119,7 +113,7 @@ export function SettingsView() {
       <Datensicherung />
       <Verwaltung />
       {user.isAdmin && <GlobaleMusterVerwaltung key={user.id} />}
-      <section className="panel row">
+      <section className="panel row account-actions">
         <label className="field">
           {t('einst.sprache')}
           <select value={locale} onChange={(e) => setLocale(e.target.value === 'en' ? 'en' : 'de')}>
@@ -133,6 +127,7 @@ export function SettingsView() {
           {t('einst.abmelden')}
         </button>
       </section>
+      <small className="muted">Würfelchronist · Version {version}</small>
     </>
   );
 }

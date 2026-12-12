@@ -65,6 +65,18 @@ describe('Bibliothek', () => {
     expect(r.body.preview.name).toBe('Ilka');
     expect(r.body.check.messages.join(' ')).toMatch(/INI fehlt/);
   });
+  it('trennt eigene NSCs von Kreaturen und findet sie über alle DSA-Kategorien', async () => {
+    const parsed = await req('POST', '/api/library/parse', { system: 'dsa5', text: 'Mara Fährfrau\nLeP 22 INI 12' });
+    const id = 'dsa5:eigen:mara';
+    const saved = await req('PUT', '/api/library/' + id, { ...parsed.body.preview, id, kind: 'nsc' });
+    expect(saved.status).toBe(200);
+    for (const filter of ['', '&kind=nsc']) {
+      const result = await req('GET', '/api/library?system=dsa5&q=Mara%20Fährfrau' + filter);
+      expect(result.body.hits[0]).toMatchObject({ kind: 'nsc', id });
+    }
+    const creatures = await req('GET', '/api/library?system=dsa5&kind=kreatur&q=Mara%20Fährfrau');
+    expect(creatures.body.total).toBe(0);
+  });
   it('DSA5-Regeldaten aus Optolith: Suche auf Deutsch und Englisch', async () => {
     const de = await req('GET', '/api/library?system=dsa5&kind=zauber&q=adlerauge');
     expect(de.body.hits[0].id).toBe('dsa5:optolith:SPELL_1');

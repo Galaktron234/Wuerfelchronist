@@ -21,7 +21,9 @@ function feldname(pfad: string): string {
   return KURZ[letzter] ?? letzter;
 }
 
-export function WerteblockImport({ system, onSaved }: { system: SystemId; onSaved(): void }) {
+type StatKind = 'kreatur' | 'nsc';
+export function WerteblockImport({ system, initialKind = 'kreatur', onSaved }: { system: SystemId; initialKind?: StatKind; onSaved(kind: StatKind): void }) {
+  const [kind, setKind] = useState<StatKind>(initialKind);
   const { t, user, locale } = useApp();
   const [text, setText, clearText] = useDraft(`bibliothek/${system}/import/text`);
   const [result, setResult] = useState<ParseResponse | null>(null);
@@ -52,6 +54,7 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
     const open = result.check.issues.filter((i) => !i.ruling);
     const entry: LibraryEntry = {
       ...result.preview,
+      kind,
       id,
       source: sourceTitle ? { title: sourceTitle, page: page || undefined } : undefined,
       rulings: withRuling
@@ -66,7 +69,7 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
       clearSourceTitle(sourceTitle);
       clearPage(page);
       clearReason(reason);
-      onSaved();
+      onSaved(kind);
     } catch { setError(locale === 'de' ? 'Nicht gespeichert. Prüfe die Werte und die Verbindung; der Entwurf bleibt hier erhalten.' : 'Not saved. Check the values and connection; your draft is retained here.'); }
     finally { setBusy(false); }
   }
@@ -75,6 +78,12 @@ export function WerteblockImport({ system, onSaved }: { system: SystemId; onSave
   return (
     <section className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14, borderWidth: 2 }} aria-labelledby="wb-h">
       <h2 id="wb-h">{t('bib.werteblock')}</h2>
+      {system === 'dsa5' && <label className="field">{locale === 'de' ? 'Art des Werteblocks' : 'Stat block type'}
+        <select value={kind} disabled={busy} onChange={(event) => setKind(event.target.value === 'nsc' ? 'nsc' : 'kreatur')}>
+          <option value="kreatur">{locale === 'de' ? 'Kreatur' : 'Creature'}</option>
+          <option value="nsc">{locale === 'de' ? 'NSC' : 'NPC'}</option>
+        </select>
+      </label>}
       <div className="row" style={{ alignItems: 'stretch' }}>
         <label className="field" style={{ flex: '1 1 300px' }}>
           {t('wb.text')}

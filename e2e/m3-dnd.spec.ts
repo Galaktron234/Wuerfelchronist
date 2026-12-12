@@ -56,7 +56,7 @@ test('M3: D&D-Helden eintragen und importieren, am Tisch nutzen', async ({ page 
   await page.screenshot({ path: 'e2e/out/m3-dnd-held.png', fullPage: true });
 
   // Abenteuer mit beiden Helden
-  await bereichOeffnen(page, 'Vorbereitung');
+  await bereichOeffnen(page, 'Abenteuer');
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
   await page.getByRole('checkbox', { name: 'Mira' }).check();
   await page.getByRole('checkbox', { name: 'Bobby' }).check();

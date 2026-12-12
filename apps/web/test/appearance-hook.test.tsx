@@ -44,17 +44,17 @@ describe('Darstellung beim Navigieren und Neuladen', () => {
     expect(request.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'PUT']);
   });
 
-  it('wendet Abenteuerfarben ausschließlich nach bewusstem Einschalten an', async () => {
+  it('verwendet nur explizite Abenteuerfarben und kehrt zum aktuellen Kontotheme zurück', async () => {
     let server = { ...light, themeId: 'duester' as const, revision: 3 } as AppearanceState;
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
       if (init.method === 'PUT') server = { ...JSON.parse(String(init.body)), revision: server.revision + 1 };
       return new Response(JSON.stringify(server), { headers: { 'content-type': 'application/json' } });
     }));
-    const hook = renderHook(({ adventure }: { adventure: string }) => useAppearance('one', adventure), { initialProps: { adventure: 'aventurien' } });
+    const hook = renderHook(({ adventure }: { adventure: string | null }) => useAppearance('one', adventure), { initialProps: { adventure: null as string | null } });
     await waitFor(() => expect(hook.result.current.appearanceStatus).toBe('synced'));
     expect(hook.result.current.effectiveThemeId).toBe('duester');
     expect(document.documentElement.dataset.theme).toBe('duester');
-    act(() => hook.result.current.setAllowAdventureTheme(true));
+    hook.rerender({ adventure: 'aventurien' });
     expect(hook.result.current.effectiveThemeId).toBe('aventurien');
     await waitFor(() => expect(hook.result.current.appearanceStatus).toBe('synced'));
     hook.rerender({ adventure: 'finsterwald' });
@@ -62,7 +62,7 @@ describe('Darstellung beim Navigieren und Neuladen', () => {
     act(() => hook.result.current.setThemeId('aventurien'));
     expect(hook.result.current.themeId).toBe('aventurien');
     expect(hook.result.current.effectiveThemeId).toBe('duester');
-    act(() => hook.result.current.setAllowAdventureTheme(false));
+    hook.rerender({ adventure: null });
     expect(document.documentElement.dataset.theme).toBe('aventurien');
     await waitFor(() => expect(hook.result.current.appearanceStatus).toBe('synced'));
   });
@@ -70,7 +70,7 @@ describe('Darstellung beim Navigieren und Neuladen', () => {
   it('behält beim langsamen Laden genau dieser Route das ausdrücklich gewählte Abenteuer-Theme', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     prepare('one', { themeId: 'aventurien', allowAdventureTheme: true });
-    localStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'duester', route: location.href, source: 'adventure' }));
+    localStorage.setItem(ACTIVE_APPEARANCE, JSON.stringify({ accountId: 'one', themeId: 'duester', route: location.href, source: 'override' }));
     const hook = renderHook(({ adventure }: { adventure: string | undefined }) => useAppearance('one', adventure), { initialProps: { adventure: undefined as string | undefined } });
     expect(hook.result.current.effectiveThemeId).toBe('duester');
     hook.rerender({ adventure: 'finsterwald' });

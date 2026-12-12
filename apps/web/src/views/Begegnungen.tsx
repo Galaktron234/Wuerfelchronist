@@ -200,7 +200,7 @@ function DsaVergleich({ begegnung, eintraege, abenteuer, l }: { begegnung: Begeg
       begegnung.gegner.map((g) => {
         const k = eintraege.get(g.libraryId)?.data as unknown as dsa5.Dsa5Kreatur | undefined;
         const at = Math.max(...(k?.angriffe ?? []).map((a) => a.at ?? a.fk ?? 0), 0);
-        const pa = Math.max(...(k?.angriffe ?? []).map((a) => a.pa ?? 0), k?.vw ?? 0, 0);
+        const pa = Math.max(...(k?.angriffe ?? []).map((a) => a.pa ?? 0), k?.vw ?? 0, k?.aw ?? 0, 0);
         return { name: `${g.anzahl}× ${g.name}`, lep: (k?.lep ?? 0) * g.anzahl, lepEinzel: k?.lep ?? null, at: at || null, pa: pa || null, rs: k?.rs ?? null, ini: k?.ini ?? null };
       }),
     [begegnung, eintraege],

@@ -7,6 +7,7 @@
  *   wuerfelchronist sichern                                         Sicherung jetzt anlegen
  *   wuerfelchronist sicherungen                                     Sicherungen auflisten
  *   wuerfelchronist wiederherstellen <datei>                        Sicherung einspielen (nur bei gestopptem Server!)
+ *   wuerfelchronist rules update [--offline]                        Regelwerke und online das DSA5-Bestiarium aktualisieren
  *   wuerfelchronist modelle                                         Sprach- und Würfelmodelle laden
  */
 import { existsSync, mkdirSync } from 'node:fs';
@@ -98,6 +99,18 @@ switch (befehl) {
     console.log('Jetzt den Server über die jeweilige Dienstverwaltung wieder starten.');
     break;
   }
+  case 'rules': {
+    if (args[0] !== 'update' || args.length > 2 || (args.length === 2 && args[1] !== '--offline')) {
+      abbruch('Aufruf: wuerfelchronist rules update [--offline]');
+    }
+    const { updateRules } = await import('./update-rules');
+    try { await updateRules(dataDir, args[1] === '--offline'); }
+    catch (error) {
+      console.error('Regelupdate fehlgeschlagen:', error instanceof Error ? error.message : error);
+      process.exitCode = 1;
+    }
+    break;
+  }
   case 'modelle': {
     const { modelleLaden } = await import('./fetch-whisper');
     await modelleLaden(args[0]);
@@ -112,6 +125,7 @@ switch (befehl) {
   wuerfelchronist sichern                                         Sicherung jetzt anlegen
   wuerfelchronist sicherungen                                     Sicherungen auflisten
   wuerfelchronist wiederherstellen <datei>                        Sicherung einspielen (Server vorher stoppen!)
+  wuerfelchronist rules update [--offline]                        Regelwerke und online das DSA5-Bestiarium aktualisieren
   wuerfelchronist modelle                                         Sprach- und Würfelmodelle laden; optional: sprache | wuerfel
 
 Daten: ${dataDir}`);

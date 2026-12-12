@@ -9,7 +9,7 @@ describe('Aktualisierung der Regeldaten-Darstellung', () => {
     const db = openDatabase(':memory:');
     try {
       importSrd(db);
-      // DSA ist unverändert und muss für diesen gezielten Upgrade-Test nicht erneut eingelesen werden.
+      // An existing marker without the corresponding rows must trigger a repair.
       recordRuleset(db, 'dsa5', dsa5.OPTOLITH_VERSION, 1);
       const id = 'dnd2024:srd:monster:adult-red-dragon';
       const original = getEntry(db, id)!;
@@ -23,6 +23,7 @@ describe('Aktualisierung der Regeldaten-Darstellung', () => {
 
       ensureRulesets(db);
 
+      expect(db.prepare("SELECT count(*) AS n FROM library WHERE system='dsa5' AND origin='regeldaten'").get()).toEqual({ n: 3451 });
       expect(getEntry(db, id)!.data).toEqual(original.data);
       expect(getEntry(db, id)!.data.damageImmunities).toEqual(['fire']);
       expect(getEntry(db, id)!.data.savingThrows).toMatchObject({ dex: 6 });
@@ -34,5 +35,5 @@ describe('Aktualisierung der Regeldaten-Darstellung', () => {
     } finally {
       db.close();
     }
-  });
+  }, 60000);
 });

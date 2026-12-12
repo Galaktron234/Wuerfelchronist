@@ -3,10 +3,11 @@ import { expect, type Page } from '@playwright/test';
 export async function bereichOeffnen(page: Page, name: string) {
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   await expect(nav).toBeVisible();
-  const target = nav.getByRole('link', { name: name === 'Abenteuer' ? 'Vorbereitung' : name, exact: true, includeHidden: true });
+  const target = nav.getByRole('link', { name, exact: true, includeHidden: true });
   await target.waitFor({ state: 'attached' });
   const menu = nav.getByRole('button', { name: 'Bereiche', exact: true });
   if (await menu.isVisible() && await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
+  if (await target.isHidden()) await nav.getByRole('button', { name: 'Vorbereitung', exact: true }).click();
   await target.click();
 }
 
