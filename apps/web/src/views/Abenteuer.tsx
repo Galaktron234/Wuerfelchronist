@@ -160,7 +160,7 @@ export function Uebersicht() {
           <p className="overview-intro">{l.uebersichtHinweis}</p>
         </div>
         <div className="overview-header-actions">
-          <button ref={anlegenKnopf} type="button" className="primary" aria-expanded={formularOffen} aria-controls={formularId} disabled={speichert}
+          <button ref={anlegenKnopf} type="button" className="primary" aria-expanded={formularOffen} aria-controls={formularOffen ? formularId : undefined} disabled={speichert}
             onClick={() => { if (formularOffen) schliessen(); else { setFehler(null); setFormularOffen(true); } }}>{l.neueKampagne}</button>
           {abenteuerId && <button type="button" className="quiet-action" onClick={() => setAbenteuerId(null)}>{t('nav.schliessen')}</button>}
         </div>
@@ -361,7 +361,7 @@ function KampagneKarte({ kampagne, abenteuer, offen, onOpen, fokusAbenteuer, l }
           <h2>{kampagne.data.name}</h2>
         </div>
         <div className="campaign-actions">
-          <button ref={anlegenKnopf} type="button" className="quiet-action" aria-expanded={formularOffen} aria-controls={formularId} disabled={busy}
+          <button ref={anlegenKnopf} type="button" className="quiet-action" aria-expanded={formularOffen} aria-controls={formularOffen ? formularId : undefined} disabled={busy}
             onClick={() => { if (formularOffen) schliessen(); else { setFehler(null); setFormularOffen(true); } }}>{l.neuesAbenteuer}</button>
           <details className="campaign-management">
             <summary>{l.kampagneVerwalten}</summary>

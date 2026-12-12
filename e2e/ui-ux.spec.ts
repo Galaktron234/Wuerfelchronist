@@ -130,6 +130,7 @@ test('Darstellung folgt dem Konto auf weiteren Geräten, übersteht Offline-Relo
     await bereichOeffnen(second, 'Einstellungen');
     await savedAppearance(second);
     await theme(second, 'duester');
+    await page.bringToFront();
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
@@ -200,8 +201,10 @@ test('Desktop und Tablet: beide Themes, sichtbare Aktionen, kein Seitenüberlauf
   await expect(page.getByLabel('Schnellnotiz (N)')).toHaveValue('');
   await page.getByRole('button', { name: 'Spielabend beenden', exact: true }).click();
   await page.getByRole('button', { name: 'Spielabend beenden', exact: true }).click();
-  await page.getByLabel('Titel des Spielabends').fill(sessionTitle);
-  await page.getByLabel('Zusammenfassung', { exact: true }).fill(summary);
+  const titleField = page.getByRole('textbox', { name: 'Titel des Spielabends', exact: true });
+  const summaryField = page.getByRole('textbox', { name: 'Zusammenfassung', exact: true });
+  await titleField.fill(sessionTitle);
+  await summaryField.fill(summary);
   await expect(page.getByText('Automatisch gespeichert')).toBeVisible();
 
   for (const [mode, id] of [['Pergament', 'aventurien'], ['Abendlicht', 'duester']] as const) {
@@ -220,8 +223,8 @@ test('Desktop und Tablet: beide Themes, sichtbare Aktionen, kein Seitenüberlauf
           await expect(page.getByRole('heading', { name: 'Wirkung', exact: true })).toBeVisible();
         }
         if (section === 'Logbuch') {
-          await expect(page.getByLabel('Titel des Spielabends')).toHaveValue(sessionTitle);
-          await expect(page.getByLabel('Zusammenfassung', { exact: true })).toHaveValue(summary);
+          await expect(titleField).toHaveValue(sessionTitle);
+          await expect(summaryField).toHaveValue(summary);
         }
         if (section === 'Würfelkamera') await expect(page.getByRole('button', { name: 'Kamera starten', exact: true })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${mode}/${width}/${section}: horizontal overflow`).toBe(true);

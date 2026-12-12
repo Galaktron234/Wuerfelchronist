@@ -1,8 +1,29 @@
-# Übergabe: Würfelchronist (Stand 11.12.2026)
+# Übergabe: Würfelchronist (Stand 12.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.3 (Release-Kandidat)**. Bitte zuerst ganz lesen.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.4 (Release-Kandidat)**.
 
-## Arbeitsstand 1.4.3 – Offline-Neuladen und Browserprüfungen
+## Arbeitsstand 1.4.4 – Logbuch und Kontoabgleich
+
+Im [Release-Lauf für v1.4.3](https://github.com/Galaktron234/Wuerfelchronist/actions/runs/48771780053)
+auf `5fb84fb` bestanden die Workflowprüfung, beide nativen Builds, die Modellprüfung,
+alle 14 Legacy-Tests und 8 von 12 UI-Tests. Die Veröffentlichung wurde übersprungen.
+
+- Alle drei Browser zeigten den vollständigen Text der gespeicherten Zusammenfassung.
+  Der Test verwendet beim Schreiben und erneuten Lesen dieselben Textfelder über Rolle und
+  zugänglichen Namen. Der exakte Vergleich der gespeicherten Werte bleibt Teil der Prüfung.
+- In Firefox blieb der Kontoabgleich nach dem Offline-Neuladen aus. Ein Online-Ereignis löst
+  den Abgleich jetzt auch im Hintergrund aus. Bei ausstehendem Abgleich im Offlinebetrieb
+  prüft die App alle fünf Sekunden lokal den Verbindungsstatus, falls das Ereignis ausbleibt.
+  Der Test bringt das erste Gerät vor dem Verbindungsabbruch wieder in den Vordergrund.
+- Die Bibliothekssuche und die Formulare für neue Kampagnen und Abenteuer verweisen nur
+  auf eingeblendete Elemente. Benannte Gruppen in der Navigation und im Statusbereich
+  verwenden die passende ARIA-Rolle.
+
+Lokal bestanden 445 Pakettests, die TypeScript-Prüfungen einschließlich E2E und der Web-Build.
+Die zwei neuen Tests für den Kontoabgleich reproduzierten den Fehler vor der Änderung.
+Die Browserprüfung auf dem neuen Commit ist offen. Vor einem Release alle 26 Browserfälle auf einer isolierten Kopie prüfen.
+
+## Historischer Arbeitsstand 1.4.3 – Offline-Neuladen und Browserprüfungen
 
 Basis ist `v1.4.2` (`167e579`). Im [Release-Lauf](https://github.com/Galaktron234/Wuerfelchronist/actions/runs/48757484028)
 bestanden Workflowprüfung, beide nativen Linux-Builds und die echte Würfelerkennung in Chromium.
@@ -523,7 +544,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.3` und pusht den Tag. Nach erfolgreicher CI müssen vier
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.4` und pusht den Tag. Nach erfolgreicher CI müssen vier
   Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 

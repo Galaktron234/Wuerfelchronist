@@ -92,7 +92,9 @@ it.each([
     fireEvent.change(view.getByLabelText('Rolle'), { target: { value: 'Anführer' } });
     fireEvent.change(view.getByLabelText('Beschreibung'), { target: { value: 'Bewacht den Durchgang.' } });
     const search = view.getByRole('searchbox', { name: 'Werte aus der Bibliothek' });
+    expect(search.hasAttribute('aria-controls')).toBe(false);
     fireEvent.change(search, { target: { value: libraryName } });
+    expect(search.getAttribute('aria-controls')).toBe(view.getByRole('listbox').id);
     await view.findByRole('option', { name: new RegExp(libraryName) });
     // Saving/sorting the NPC list must not remount its picker or erase the query.
     await act(async () => { await flushAutosaves(db); });

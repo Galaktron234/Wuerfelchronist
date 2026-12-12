@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.4.3** · Stand: **11.12.2026**.
+Version **1.4.4** · Stand: **12.12.2026**.
 
 Beim Anlegen einer Szene, eines NSCs, einer Quest oder einer Begegnung zeigt die App den
 neuen Editor erst nach dem Speichern und Seitenwechsel. So bleiben Eingaben dem richtigen
@@ -8,8 +8,10 @@ Eintrag zugeordnet. Scheitert das Anlegen, bleibt eine sichtbare Fehlermeldung m
 erneuten Versuch; der bisherige Eintrag bleibt erhalten.
 Für den Betrieb auf einem Oracle-Linux-VPS siehe [Installation](INSTALLATION.md).
 Eine auf diesem Gerät bereits angemeldete Sitzung kann die Einstellungen auch offline neu laden.
-Ein lokal geändertes Theme wird beim nächsten erfolgreichen Kontoabgleich übernommen.
-Die Schritte zum Aktualisieren stehen in der [Updateanleitung](INSTALLATION.md#bereits-installiert-auf-143-aktualisieren).
+Änderst du offline das Theme, übernimmt die App deine Auswahl sofort. Sobald die Verbindung
+zurückkehrt, gleicht sie die Auswahl mit deinem Konto ab. Den Status siehst du unter
+**Einstellungen → Aussehen**.
+Die Schritte zum Aktualisieren stehen in der [Updateanleitung](INSTALLATION.md#bereits-installiert-auf-144-aktualisieren).
 Die Bedienung folgt der Oberfläche aus 1.4.0.
 
 Der Würfelchronist begleitet dich bei Vorbereitung, Spielabend und Nachbereitung, für **DSA5** und

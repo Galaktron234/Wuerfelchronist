@@ -1,4 +1,4 @@
-# Vortrainierte Würfelerkennung – 1.4.3 (Release-Kandidat)
+# Vortrainierte Würfelerkennung – 1.4.4 (Release-Kandidat)
 
 ## Ziel und Architektur
 
@@ -130,7 +130,7 @@ nicht übersprungen werden. Bei einem Fehler archiviert `dice-model-failure` den
 den Screenshot, den Fehlerkontext und beide Serverlogs. Auch der normale Unit-Testlauf und die
 üblichen Browser-E2E bleiben nötig.
 
-Eine vollständige Browserprüfung von 1.4.3 und reale Geräte werden durch lokale Tensorprüfungen
+Eine vollständige Browserprüfung von 1.4.4 und reale Geräte werden durch lokale Tensorprüfungen
 nicht bestätigt. Erst nach grüner CI und kurzer Tischprobe mit den echten Würfeln
 (auch W4, W10/6/9, W100, mehrere gleichzeitige Würfe,
 Hand im Bild, Lichtwechsel) als freigegeben betrachten. Für belastbare Qualität und Leistung

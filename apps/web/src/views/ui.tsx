@@ -92,6 +92,7 @@ export function LibraryPicker({ system, kinds, onPick, label, autoFocus }: {
   const l = useT(P);
   const [q, setQ] = useState('');
   const listId = useId();
+  const showResults = q.trim() !== '';
   const hits = useLive(
     async () => {
       const needle = q.trim().toLowerCase();
@@ -111,8 +112,8 @@ export function LibraryPicker({ system, kinds, onPick, label, autoFocus }: {
   );
   return (
     <div className="picker">
-      <input type="search" aria-label={label} placeholder={`${label} – ${l.suche}`} value={q} autoFocus={autoFocus} onChange={(e) => setQ(e.target.value)} aria-controls={listId} />
-      {q.trim() !== '' && (
+      <input type="search" aria-label={label} placeholder={`${label} – ${l.suche}`} value={q} autoFocus={autoFocus} onChange={(e) => setQ(e.target.value)} aria-controls={showResults ? listId : undefined} />
+      {showResults && (
         <ul id={listId} className="picker-list" role="listbox" aria-label={label}>
           {hits.length === 0 && <li className="muted" style={{ padding: 8 }}>{l.keine}</li>}
           {hits.map((h) => (

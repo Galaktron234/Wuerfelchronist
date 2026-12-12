@@ -54,19 +54,31 @@ export function useAppearance(accountId: string, adventureThemeId: string | null
     const storage = (event: StorageEvent) => { if (event.key === appearanceKey(accountId) || event.key === null) controller.receiveStorage(); };
     const refresh = () => { if (document.visibilityState !== 'hidden') void controller.sync(); };
     window.addEventListener('storage', storage);
-    window.addEventListener('online', refresh);
+    window.addEventListener('online', controller.sync);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     const timer = window.setInterval(refresh, 60_000);
     return () => {
       controller.stop();
       window.removeEventListener('storage', storage);
-      window.removeEventListener('online', refresh);
+      window.removeEventListener('online', controller.sync);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
       window.clearInterval(timer);
     };
   }, [accountId, controller]);
+
+  // An offline reload can miss the online event. Check connectivity locally until
+  // the first reconnect, then leave further retries to the regular refresh.
+  useEffect(() => {
+    if (snapshot.appearanceStatus !== 'pending' || navigator.onLine) return;
+    const timer = window.setInterval(() => {
+      if (!navigator.onLine) return;
+      window.clearInterval(timer);
+      void controller.sync();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [controller, snapshot.appearanceStatus]);
 
   return { ...snapshot, effectiveThemeId,
     setThemeId: (id: string) => controller.set({ themeId: normaliseThemeId(id) }),

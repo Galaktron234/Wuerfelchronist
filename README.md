@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.4.3** (Release-Kandidat) · Dokumentationsstand: **11.12.2026** · Repository:
+Version **1.4.4** (Release-Kandidat) · Dokumentationsstand: **12.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -90,12 +90,12 @@ beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vo
 GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
 liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
-## Update auf 1.4.3
+## Update auf 1.4.4
 
-1.4.3 korrigiert die Sitzungsabfrage beim Offline-Neuladen und den Seitenwechsel nach einem
-Abenteuerimport. Die Releaseprüfung deckt den Verbindungsabbruch beim Neuladen und den
-Bibliotheksfilter auf Desktop und Tablet ab. Das native Paket verwendet Node 22 und SQLite-Schema 3.
-Die Würfelmodelle entsprechen dem Stand von 1.4.2.
+1.4.4 synchronisiert die offline gewählte Darstellung auch dann, wenn der Tab beim
+Wiederverbinden im Hintergrund ist oder der Browser das Online-Ereignis auslässt.
+Der Layouttest prüft Titel und Zusammenfassung im erneut geöffneten Logbuch.
+Das native Paket verwendet Node 22, SQLite-Schema 3 und die Würfelmodelle aus 1.4.2.
 
 Nach Veröffentlichung des vollständigen Releases als Dienstbenutzer im bestehenden Ordner:
 
@@ -115,7 +115,7 @@ behalten. Eine Neuinstallation ist nicht nötig. Wer die Würfelkamera von 1.4.1
 Webstand aktiv ist. Die Würfelkamera einmal online öffnen und die ergänzten Dateien im Browser
 laden, bevor sie offline verwendet wird. Browserdaten nicht löschen: Dort liegen unter anderem
 lokale Aufnahmen und Entwürfe.
-Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-143-aktualisieren).
+Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-144-aktualisieren).
 
 ## Workflow-Prüfung
 
@@ -183,17 +183,17 @@ historisch gekennzeichnet. Sie ersetzen keine Prüfung dieses Arbeitsstands.
 
 Der Release-Workflow prüft nach dem Tag-Push zusätzlich die fertigen Archive auf Oracle Linux
 8/9/10. Neue Releases bleiben bis zum vollständigen und geprüften Asset-Upload Entwürfe.
-Auch 1.4.3 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
+Auch 1.4.4 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
 Release-Stand. Der [Handover](docs/HANDOVER.md) dokumentiert die Ergebnisse und noch offenen
 Nachweise für diesen Stand; frühere Prüfergebnisse ersetzen diese Freigabe nicht.
 Kamera- und Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich
-erforderlich. Version 1.4.3 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
+erforderlich. Version 1.4.4 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.3`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.4`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 

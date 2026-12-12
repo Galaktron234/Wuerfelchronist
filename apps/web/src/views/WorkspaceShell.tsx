@@ -103,7 +103,7 @@ export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteu
               {link('uebersicht')}
               {abenteuer && WORKSPACE_SECTIONS.map((target) => link(target))}
             </div>
-            {abenteuer && <div className="workspace-secondary" aria-label={locale === 'de' ? 'Weitere Vorbereitung' : 'More preparation'}>
+            {abenteuer && <div className="workspace-secondary" role="group" aria-label={locale === 'de' ? 'Weitere Vorbereitung' : 'More preparation'}>
               {PREPARATION_SECTIONS.map((target) => link(target))}
             </div>}
             <div className="workspace-account">
@@ -112,7 +112,7 @@ export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteu
             </div>
           </div>
         </nav>
-        <div className="workspace-live" aria-label={locale === 'de' ? 'Laufende Aufnahme und Kamera' : 'Active recording and camera'}>
+        <div className="workspace-live" role="group" aria-label={locale === 'de' ? 'Laufende Aufnahme und Kamera' : 'Active recording and camera'}>
           <AufnahmeStatus />{abenteuer && <KameraStatus />}
         </div>
       </header>

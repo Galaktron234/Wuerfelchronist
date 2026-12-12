@@ -10,7 +10,7 @@ beforeEach(() => {
   sessionStorage.clear();
   history.replaceState(null, '', '/#/abenteuer/a/logbuch');
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 function prepare(accountId: string, value: Partial<AppearanceState>) {
   const controller = new AppearanceController(accountId, { online: () => false });
@@ -18,6 +18,32 @@ function prepare(accountId: string, value: Partial<AppearanceState>) {
 }
 
 describe('Darstellung beim Navigieren und Neuladen', () => {
+  it.each(['Hintergrundtab', 'ohne Online-Ereignis'])('sendet die Offline-Auswahl nach dem Neuladen genau einmal (%s)', async (scenario) => {
+    vi.useFakeTimers();
+    const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(scenario === 'Hintergrundtab' ? 'hidden' : 'visible');
+    let server = { ...light, themeId: 'duester' } as AppearanceState;
+    const request = vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.method === 'PUT') server = { ...JSON.parse(String(init.body)), revision: server.revision + 1 };
+      return Response.json(server);
+    });
+    vi.stubGlobal('fetch', request);
+    prepare('one', { themeId: 'aventurien' });
+    const hook = renderHook(() => useAppearance('one', null));
+    expect(hook.result.current.appearanceStatus).toBe('pending');
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(request).not.toHaveBeenCalled();
+    connection.mockReturnValue(true);
+    await act(async () => {
+      if (scenario === 'Hintergrundtab') window.dispatchEvent(new Event('online'));
+      else await vi.advanceTimersByTimeAsync(6000);
+    });
+    expect(hook.result.current.appearanceStatus).toBe('synced');
+    expect(server).toEqual({ ...light, revision: 1 });
+    await act(() => vi.advanceTimersByTimeAsync(10000));
+    expect(request.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'PUT']);
+  });
+
   it('wendet Abenteuerfarben ausschließlich nach bewusstem Einschalten an', async () => {
     let server = { ...light, themeId: 'duester' as const, revision: 3 } as AppearanceState;
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
