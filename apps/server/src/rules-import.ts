@@ -31,14 +31,20 @@ export function importSrd(db: DB, dir = SRD_DIR): number {
 const OPTOLITH_DIR = resolve(import.meta.dirname, '../../../data/dsa5/optolith-1.5.2');
 const OPTOLITH_LOOKUPS = ['Attributes', 'Books', 'Properties', 'Aspects', 'MagicalTraditions', 'BlessedTraditions', 'CombatTechniques', 'EquipmentGroups', 'Races', 'RaceVariants', 'Cultures', 'Professions', 'ProfessionVariants', 'ExperienceLevels', 'SkillGroups', 'HairColors', 'EyeColors', 'SocialStatuses'];
 
-/** Liest die Optolith-Daten (YAML) aus dem Repo-Snapshot. */
+// Nur das mit dem Release fest installierte Regelpaket teilen. Eigene Verzeichnisse
+// bleiben unabhängig und werden bei jedem expliziten Import erneut gelesen.
+let bundledOptolith: dsa5.OptolithData | undefined;
+
 export function readOptolith(dir = OPTOLITH_DIR): dsa5.OptolithData {
+  if (dir === OPTOLITH_DIR && bundledOptolith) return bundledOptolith;
   const read = (lang: string, f: string): dsa5.OptolithRow[] => {
     const p = resolve(dir, lang, `${f}.yaml`);
     return existsSync(p) ? ((parseYaml(readFileSync(p, 'utf8'), { maxAliasCount: -1 }) ?? []) as dsa5.OptolithRow[]) : [];
   };
   const files = [...dsa5.OPTOLITH_FILES.map((f) => f.file), ...OPTOLITH_LOOKUPS];
-  return Object.fromEntries(files.map((f) => [f, { univ: read('univ', f), de: read('de-DE', f), en: read('en-US', f) }]));
+  const data = Object.fromEntries(files.map((f) => [f, { univ: read('univ', f), de: read('de-DE', f), en: read('en-US', f) }]));
+  if (dir === OPTOLITH_DIR) bundledOptolith = data;
+  return data;
 }
 
 export function readOptolithEntries(dir = OPTOLITH_DIR): LibraryEntry[] {

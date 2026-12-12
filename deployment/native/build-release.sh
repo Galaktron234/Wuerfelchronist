@@ -3,24 +3,26 @@
 # GitHub Actions verwendet Oracle Linux 8, um die glibc-Untergrenze zu testen.
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+[[ $(uname -m) == aarch64 && $(node -p 'process.arch') == arm64 ]] || { echo 'ARM64-Host und ARM64-Node erforderlich.' >&2; exit 1; }
 output=${1:-$repo/dist}
 mkdir -p "$output"; output=$(cd "$output" && pwd)
 cd "$repo"
 version=$(node -p 'require("./package.json").version')
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-case $(uname -m) in x86_64) arch=amd64; node_arch=x64;; aarch64) arch=arm64; node_arch=arm64;; *) echo 'Unbekannte Linux-Architektur' >&2; exit 1;; esac
 node_version=$(cat deployment/native/NODE_VERSION)
 [[ $(node --version) == "v$node_version" ]] || { echo "Node $node_version erforderlich." >&2; exit 1; }
 [[ $(pnpm --version) == 10.28.0 ]]
 # Build- und Entwicklungsabhängigkeiten nur in der Arbeitskopie.
 pnpm install --frozen-lockfile
-pnpm test
+# Serverimport und Browserlogik auf kleinen Runnern nicht gleichzeitig testen.
+pnpm -r --workspace-concurrency=1 test
 pnpm typecheck
 pnpm build
 bash deployment/native/test-management.sh
 work=$(mktemp -d)
+work=$(realpath "$work")
 trap 'rm -rf -- "$work"' EXIT
-name="wuerfelchronist-$version-linux-$arch"
+name="wuerfelchronist-$version-linux-arm64"
 release="$work/$name"
 app="$release/application"
 mkdir -p "$release/runtime/bin" "$app/apps/server" "$app/apps/web" "$app/packages/shared"
@@ -40,7 +42,7 @@ cp -L "$(command -v node)" "$release/runtime/bin/node"
 # Node-Lizenz aus der offiziellen Distribution (Workflow setzt NODE_DISTRIBUTION).
 cp "${NODE_DISTRIBUTION:?Pfad zur offiziellen Node-Distribution fehlt}/LICENSE" "$release/runtime/LICENSE"
 printf '%s\n' "$version" > "$release/VERSION"
-printf '%s\n' "$arch" > "$release/ARCHITECTURE"
+echo arm64 > "$release/ARCHITECTURE"
 printf '%s\n' "$node_version" > "$release/runtime/VERSION"
 # Keine absoluten oder nach außen weisenden pnpm-Links in einem portablen Release zulassen.
 while IFS= read -r -d '' link; do

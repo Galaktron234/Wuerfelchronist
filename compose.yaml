@@ -6,8 +6,9 @@ name: wuerfelchronist
 
 services:
   app:
+    platform: linux/arm64
     build: .
-    image: wuerfelchronist:1.4.4
+    image: wuerfelchronist:1.4.7
     restart: unless-stopped
     init: true
     environment:

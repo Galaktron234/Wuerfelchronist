@@ -1,4 +1,4 @@
-# Vortrainierte Würfelerkennung – 1.4.6 (Release-Kandidat)
+# Vortrainierte Würfelerkennung – 1.4.7 (Release-Kandidat)
 
 ## Ziel und Architektur
 
@@ -125,12 +125,12 @@ korrekter Typ und Wert als Freigabeschwelle), parallele getrennte Browserprofile
 Offline-Wiederholung sowohl mit geladenem Worker als auch erneuter Modellinitialisierung. Es ist ein Kompatibilitäts-Smoke-Test, keine unabhängige Qualitätsmessung:
 der öffentliche Bildbestand wurde für Modelltraining verwendet. Der manuelle Workflow kann
 Chromium, Firefox und WebKit mit emulierten Geräten prüfen; der Release-Workflow verlangt den
-Chromium-Smoke-Test zusätzlich zu den bisherigen Linux-Builds. Der Test darf vor Veröffentlichung
+Chromium-Smoke-Test zusätzlich zum Linux-ARM64-Build. Der Test darf vor Veröffentlichung
 nicht übersprungen werden. Bei einem Fehler archiviert `dice-model-failure` den Playwright-Trace,
 den Screenshot, den Fehlerkontext und beide Serverlogs. Auch der normale Unit-Testlauf und die
 üblichen Browser-E2E bleiben nötig.
 
-Eine vollständige Browserprüfung von 1.4.6 und reale Geräte werden durch lokale Tensorprüfungen
+Eine vollständige Browserprüfung von 1.4.7 und reale Geräte werden durch lokale Tensorprüfungen
 nicht bestätigt. Erst nach grüner CI und kurzer Tischprobe mit den echten Würfeln
 (auch W4, W10/6/9, W100, mehrere gleichzeitige Würfe,
 Hand im Bild, Lichtwechsel) als freigegeben betrachten. Für belastbare Qualität und Leistung

@@ -8,11 +8,8 @@ CONFIG="$ROOT/configuration/environment"
 CURRENT="$ROOT/current"
 READY="$ROOT/state/ready"
 fail() { printf 'Würfelchronist: %s\n' "$*" >&2; exit 1; }
-architecture() {
-  case "$(uname -m)" in x86_64) echo amd64;; aarch64) echo arm64;; *) fail 'Nicht unterstützte Architektur (amd64/arm64 erforderlich).';; esac
-}
 check_user() {
-  [[ $(uname -s) == Linux ]] || fail 'Diese Installation benötigt Linux.'
+  [[ $(uname -s) == Linux && $(uname -m) == aarch64 ]] || fail 'Diese Installation benötigt Linux auf ARM64 (aarch64).'
   [[ $(id -u) != 0 ]] || fail 'Als eigener unprivilegierter Benutzer ausführen, nicht als root.'
 }
 load_configuration() {
@@ -37,7 +34,7 @@ check_release() {
   [[ -f $directory/VERSION && -f $directory/ARCHITECTURE ]] || fail 'Unvollständiges Release.'
   version=$(version_of "$directory")
   [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Ungültige Release-Version.'
-  [[ $(cat "$directory/ARCHITECTURE") == "$(architecture)" ]] || fail 'Falsche Release-Architektur.'
+  [[ $(cat "$directory/ARCHITECTURE") == arm64 ]] || fail 'Falsche Release-Architektur.'
   [[ -x $directory/runtime/bin/node && -x $directory/wuerfelchronist && -x $directory/launch-server && -f $directory/application/apps/web/dist/index.html ]] || fail 'Release-Dateien fehlen.'
   "$directory/runtime/bin/node" --version >/dev/null || fail 'Die mitgelieferte Node-Laufzeit kann auf diesem System nicht gestartet werden.'
   (cd "$directory/application/apps/server"; "$directory/runtime/bin/node" --import tsx -e 'const db = require("better-sqlite3") (":memory:"); db.prepare("SELECT 1").get(); db.close(); require("@node-rs/argon2");') || fail 'Native Abhängigkeiten lassen sich nicht laden.'

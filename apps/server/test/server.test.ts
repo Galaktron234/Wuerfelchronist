@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { openDatabase } from '../src/db/database';
-import { importOptolith, importSrd } from '../src/rules-import';
+import { importOptolith, importSrd, readOptolith } from '../src/rules-import';
 
 const db = openDatabase(':memory:');
 const app = buildApp({ db });
@@ -14,17 +14,24 @@ async function req(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknow
   return { status: r.statusCode, body: r.json() as any, headers: r.headers };
 }
 
+const admin = { username: 'galak', displayName: 'Galak', password: 'geheim-1234' };
+let setup: Awaited<ReturnType<typeof req>>;
+let login: Awaited<ReturnType<typeof req>>;
+
 beforeAll(async () => {
   importSrd(db);
   importOptolith(db);
+  expect((await req('GET', '/api/setup')).body.needsSetup).toBe(true);
+  setup = await req('POST', '/api/setup', admin);
+  login = await req('POST', '/api/auth/login', { username: admin.username, password: admin.password });
+  cookie = String(login.headers['set-cookie']).split(';')[0]!;
 }, 60_000); // Full bundled rule imports also run on small CI machines.
 
 describe('Einrichtung und Anmeldung', () => {
   it('erstes Konto wird Admin, danach ist Einrichtung gesperrt', async () => {
-    expect((await req('GET', '/api/setup')).body.needsSetup).toBe(true);
-    const r = await req('POST', '/api/setup', { username: 'galak', displayName: 'Galak', password: 'geheim-1234' });
-    expect(r.body.user.isAdmin).toBe(true);
-    expect((await req('POST', '/api/setup', { username: 'x', displayName: 'x', password: 'geheim-1234' })).status).toBe(409);
+    expect((await req('GET', '/api/setup', undefined, '')).body.needsSetup).toBe(false);
+    expect(setup.body.user.isAdmin).toBe(true);
+    expect((await req('POST', '/api/setup', { username: 'x', displayName: 'x', password: 'geheim-1234' }, '')).status).toBe(409);
   });
   it('ohne Anmeldung kein Zugriff', async () => {
     const me = await req('GET', '/api/auth/me', undefined, '');
@@ -33,11 +40,8 @@ describe('Einrichtung und Anmeldung', () => {
     expect((await req('GET', '/api/library?system=dnd2024', undefined, '')).status).toBe(401);
   });
   it('Anmeldung setzt ein HttpOnly-Cookie', async () => {
-    const r = await req('POST', '/api/auth/login', { username: 'galak', password: 'geheim-1234' });
-    expect(r.status).toBe(200);
-    const set = String(r.headers['set-cookie']);
-    expect(set).toMatch(/HttpOnly/);
-    cookie = set.split(';')[0]!;
+    expect(login.status).toBe(200);
+    expect(String(login.headers['set-cookie'])).toMatch(/HttpOnly/);
     const me = await req('GET', '/api/auth/me');
     expect(me.status).toBe(200);
     expect(me.body.user.username).toBe('galak');
@@ -95,6 +99,11 @@ describe('Bibliothek', () => {
     expect(msgs).toMatch(/Fantasie-SF/);
     expect(msgs).not.toMatch(/Horriphobus/);
     expect(msgs).not.toMatch(/Wuchtschlag/);
+  });
+  it('verwendet die geladenen Regeldaten wieder, ohne die Quelldaten zu verändern', () => {
+    const data = readOptolith();
+    expect(readOptolith()).toBe(data);
+    expect(data.Equipment!.univ.some(row => row.special && Object.hasOwn(row.special, 'kampftechnik'))).toBe(false);
   });
   it('Optolith-Held wird umgewandelt und geprüft', async () => {
     const raw = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/shared/test/fixtures/optolith-held-test.json'), 'utf8'));

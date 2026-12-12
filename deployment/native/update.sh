@@ -19,7 +19,7 @@ update_release() (
     version=${requested#v}
     [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Release-Version oder vorhandenes Archiv angeben.'
     if [[ $version == "$old" ]]; then printf 'Version %s ist bereits installiert.\n' "$old"; return 0; fi
-    name="wuerfelchronist-$version-linux-$(architecture).tar.gz"
+    name="wuerfelchronist-$version-linux-arm64.tar.gz"
     archive="$work/$name"; checksum="$archive.sha256"
     base="https://github.com/Galaktron234/Wuerfelchronist/releases/download/v$version"
     for suffix in '' .sha256; do

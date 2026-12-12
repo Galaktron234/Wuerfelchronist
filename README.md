@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.4.6** (Release-Kandidat) · Dokumentationsstand: **12.12.2026** · Repository:
+Version **1.4.7** (Release-Kandidat) · Dokumentationsstand: **12.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -84,7 +84,7 @@ Die [Entscheidungen und Abnahmekriterien](docs/UI-UX-PLAN.md) halten den vereinb
 
 ## Serverbetrieb
 
-Der Standard für V1 ist ein **natives Linux-Release mit Host-Nginx**. Das Archiv enthält die
+Der Standard für V1 ist ein **natives Linux-ARM64-Release mit Host-Nginx**. Das Archiv enthält die
 Node-Laufzeit und die Produktionsabhängigkeiten; auf dem VPS sind weder Docker noch pnpm oder
 Node.js separat nötig. Ein eigener Linux-Benutzer betreibt die Anwendung mit systemd.
 
@@ -101,12 +101,13 @@ Der Start gibt die tatsächlich gebundene Adresse aus, standardmäßig `http://1
 und die passende `proxy_pass`-Direktive. Der Host-Nginx übernimmt HTTPS. Daten, Konfiguration
 und Releases liegen getrennt unter `~/wuerfelchronist/`. Die [Installationsanleitung](docs/INSTALLATION.md)
 beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vollständig.
-GitHub Actions erstellt die AMD64- und ARM64-Archive aus Tags `vX.Y.Z`; ein manueller Workflow-Lauf
-liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
+GitHub Actions erstellt aus Tags `vX.Y.Z` ausschließlich das Linux-ARM64-Archiv und seine
+SHA-256-Datei. Ein manueller Workflow-Lauf liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
-## Update auf 1.4.6
+## Update auf 1.4.7
 
-1.4.6 bündelt die Navigation, trennt Kontotheme und Abenteuerfarben und ermöglicht
+Beim ersten Heldenimport verwendet 1.4.7 die bereits eingelesenen Optolith-Regeldaten erneut.
+Seit 1.4.6 bündelt die App die Navigation, trennt Kontotheme und Abenteuerfarben und ermöglicht
 den Import eigener DSA5-Werteblöcke als NSC oder Kreatur.
 Das native Paket verwendet Node 22, SQLite-Schema 3 und die Würfelmodelle aus 1.4.2.
 
@@ -194,19 +195,19 @@ Datenbanken aus und archiviert Browserberichte und Ansichten.
 Frühere Prüfungen sind im [Handover](docs/HANDOVER.md#aufbau-und-prüfbefehle) ausdrücklich als
 historisch gekennzeichnet. Sie ersetzen keine Prüfung dieses Arbeitsstands.
 
-Der Release-Workflow prüft nach dem Tag-Push zusätzlich die fertigen Archive auf Oracle Linux
+Der Release-Workflow prüft nach dem Tag-Push zusätzlich das fertige ARM64-Archiv auf Oracle Linux
 8/9/10. Neue Releases bleiben bis zum vollständigen und geprüften Asset-Upload Entwürfe.
-Auch 1.4.6 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
+Auch 1.4.7 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
 Release-Stand. Der [Handover](docs/HANDOVER.md) dokumentiert die Ergebnisse und noch offenen
 Nachweise für diesen Stand; frühere Prüfergebnisse ersetzen diese Freigabe nicht.
 Kamera- und Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich
-erforderlich. Version 1.4.6 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
+erforderlich. Version 1.4.7 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.6`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.7`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 

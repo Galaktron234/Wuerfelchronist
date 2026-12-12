@@ -141,7 +141,7 @@ export function optolithToEntries(data: OptolithData, now: string): LibraryEntry
         werte.gruppe = eqGroups.get(String(u.gr)) ?? u.gr;
         const special = u.special as Record<string, unknown> | undefined;
         if (special && typeof special.combatTechnique === 'string') {
-          special.kampftechnik = combatTech.get(special.combatTechnique) ?? special.combatTechnique;
+          werte.special = { ...special, kampftechnik: combatTech.get(special.combatTechnique) ?? special.combatTechnique };
         }
       }
 

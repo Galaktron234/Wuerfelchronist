@@ -1,19 +1,19 @@
-# Würfelchronist 1.4.6 – Installation auf Oracle Linux
+# Würfelchronist 1.4.7 – Installation auf Oracle Linux
 
 Stand: 12.12.2026 · [Repository](https://github.com/Galaktron234/Wuerfelchronist) ·
 Standard: natives Linux-Release mit eigenem Benutzer und Host-Nginx.
 Die [Docker-Variante](INSTALLATION-DOCKER.md) ist optional und für diese Anleitung nicht erforderlich.
 
-**Stand 1.4.6 ist ein Release-Kandidat.** Diese Anleitung beschreibt den vorbereiteten Stand,
+**Stand 1.4.7 ist ein Release-Kandidat.** Diese Anleitung beschreibt den vorbereiteten Stand,
 keine bereits erfolgte Veröffentlichung oder Installation. Vor dem Release müssen die
-Workflow-Validierung, UI-Browserprüfung, Prüfung der echten Würfelmodelle und native Linux-Builds erfolgreich sein.
+Workflow-Validierung, UI-Browserprüfung, Prüfung der echten Würfelmodelle und der native ARM64-Build erfolgreich sein.
 
-## Bereits installiert: auf 1.4.6 aktualisieren
+## Bereits installiert: auf 1.4.7 aktualisieren
 
-1.4.6 verwendet das Kontotheme als Standard und speichert Ausnahmen einzeln im Abenteuer.
+1.4.7 verwendet das Kontotheme als Standard und speichert Ausnahmen einzeln im Abenteuer.
 Das native Paket enthält Node 22.
 
-Sobald das Release **v1.4.6** mit beiden Linux-Paketen und ihren Prüfsummen veröffentlicht ist,
+Sobald das Release **v1.4.7** mit dem ARM64-Paket und seiner SHA-256-Datei veröffentlicht ist,
 per SSH als `wuerfelchronist` anmelden und im bestehenden Installationsordner ausführen:
 
 ```sh
@@ -24,12 +24,12 @@ cd ~/wuerfelchronist
 ./wuerfelchronist status
 ```
 
-`version` muss danach **1.4.6** anzeigen. Das Update erhält Datenbank, Modelle und
+`version` muss danach **1.4.7** anzeigen. Das Update erhält Datenbank, Modelle und
 `configuration/environment`; den Installationsassistenten nicht erneut ausführen. Beim bestehenden
 VPS bleibt **127.0.0.1:3200** mit Host-Nginx bestehen. Die neue Navigation verwendet Adressen
 mit `#/…`; dafür sind keine Änderungen an Nginx erforderlich.
 
-Seit 1.4.0 verwendet die App **SQLite-Schema 3**; 1.4.6 ergänzt keine weitere Migration.
+Seit 1.4.0 verwendet die App **SQLite-Schema 3**; 1.4.7 ergänzt keine weitere Migration.
 Konten, Abenteuer und bestehende Würfelmerkmale bleiben erhalten. Die Voreinstellung gehört zum Konto,
 eine Ausnahme zum jeweiligen Abenteuer. Nach dem Update alle Würfelchronist-Tabs und
 installierten App-Fenster schließen und die Anwendung neu öffnen. Unten in den Einstellungen
@@ -38,16 +38,16 @@ das Nginx-Ziel und offene Fenster prüfen. Browserdaten mit lokalen Entwürfen n
 
 Bei älteren Installationen erfolgt die Migration beim ersten Start:
 
-| Ausgangsstand | Migration auf 1.4.6 |
+| Ausgangsstand | Migration auf 1.4.7 |
 | --- | --- |
 | 1.0.x oder 1.1.0, Schema 1 | Schema 2 für globale Würfelmerkmale, anschließend Schema 3 für Darstellungspräferenzen |
 | 1.2.0 oder 1.3.0, Schema 2 | Schema 3 für Darstellungspräferenzen |
-| 1.4.0 bis 1.4.4, Schema 3 | Keine zusätzliche Migration |
+| 1.4.0 bis 1.4.6, Schema 3 | Keine zusätzliche Migration |
 
 Die Sicherung **vor diesem Update** aufbewahren. Version 1.3.0 und ältere Anwendungen können
 Schema 3 nicht öffnen. Eine Rückkehr erfordert den passenden alten Anwendungsstand und die
 Vorab-Sicherung; nur das Programm zurückzusetzen genügt nicht. Die Wiederherstellung dafür mit
-dem Verwaltungsbefehl der alten Zielversion durchführen: Der Befehl aus 1.4.6 würde eine ältere
+dem Verwaltungsbefehl der alten Zielversion durchführen: Der Befehl aus 1.4.7 würde eine ältere
 Sicherung erneut auf Schema 3 migrieren.
 Offene Browseransichten vorher speichern lassen, anschließend alle Würfelchronist-Tabs schließen und
 die App neu öffnen, damit der neue Offline-Appcache aktiv wird. Browserdaten nicht löschen.
@@ -67,9 +67,9 @@ Die folgenden Abschnitte beschreiben eine **Neuinstallation**. Deren Standardpor
 
 Das Release enthält die Node-Laufzeit, die gebaute Oberfläche, die Regeldaten und die
 Produktionsabhängigkeiten. Auf dem Zielserver brauchst du **kein Docker, kein pnpm,
-keine separate Node-Installation und keinen Compiler**. Vorgesehene Zielsysteme: Oracle Linux
-8/9/10, AMD64 (`x86_64`) oder ARM64 (`aarch64`, z. B. Oracle Ampere). Die Release-Pipeline prüft
-beide Architekturen; vor der Veröffentlichung müssen diese CI-Läufe erfolgreich abgeschlossen sein.
+keine separate Node-Installation und keinen Compiler**. Das Paket ist für Oracle Linux 8, 9 und 10 auf
+**ARM64** (z. B. Oracle Ampere) vorgesehen. Prüfe vor der Installation, dass `uname -m`
+auf dem VPS `aarch64` ausgibt.
 
 Einmalig auf dem Host mit einem Administrationskonto, bei einer Oracle-Cloud-Instanz gewöhnlich `opc`:
 
@@ -109,20 +109,13 @@ Dateien mit dem berechtigten GitHub-Konto herunterladen und per SCP in das Home 
 Dienstbenutzers übertragen. Für einen veröffentlichten öffentlichen Release geht auch `curl`.
 Die Dateien werden erst durch die Release-Pipeline erzeugt.
 
-| Hostarchitektur | Release-Datei |
-| --- | --- |
-| `x86_64` | `wuerfelchronist-1.4.6-linux-amd64.tar.gz` |
-| `aarch64` | `wuerfelchronist-1.4.6-linux-arm64.tar.gz` |
-
-Als Benutzer `wuerfelchronist`, Beispiel ARM64 (für AMD64 `architecture=amd64` setzen).
-Bei einem öffentlichen Release können beide Dateien direkt geladen werden:
+Als Benutzer `wuerfelchronist` kannst du beide Dateien eines öffentlichen Releases direkt laden.
 
 ```sh
 cd ~
-architecture=arm64
-archive="wuerfelchronist-1.4.6-linux-$architecture.tar.gz"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.6/$archive"
-curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.6/$archive.sha256"
+archive="wuerfelchronist-1.4.7-linux-arm64.tar.gz"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.7/$archive"
+curl -fLO "https://github.com/Galaktron234/Wuerfelchronist/releases/download/v1.4.7/$archive.sha256"
 sha256sum -c "$archive.sha256"
 ```
 
@@ -251,7 +244,7 @@ Alle Befehle als eigener Dienstbenutzer unter `~/wuerfelchronist` ausführen:
 | `./wuerfelchronist rules update` | Beide Regelsysteme abgleichen und das DSA5-Bestiarium abrufen |
 | `./wuerfelchronist rules update --offline` | Nur die im Release enthaltenen Regeldaten abgleichen |
 | `./wuerfelchronist update` | Neuestes stabiles öffentliches GitHub-Release beziehen und installieren |
-| `./wuerfelchronist update 1.4.6` | Bestimmtes veröffentlichtes Release installieren |
+| `./wuerfelchronist update 1.4.7` | Bestimmtes veröffentlichtes Release installieren |
 | `./wuerfelchronist update ARCHIV` | Lokales Release-Archiv mit gleichnamiger `.sha256` prüfen und installieren |
 | `./wuerfelchronist version` | Installierte Version und Architektur |
 | `./wuerfelchronist konto NAME "Anzeigename" [--admin]` | Konto anlegen |
@@ -304,7 +297,7 @@ cd ~/wuerfelchronist
 ~/wuerfelchronist/
   wuerfelchronist           Verwaltungsbefehl (Verweis auf current)
   current                   Verweis auf aktive Version
-  releases/1.4.6/           Anwendung, Node-Laufzeit, Dienstdatei
+  releases/1.4.7/           Anwendung, Node-Laufzeit, Dienstdatei
   configuration/environment
   data/wuerfelchronist.db   SQLite-Datenbank
   data/sicherungen/         Komprimierte Datenbanksicherungen
@@ -339,10 +332,10 @@ Updates beziehen Archive und SHA-256-Prüfsummen aus dem offiziellen Release. Be
 Repository beide Dateien manuell herunterladen/übertragen und lokal aktualisieren:
 
 ```sh
-./wuerfelchronist update ~/wuerfelchronist-1.4.6-linux-arm64.tar.gz
+./wuerfelchronist update ~/wuerfelchronist-1.4.7-linux-arm64.tar.gz
 ```
 
-Version und Architektur im Beispiel ersetzen. Das Release muss zuvor erfolgreich gebaut und auf GitHub veröffentlicht worden sein. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
+Bei späteren Releases die Version im Dateinamen ersetzen. Das Release muss zuvor erfolgreich gebaut und auf GitHub veröffentlicht worden sein. Das Skript prüft das Archiv vor dem Stoppen, legt eine Sicherung an,
 wechselt den Versionsverweis und startet einen zuvor laufenden Dienst neu. Daten und Konfiguration
 bleiben unverändert erhalten. Bei einem Startfehler wird die vorherige Version wieder ausgewählt,
 der Dienst bleibt aber gestoppt: Vor dem Neustart prüfen, ob die DB bereits durch das Update
@@ -360,17 +353,17 @@ erst abschalten, wenn alle dort benötigten gerätelokalen Inhalte verarbeitet s
 
 ## 7. Release erstellen (Entwicklung, nicht VPS)
 
-GitHub Actions (`.github/workflows/release.yml`) erstellt die nativen AMD64-/ARM64-Archive.
+GitHub Actions (`.github/workflows/release.yml`) erstellt ausschließlich das native Linux-ARM64-Paket.
 Der Build verwendet eine festgelegte Node-LTS-Version (`deployment/native/NODE_VERSION`),
-`pnpm@10.28.0` und das Lockfile. Native Module werden auf Oracle Linux 8 gebaut und die
-Archive in frischen Oracle-Linux-8/9/10-Containern mit echtem Backend, Datenbank, Konto,
+`pnpm@10.28.0` und das Lockfile. Native Module werden auf Oracle Linux 8 gebaut und das
+Archiv in frischen Oracle-Linux-8/9/10-Containern mit echtem Backend, Datenbank, Konto,
 Sicherung und Wiederherstellung geprüft. Docker ist dabei nur Build-/Testwerkzeug in CI.
 Die JavaScript-Actions laufen seit 1.4.2 unter Node 24; das ändert weder die App-Laufzeit
 Node 22 noch die im nativen Paket gebündelte Version aus `NODE_VERSION`.
 
 Ein manueller Lauf von `Linux-Release` baut und prüft zunächst Actions-Artefakte. Das öffentliche
 Release für den Update-Befehl entsteht durch einen **Tag-Push**. Nach erfolgreichen Tests den
-sauberen Repository-Stand mit Version 1.4.6 pushen und beide manuellen Prüfworkflows auf diesem
+sauberen Repository-Stand mit Version 1.4.7 pushen und beide manuellen Prüfworkflows auf diesem
 Stand ausführen. Die zusätzliche Prüfung **Workflows – Syntax und Ausdrücke** läuft bei
 Workflowänderungen auf main automatisch und gehört ebenfalls zur Release-Freigabe:
 
@@ -383,11 +376,11 @@ Erst nach erfolgreichen Prüfungen und Klärung der Lizenzpflichten taggen:
 
 ```sh
 git push origin main
-git tag v1.4.6
-git push origin v1.4.6
+git tag v1.4.7
+git push origin v1.4.7
 ```
 
-Erst wenn Workflow-Validierung, beide Architektur-Builds, Smoke-Tests, der UI-Testworkflow und der Test mit den echten ONNX-Gewichten erfolgreich sind und alle vier Dateien vollständig
+Erst wenn Workflow-Validierung, ARM64-Build, Smoke-Tests, der UI-Testworkflow und der Test mit den echten ONNX-Gewichten erfolgreich sind und Archiv und Prüfsumme vollständig
 im Entwurf liegen, veröffentlicht der Workflow das GitHub-Release. Die automatisch angebotenen
 Dateien **Source code (zip/tar.gz)** sind keine installierbaren Linux-Pakete. Vor jedem neuen Release die Versionen der Paketmanifeste und die Dokumentation
 angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Checks wiederholen.
@@ -404,13 +397,13 @@ angleichen, die gebündelte Node-Version sicherheitsbezogen pflegen und die Chec
 | Login-/Kamera-/Mikrofonfehler | Gültiges HTTPS, Browser-Berechtigungen, Konto prüfen |
 | Passwort vergessen | `./wuerfelchronist passwort NAME` |
 | Modell fehlt | `./wuerfelchronist modelle`, anschließend Browser-Download abschließen |
-| Release enthält nur Source Code | Tag-Lauf von `Linux-Release` einschließlich UI- und Würfelmodellprüfung sowie vier Assets prüfen; keine Source-Archive an `update` übergeben |
+| Release enthält nur Source Code | Tag-Lauf von `Linux-Release` einschließlich UI- und Würfelmodellprüfung sowie ARM64-Archiv und Prüfsumme prüfen; keine Source-Archive an `update` übergeben |
 | Nach Update alte Oberfläche | Offene Arbeit speichern, alle Tabs und installierte App-Fenster schließen, App erneut öffnen; Browserdaten erhalten |
 
 Der Shell-Regressionstest prüft Installation, Portwechsel, Sicherung, Update und den Rückwechsel
-bei einem Startfehler mit Testdoubles. Der native Build von **1.4.6** und seine Oracle-Linux-Matrix
+bei einem Startfehler mit Testdoubles. Der native Build von **1.4.7** und seine Oracle-Linux-Matrix
 werden beim Tag-Lauf geprüft. Ergebnisse eines früheren Tags gelten nicht als Freigabe für
-1.4.6. Den vollständigen aktuellen Prüfstand und offene Nachweise dokumentiert
+1.4.7. Den vollständigen aktuellen Prüfstand und offene Nachweise dokumentiert
 [HANDOVER.md](HANDOVER.md). Der Nutzer hatte seine vorhandene Installation mit Nginx und HTTPS
-bestätigt; Version 1.4.6 wurde hier nicht auf seinem VPS installiert oder veröffentlicht.
+bestätigt; Version 1.4.7 wurde hier nicht auf seinem VPS installiert oder veröffentlicht.
 Kamera- und Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich erforderlich.

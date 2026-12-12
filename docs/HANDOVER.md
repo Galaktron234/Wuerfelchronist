@@ -1,6 +1,23 @@
 # Übergabe: Würfelchronist (Stand 12.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.6 (Release-Kandidat)**.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.7 (Release-Kandidat)**.
+
+## Arbeitsstand 1.4.7 – Linux ARM64 und Optolith-Import
+
+Der native Build läuft auf `ubuntu-24.04-arm`. Er prüft das Paket auf Oracle Linux 8, 9
+und 10. Das Release enthält ausschließlich `wuerfelchronist-1.4.7-linux-arm64.tar.gz`
+und die passende `.sha256`-Datei. Die Dateinamen für bestehende ARM64-Installationen
+bleiben gleich. Der Verwaltungsbefehl `./wuerfelchronist update` bleibt unverändert.
+Die CLI-Tests simulieren ARM64. Der echte ARM64-Lauf in GitHub Actions steht noch aus.
+
+Der Server liest den mitgelieferten Optolith-Snapshot pro Prozess nur einmal ein.
+Beim Erstellen der Bibliothek wird die übersetzte Kampftechnik in einer Kopie ergänzt.
+Eigene Regelverzeichnisse werden bei einem erneuten expliziten Import weiter eingelesen.
+Heldendaten und Konten sind kein Teil dieses Zwischenspeichers.
+
+Der Test für den Heldenimport kann einzeln ausgeführt werden. Das Limit bleibt bei fünf
+Sekunden. Der native Paketbau führt die Tests der drei Pakete nacheinander aus.
+Die Ergebnisse der Vorversion ersetzen keinen Release-Lauf für 1.4.7.
 
 ## Arbeitsstand 1.4.6 – Navigation, Kontotheme und DSA5
 
@@ -117,7 +134,7 @@ die anschließend vorgesehene neue UI/UX-Suite wurde wegen des ersten Fehlercode
   sowie die Erweiterung des bestehenden Browsercaches sind abgesichert.
 - **Actions:** Checkout, Node-Setup und pnpm-Setup verwenden v5, Artifact-Upload v6 und
   Artifact-Download v7. Ihre offiziellen Manifeste deklarieren Node 24. Anwendungs-Node 22
-  bleibt unverändert. Publishing lädt ausschließlich die beiden Linux-Build-Artefakte.
+  bleibt unverändert. Publishing lädt ausschließlich die Linux-Release-Dateien.
   Fehlgeschlagene Modell- und UI-Prüfungen archivieren Traces, Screenshots und Serverlogs.
   Beide UI-Suiten laufen auch dann, wenn die erste scheitert; jeder Fehler hält den Job rot.
 - **UI-Rennen:** Beim Anlegen eines weiteren Eintrags war der bisherige Editor während des
@@ -183,7 +200,7 @@ belegt keinen vollständigen Browserneustart ohne Netz.
 ### Veröffentlichung und bestehender VPS
 
 Patch auf 1.4.1 anwenden, main pushen und den neuen Tag **`v1.4.2`** erstellen. Die alten Tags
-nicht überschreiben. Erst nach bestandenen Pflichtgates und veröffentlichten vier Linux-Assets
+nicht überschreiben. Erst nach bestandenen Pflichtgates und vollständig veröffentlichten Linux-Assets
 als Dienstbenutzer `./wuerfelchronist update` und anschließend einmal
 `./wuerfelchronist modelle wuerfel` ausführen. Der zweite Befehl ergänzt die fehlenden
 rund 20,6 MB. Danach alle App-Tabs neu öffnen und die Modelle pro Gerät einmal online laden.
@@ -461,7 +478,7 @@ für Kontopräferenzen. Vor dem Update die vorhandene Serversicherung behalten.
 - **Offline-App:** optionale WASM-Dateien werden auch unter gehashten `assets/`-Namen vom
   Erstcache ausgenommen. Die benötigte Laufzeit wird bei Nutzung geladen und bleibt danach
   offline verfügbar. Vor Offline-Transkription Modelle und Laufzeit online laden.
-- **Release:** neue Releases bleiben Entwürfe, bis beide Linux-Archive und beide Prüfsummen
+- **Release:** neue Releases bleiben Entwürfe, bis alle vorgesehenen Pakete und Prüfsummen
   vollständig hochgeladen sind. Erst anschließend werden sie veröffentlicht und als neuestes
   Release markiert. Ein manueller Workflow-Lauf erzeugt Actions-Artefakte, der Tag-Push ein Release.
 
@@ -580,8 +597,8 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.6` und pusht den Tag. Nach erfolgreicher CI müssen vier
-  Assets vorhanden sein: AMD64-/ARM64-Tarball und jeweils `.sha256`. Workflow-Validierung, UI-Workflow und echter
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.7` und pusht den Tag. Nach erfolgreicher CI müssen
+  ARM64-Archiv und zugehörige `.sha256`-Datei vorliegen. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 
 ## Würfelkamera: Schritte 1 bis 4 implementiert

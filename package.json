@@ -1,7 +1,7 @@
 {
   "name": "wuerfelchronist",
   "private": true,
-  "version": "1.4.6",
+  "version": "1.4.7",
   "description": "Würfelchronist: Spielleiter-Werkzeug für DSA5 und D&D 2024",
   "packageManager": "pnpm@10.28.0",
   "engines": {

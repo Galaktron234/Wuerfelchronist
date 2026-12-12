@@ -13,15 +13,7 @@ jobs:
   dice-models:
     uses: ./.github/workflows/dice-model-test.yml
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            architecture: amd64
-          - runner: ubuntu-24.04-arm
-            architecture: arm64
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
       - name: Version prüfen
@@ -36,14 +28,14 @@ jobs:
         run: |
           for oracle_version in 8 9 10; do
             docker run --rm -v "$PWD/dist:/releases:ro" -v "$PWD/deployment/native:/scripts:ro" "oraclelinux:$oracle_version" \
-              bash -c 'dnf -y install curl tar gzip findutils libstdc++ libgcc && bash /scripts/smoke-release.sh /releases/wuerfelchronist-*-linux-*.tar.gz'
+              bash -c 'dnf -y install curl tar gzip findutils libstdc++ libgcc && bash /scripts/smoke-release.sh /releases/wuerfelchronist-*-linux-arm64.tar.gz'
           done
       - uses: actions/upload-artifact@v6
         with:
-          name: wuerfelchronist-linux-${{ matrix.architecture }}
+          name: wuerfelchronist-linux-arm64
           path: |
-            dist/*.tar.gz
-            dist/*.sha256
+            dist/wuerfelchronist-*-linux-arm64.tar.gz
+            dist/wuerfelchronist-*-linux-arm64.tar.gz.sha256
           if-no-files-found: error
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -57,9 +49,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          pattern: wuerfelchronist-linux-*
+          name: wuerfelchronist-linux-arm64
           path: dist
-          merge-multiple: true
       - name: Release veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,14 +58,11 @@ jobs:
         run: |
           set -euo pipefail
           version=${GITHUB_REF_NAME#v}
-          files=()
-          for architecture in amd64 arm64; do
-            files+=("dist/wuerfelchronist-$version-linux-$architecture.tar.gz" "dist/wuerfelchronist-$version-linux-$architecture.tar.gz.sha256")
-          done
+          archive="wuerfelchronist-$version-linux-arm64.tar.gz"
+          files=("dist/$archive" "dist/$archive.sha256")
           for file in "${files[@]}"; do test -s "$file"; done
-          test "$(find dist -name '*.tar.gz' | wc -l)" -eq 2
-          test "$(find dist -name '*.sha256' | wc -l)" -eq 2
-          (cd dist; sha256sum -c ./*.sha256)
+          test "$(find dist -type f | wc -l)" -eq 2
+          (cd dist && sha256sum -c "$archive.sha256")
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
           release_api="repos/$GH_REPO/releases/tags/$GITHUB_REF_NAME"
@@ -87,6 +75,8 @@ jobs:
           if release['tag_name'] != sys.argv[2] or release['draft'] != draft:
               raise SystemExit('Release-Tag oder Veröffentlichungsstatus wurde zwischenzeitlich geändert.')
           assets = {asset['name']: asset for asset in release['assets']}
+          if set(assets) != {pathlib.Path(name).name for name in sys.argv[4:]}:
+              raise SystemExit('Release muss genau das ARM64-Archiv und seine Prüfsumme enthalten.')
           for filename in sys.argv[4:]:
               path = pathlib.Path(filename)
               asset = assets.get(path.name)

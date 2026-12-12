@@ -8,8 +8,10 @@ pid=''
 trap 'if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf -- "$work"' EXIT
 mkdir "$work/release" "$work/data"
 tar -xzf "$archive" --strip-components=1 -C "$work/release"
+[[ $(uname -m) == aarch64 && $(cat "$work/release/ARCHITECTURE") == arm64 ]]
 cd "$work/release/application/apps/server"
 node="$work/release/runtime/bin/node"
+[[ $("$node" -p 'process.arch') == arm64 ]]
 export NODE_ENV=production HOST=127.0.0.1 PORT=0 WUERFELCHRONIST_DATA_DIR="$work/data" WUERFELCHRONIST_WEB_ROOT="$work/release/application/apps/web/dist" WUERFELCHRONIST_READY_FILE="$work/ready" WUERFELCHRONIST_SICHERUNG=aus WUERFELCHRONIST_WEB_SETUP=0
 "$node" --import tsx src/main.ts > "$work/server.log" 2>&1 & pid=$!
 for ((i=0;i<120;i++)); do
