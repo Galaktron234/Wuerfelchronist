@@ -2,7 +2,7 @@
 
 *Spielleiten mit echten Würfeln.*
 
-Version **1.4.8** (Release-Kandidat) · Dokumentationsstand: **12.12.2026** · Repository:
+Version **1.4.9** (Release-Kandidat) · Dokumentationsstand: **12.12.2026** · Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist)
 
 Spielleiter-Werkzeug für **DSA5** und **D&D 2024**: Abenteuer vorbereiten, am Tisch leiten
@@ -104,7 +104,7 @@ beschreibt Benutzer, Systemdienst, Firewall, SELinux, Updates und Sicherungen vo
 GitHub Actions erstellt aus Tags `vX.Y.Z` ausschließlich das Linux-ARM64-Archiv und seine
 SHA-256-Datei. Ein manueller Workflow-Lauf liefert zunächst Testartefakte. Die [Docker-Installation](docs/INSTALLATION-DOCKER.md) bleibt optional.
 
-## Update auf 1.4.8
+## Update auf 1.4.9
 
 Nach dem Programmupdate liest `./wuerfelchronist rules update` auch DSA5-Vorlagen
 mit Ursprungskörper und unvollständige Werteblöcke ein. `--verbose` zeigt den Importstatus
@@ -131,14 +131,17 @@ behalten. Eine Neuinstallation ist nicht nötig. Wer die Würfelkamera von 1.4.1
 Webstand aktiv ist. Die Würfelkamera einmal online öffnen und die ergänzten Dateien im Browser
 laden, bevor sie offline verwendet wird. Browserdaten nicht löschen: Dort liegen unter anderem
 lokale Aufnahmen und Entwürfe.
-Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-145-aktualisieren).
+Details stehen in der [Updateanleitung](docs/INSTALLATION.md#bereits-installiert-auf-149-aktualisieren).
 
 ## Workflow-Prüfung
 
-`.github/workflows/workflow-lint.yml` prüft GitHub-Actions-Syntax und Ausdruckskontexte mit
-fest versioniertem actionlint. Sie läuft bei Workflowänderungen auf main und in Pull Requests
-sowie als Voraussetzung für die Veröffentlichung. Lokal mit actionlint 1.7.12:
-`actionlint -shellcheck= -pyflakes=`.
+Jeder Push auf `main` startet **Linux-Release** mit Versionsprüfung, actionlint, UI- und
+Modelltests sowie ARM64-Build. Nach Erfolg zeigt **ready** den Tag-Befehl für genau diesen
+Commit. Der Tag-Push wiederholt die Prüfungen und veröffentlicht bei Erfolg das Paket.
+Manuelle Läufe dienen ausschließlich der Prüfung. Siehe [Release-Anleitung](docs/INSTALLATION.md#prüfen-und-veröffentlichen).
+
+Bei Workflowänderungen in Pull Requests läuft actionlint separat. Lokal mit actionlint
+1.7.12 prüfen über `actionlint -shellcheck= -pyflakes=`.
 
 ## Entwicklung
 
@@ -197,19 +200,19 @@ Datenbanken aus und archiviert Browserberichte und Ansichten.
 Frühere Prüfungen sind im [Handover](docs/HANDOVER.md#aufbau-und-prüfbefehle) ausdrücklich als
 historisch gekennzeichnet. Sie ersetzen keine Prüfung dieses Arbeitsstands.
 
-Der Release-Workflow prüft nach dem Tag-Push zusätzlich das fertige ARM64-Archiv auf Oracle Linux
+Der Release-Workflow prüft das fertige ARM64-Archiv bereits auf `main` unter Oracle Linux
 8/9/10. Neue Releases bleiben bis zum vollständigen und geprüften Asset-Upload Entwürfe.
-Auch 1.4.8 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
+Auch 1.4.9 benötigt erfolgreiche Workflow-, UI- und echte Modellprüfungen für den jeweiligen
 Release-Stand. Der [Handover](docs/HANDOVER.md) dokumentiert die Ergebnisse und noch offenen
 Nachweise für diesen Stand; frühere Prüfergebnisse ersetzen diese Freigabe nicht.
 Kamera- und Audio-Praxistests mit den tatsächlich verwendeten Geräten bleiben zusätzlich
-erforderlich. Version 1.4.8 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
+erforderlich. Version 1.4.9 ist hier weder veröffentlicht noch auf dem Nutzer-VPS installiert.
 
 ## Aufbau und technische Kennungen
 
 Produktname: **Würfelchronist** in allen Oberflächensprachen. Die technische Schreibweise
 lautet `wuerfelchronist` (ASCII), der Paketbereich `@wuerfelchronist`, die Konfigurationsvariablen
-beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.8`, die Datenbank
+beginnen mit `WUERFELCHRONIST_`. Das optionale Docker-Image heißt `wuerfelchronist:1.4.9`, die Datenbank
 `~/wuerfelchronist/data/wuerfelchronist.db` (nativ) bzw. `daten/wuerfelchronist.db` (Docker), Austauschdateien enden auf `.wuerfelchronist.json`.
 Für frühere Entwicklungsstände vor V1 ist eine Neuinstallation vorgesehen. Bestehende V1-Installationen werden regulär aktualisiert; Daten und Konfiguration bleiben erhalten.
 

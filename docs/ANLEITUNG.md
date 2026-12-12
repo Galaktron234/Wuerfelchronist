@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.4.8** · Stand: **12.12.2026**.
+Version **1.4.9** · Stand: **12.12.2026**.
 
 Beim Anlegen einer Szene, eines NSCs, einer Quest oder einer Begegnung zeigt die App den
 neuen Editor erst nach dem Speichern und Seitenwechsel. So bleiben Eingaben dem richtigen

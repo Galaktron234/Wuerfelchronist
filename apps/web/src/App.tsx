@@ -116,6 +116,7 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(state: LocalLogou
   const pending = useLive(() => accountStore.pendingCount(), [accountStore.name], 0);
   const [syncError, setSyncError] = useState('');
   const [initialSync, setInitialSync] = useState(navigator.onLine ? 'loading' : 'ready');
+  const [syncActive, setSyncActive] = useState(navigator.onLine);
   const syncing = useRef<Promise<void> | null>(null);
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
@@ -155,6 +156,7 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(state: LocalLogou
   const runSync = useCallback(async () => {
     if (!navigator.onLine || accountStore.syncSignal.aborted) return;
     if (syncing.current) return syncing.current;
+    setSyncActive(true);
     const work = (async () => {
       try {
         await syncDocuments(accountStore);
@@ -172,7 +174,10 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(state: LocalLogou
       }
     })();
     syncing.current = work;
-    try { await work; } finally { syncing.current = null; }
+    try { await work; } finally {
+      syncing.current = null;
+      if (alive.current) setSyncActive(false);
+    }
   }, [accountStore, locale]);
 
   useEffect(() => {
@@ -332,7 +337,7 @@ function AccountApp({ user, onLogout }: { user: User; onLogout(state: LocalLogou
       {viewStorageError && <p className="warn" role="status">{locale === 'de' ? 'Die aktuelle Ansicht bleibt über ihre Adresse erreichbar. Der Browser konnte sie nicht zusätzlich für spätere Bereichswechsel merken.' : 'The current view remains available at its URL. The browser could not also remember it for later section changes.'}</p>}
       {cameraError && <p className="error" role="alert">{locale === 'de' ? 'Die lokalen Einstellungen der Würfelkamera konnten nicht geladen werden. Bitte die Seite neu laden.' : 'Local dice-camera settings could not be loaded. Please reload the page.'}</p>}
       {wechselError && <p className="error" role="alert">{locale === 'de' ? 'Die Ansicht konnte nicht gewechselt werden. Prüfe, ob lokale Änderungen und die Aufnahme vollständig gespeichert wurden.' : 'The view could not be changed. Check whether local changes and the recording were fully saved.'}</p>}
-      <WorkspaceShell abenteuer={abenteuer}>
+      <WorkspaceShell abenteuer={abenteuer} syncStatus={syncActive ? 'running' : syncError ? 'error' : 'idle'}>
         {route.invalid ? <RouteUnavailable locale={locale} invalid onOverview={() => void navigate({ ...OVERVIEW })} />
           : route.section === 'uebersicht' ? <Uebersicht />
           : route.section === 'einstellungen' ? <SettingsView />

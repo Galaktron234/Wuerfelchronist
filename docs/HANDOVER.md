@@ -1,8 +1,37 @@
 # Übergabe: Würfelchronist (Stand 12.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.8 (Release-Kandidat)**.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.9 (Release-Kandidat)**.
 
-## Arbeitsstand 1.4.8 – DSA5-Bestiarium
+## Arbeitsstand 1.4.9 – Release und Synchronisation
+
+Der Tag `v1.4.8` zeigt auf `1daa923` mit Version `1.4.7`. Die neue Version übernimmt
+den zuvor lokal vorbereiteten Bestiarium-Import. Der Tag bleibt unverändert.
+`Linux-Release` prüft bei jedem Push auf `main` zuerst alle vier Paketversionen und
+startet dann die vier Prüfjobs. Nur der Tag-Push kann veröffentlichen. Der Job `ready`
+gibt nach Erfolg auf `main` den Befehl mit der geprüften Commit-ID aus.
+Siehe [Release-Anleitung](INSTALLATION.md#prüfen-und-veröffentlichen).
+
+Die Fußzeile meldet einen erfolgreichen Abgleich erst, wenn auch die Bibliothek
+synchronisiert ist. Der Importtest konnte vorher während des ersten Downloads starten.
+Die bestehende Wartezeit und die Inhaltsprüfungen bleiben unverändert.
+
+### Lokale Prüfung der Pipeline am 12.12.2026
+
+- actionlint 1.7.12, Shell-Syntax, zehn Versionsfälle und ein Test des erzeugten
+  Tag-Befehls mit einem lokalen Git-Remote bestanden. Die Prüfung umfasste auch
+  ein zwischenzeitlich geändertes `main`. 17 Veröffentlichungsszenarien liefen mit
+  der GitHub CLI gegen einen lokalen API-Testserver.
+- Im getrennten Lauf bestanden 14 Browserprüfungen in Chromium sowie 15 UI-Prüfungen
+  in Chromium, Firefox und WebKit mit Tablet-Profil. Beim parallelen Betrieb mehrerer
+  Tests waren zuvor Browserseiten abgestürzt. Die Testgrenzen blieben unverändert.
+- Der Chromium-Test mit den vier echten ONNX-Modellen einschließlich paralleler
+  Profile und Offline-Wiederholung bestand. Bei 24 markierten Würfeln aus dem
+  Trainingskorpus stimmten 24 Formen und 15 Werte. Das ist eine kleine
+  Kompatibilitätsprüfung und keine unabhängige Messung der Erkennungsgenauigkeit.
+- Für diesen Commit stehen der Lauf auf GitHub, die nativen Oracle-Linux-Prüfungen
+  auf ARM64 und die tatsächliche Veröffentlichung aus.
+
+## DSA5-Bestiarium
 
 Basis ist `main` bei `1daa923` einschließlich der Veröffentlichung über die Release-ID.
 Das Schema der SQLite-Datenbank bleibt unverändert. Nach dem Programmupdate ist einmal
@@ -22,7 +51,7 @@ Die Offline-Option aktualisiert weiterhin nur die Paketdaten. Vor dem Taggen die
 Workflows für UI, Modelle und ARM64-Build einschließlich Oracle-Linux-Prüfungen ausführen.
 
 Lokal unter Linux x86_64 mit Node.js 22 bestanden der Build, die Typprüfung,
-466 Projekttests und der CLI-Regressionstest. Ein zusätzlicher lokaler Playwright-Test
+467 Projekttests und der CLI-Regressionstest. Ein zusätzlicher lokaler Playwright-Test zum Import
 prüfte Varianten, fehlende Werte, Neuladen, Druck und Kampf in Chromium, Firefox
 und WebKit mit Tablet-Profil. Der Importtest nutzte gespeicherte Wiki-Seiten
 und einen synthetischen Teilblock. Ein kompletter Live-Abruf steht noch aus.
@@ -622,7 +651,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.8` und pusht den Tag. Nach erfolgreicher CI müssen
+  pflegen. Der Nutzer pusht `main` und verwendet nach erfolgreicher Prüfung den Tag-Befehl aus `ready`. Nach erfolgreicher CI müssen
   ARM64-Archiv und zugehörige `.sha256`-Datei vorliegen. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 

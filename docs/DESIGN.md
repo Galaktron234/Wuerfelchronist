@@ -1,6 +1,6 @@
 # Würfelchronist: Gestaltung und Bedienkonzept
 
-Arbeitsstand **1.4.8** · **12.12.2026**.
+Arbeitsstand **1.4.9** · **12.12.2026**.
 
 Die Oberfläche ist ein persönlicher Arbeitsplatz für die Spielleitung. Aus den Referenzen
 D&D Beyond und Roll20 übernimmt das Konzept zwei gewünschte Eigenschaften: gut durchsuchbare

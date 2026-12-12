@@ -33,6 +33,17 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('Workspace shell', () => {
+  it('only reports completed sync after both documents and library have finished', () => {
+    const shell = (syncStatus: 'running' | 'error' | 'idle') =>
+      <WorkspaceShell abenteuer={null} syncStatus={syncStatus}>Inhalt</WorkspaceShell>;
+    const view = render(shell('running'));
+    expect(view.queryByText('Alles synchronisiert')).toBeNull();
+    view.rerender(shell('error'));
+    expect(view.queryByText('Alles synchronisiert')).toBeNull();
+    view.rerender(shell('idle'));
+    expect(view.getByText('Alles synchronisiert')).toBeTruthy();
+  });
+
   it('keeps sticky content below a changing header and disconnects its observer', () => {
     let resize: ResizeObserverCallback | undefined;
     const observe = vi.fn(), disconnect = vi.fn();

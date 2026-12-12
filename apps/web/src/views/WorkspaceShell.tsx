@@ -13,7 +13,7 @@ const WORKSPACE_SECTIONS: Section[] = ['abenteuer', 'spieltisch', 'logbuch'];
 const PREPARATION_SECTIONS: Section[] = ['bibliothek', 'begegnungen', 'helden', 'wuerfelkamera'];
 
 /** Navigation owns no camera, recording or editor state; those outlive page changes. */
-export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteuer> | null; children: ReactNode }) {
+export function WorkspaceShell({ abenteuer, children, syncStatus = 'idle' }: { syncStatus?: 'running' | 'error' | 'idle'; abenteuer: Doc<Abenteuer> | null; children: ReactNode }) {
   const { t, user, locale, section, go, href, online, pending, loggingOut, navigationPending, logout } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
   const preparationKey = `wuerfelchronist.${user.id}.preparation-open`;
@@ -129,7 +129,9 @@ export function WorkspaceShell({ abenteuer, children }: { abenteuer: Doc<Abenteu
       <footer className="workspace-footer no-print" inert={loggingOut}>
         <div className="workspace-sync" role="status">
           <span className="connection-state" data-online={online}>{online ? t('status.online') : t('status.offline')}</span>
-          <span>{pending > 0 ? t('status.wartend', { n: pending }) : t('status.synchron')}</span>
+          {pending > 0 ? <span>{t('status.wartend', { n: pending })}</span> : online && (
+            <span>{syncStatus === 'running' ? t('status.laeuft') : syncStatus === 'error' ? t('status.fehler') : t('status.synchron')}</span>
+          )}
         </div>
         <KonflikteKnopf />
         <span className="workspace-footer-context">{abenteuer ? `${abenteuer.data.system === 'dsa5' ? 'DSA5' : 'D&D 2024'} · ${abenteuer.data.name}` : locale === 'de' ? 'Spielleiter-Arbeitsbereich' : 'Game master workspace'}</span>

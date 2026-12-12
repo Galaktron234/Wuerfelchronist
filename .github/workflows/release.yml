@@ -1,24 +1,64 @@
 name: Linux-Release
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  workflows:
-    uses: ./.github/workflows/workflow-lint.yml
-  ui:
-    uses: ./.github/workflows/ui-test.yml
-  dice-models:
-    uses: ./.github/workflows/dice-model-test.yml
-  build:
-    runs-on: ubuntu-24.04-arm
+  version:
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      commit: ${{ steps.check.outputs.commit }}
     steps:
       - uses: actions/checkout@v5
-      - name: Version prüfen
-        if: startsWith(github.ref, 'refs/tags/')
-        run: test "$GITHUB_REF_NAME" = "v$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+        with:
+          persist-credentials: false
+      - name: Paketversionen und Git-Tag prüfen
+        id: check
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import json, os, pathlib, re
+          def version(path):
+              return json.loads(pathlib.Path(path).read_text())["version"]
+
+          root = version("package.json")
+          if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:[.](?:0|[1-9][0-9]*)){2}", root):
+              raise SystemExit(f"::error::Ungültige Paketversion {root}. Erwartet wird X.Y.Z.")
+          for path in ("apps/server/package.json", "apps/web/package.json", "packages/shared/package.json"):
+              actual = version(path)
+              if actual != root:
+                  raise SystemExit(f"::error file={path}::Version {actual} weicht von package.json ({root}) ab.")
+          tag = f"v{root}"
+          ref = os.environ["GITHUB_REF"]
+          if ref.startswith("refs/tags/") and ref != f"refs/tags/{tag}":
+              raise SystemExit(f"::error::Tag {ref[10:]} passt nicht zu package.json ({root}). Erwartet wird {tag}. Prüfe den getaggten Commit.")
+          print(f"{ref} · Paketversion {root} · Release-Tag {tag}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"tag={tag}", file=output)
+          PYTHON
+          commit=$(git rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+  workflows:
+    needs: version
+    uses: ./.github/workflows/workflow-lint.yml
+  ui:
+    needs: version
+    uses: ./.github/workflows/ui-test.yml
+  dice-models:
+    needs: version
+    uses: ./.github/workflows/dice-model-test.yml
+  build:
+    needs: version
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
       - name: Linux-Paket bauen und Tests ausführen
         run: |
           mkdir -p dist
@@ -37,9 +77,26 @@ jobs:
             dist/wuerfelchronist-*-linux-arm64.tar.gz
             dist/wuerfelchronist-*-linux-arm64.tar.gz.sha256
           if-no-files-found: error
+  ready:
+    if: github.ref == 'refs/heads/main'
+    needs: [version, build, dice-models, ui, workflows]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Geprüften Commit zum Taggen anzeigen
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          COMMIT: ${{ needs.version.outputs.commit }}
+        run: |
+          {
+            echo "## $TAG auf main erfolgreich geprüft"
+            echo 'Im lokalen Repository ausführen, wenn die Version veröffentlicht werden soll.'
+            echo '```sh'
+            echo "git fetch origin main && git tag $TAG $COMMIT && git push origin refs/tags/$TAG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, dice-models, ui, workflows]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [version, build, dice-models, ui, workflows]
     runs-on: ubuntu-24.04
     concurrency:
       group: linux-release-publish-${{ github.ref }}
@@ -55,6 +112,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.version.outputs.commit }}
         run: |
           set -euo pipefail
           version=${GITHUB_REF_NAME#v}
@@ -65,6 +123,15 @@ jobs:
           (cd dist && sha256sum -c "$archive.sha256")
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
+          check_tag() {
+            local current
+            current=$(gh api "repos/$GH_REPO/commits/refs/tags/$GITHUB_REF_NAME" --jq '.sha')
+            if [[ "$current" != "$COMMIT" ]]; then
+              echo "::error::Der Tag $GITHUB_REF_NAME zeigt auf $current statt auf den geprüften Commit $COMMIT."
+              exit 1
+            fi
+          }
+          check_tag
           # Die Abfrage per Tag liefert nur veröffentlichte Releases. Die Liste enthält auch Entwürfe.
           releases="repos/$GH_REPO/releases"
           release_id=$(gh api --paginate "$releases?per_page=100" | jq -ser --arg tag "$GITHUB_REF_NAME" '
@@ -73,7 +140,6 @@ jobs:
             elif length == 1 then .[0].id
             else "new" end')
           if [[ $release_id == new ]]; then
-            gh api "repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME" --silent
             release_id=$(gh api --method POST "$releases" -f tag_name="$GITHUB_REF_NAME" \
               -f name="Würfelchronist $GITHUB_REF_NAME" -F draft=true -F generate_release_notes=true --jq '.id')
           fi
@@ -111,4 +177,5 @@ jobs:
           fi
           gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           verify_assets draft
+          check_tag
           gh api --method PATCH "$release_api" -F draft=false -f make_latest=true --silent
