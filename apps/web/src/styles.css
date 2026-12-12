@@ -612,3 +612,10 @@ button > svg { vertical-align: middle; }
   .main { padding: 0; max-width: none; }
   .cockpit { display: block; }
 }
+
+.gegner-werte { display: grid; min-width: 0; gap: 14px; padding-block: 18px; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+.gegner-werte p { margin: 4px 0; }
+.gegner-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 12px; }
+.gegner-felder input { width: 100%; min-width: 0; }
+.gegner-zeile { flex-wrap: wrap; }
+.gegner-zeile .grow { flex-basis: 130px; overflow-wrap: anywhere; }

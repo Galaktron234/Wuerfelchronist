@@ -3,7 +3,7 @@
 > Standard für V1 ist die [native Installation mit Host-Nginx](INSTALLATION.md).
 > Diese Anleitung gilt ausschließlich bei bewusst gewähltem Containerbetrieb.
 
-**Version 1.4.7 (Release-Kandidat) · Dokumentationsstand: 12.12.2026.** Repository:
+**Version 1.4.8 (Release-Kandidat) · Dokumentationsstand: 12.12.2026.** Repository:
 [Galaktron234/Wuerfelchronist](https://github.com/Galaktron234/Wuerfelchronist), Branch `main`.
 Die Anleitung passt zum Docker-Setup im Repository und zu Oracle Linux 8, 9 und 10 auf
 **ARM64** (`aarch64`). Compose verwendet für die Anwendung `linux/arm64`.
@@ -11,7 +11,7 @@ Ein echter Start auf deinem VPS wurde durch die Dokumentationsprüfung nicht ers
 Vor einer Veröffentlichung müssen die Workflows **Oberfläche – Navigation und Darstellung**
 und **Würfelmodelle – echte Inferenz** sowie der native ARM64-Build erfolgreich sein.
 Die Versionsangabe allein bestätigt diese Prüfungen nicht.
-Den aktuellen Prüfstand für 1.4.7 und noch ausstehende Nachweise beschreibt
+Den aktuellen Prüfstand für 1.4.8 und noch ausstehende Nachweise beschreibt
 [HANDOVER.md](HANDOVER.md). Ergebnisse früherer Tags gelten nicht als Freigabe für diesen Stand.
 
 ## Aufbau und Wahl des Webservers
@@ -38,10 +38,10 @@ von der verwendeten Version und Paketierung ab. Oracle Linux verlangt keinen der
 
 Die App verwendet im Container `node:22-bookworm-slim`, der Build pnpm `10.28.0`; Caddy verwendet
 `caddy:2`. Auf dem VPS selbst brauchst du für diesen Betriebsweg weder Node.js noch pnpm.
-Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.4.7**.
+Die folgenden Schritte beschreiben eine Neuinstallation von **Würfelchronist 1.4.8**.
 Alle technischen Kennungen verwenden den
 vollständigen Namen in ASCII-Schreibweise. Der Compose-Projektname ist `wuerfelchronist`,
-das lokale Image `wuerfelchronist:1.4.7`, der Verwaltungsbefehl `wuerfelchronist`,
+das lokale Image `wuerfelchronist:1.4.8`, der Verwaltungsbefehl `wuerfelchronist`,
 die Datenbank `daten/wuerfelchronist.db`. Konfigurationsvariablen beginnen mit
 `WUERFELCHRONIST_`. Die früheren Entwicklungsstände werden nicht unterstützt.
 
@@ -370,10 +370,10 @@ Nach fünf falschen Passwörtern ist ein Konto 15 Minuten gesperrt. Ein Admin bz
 
 ## Aktualisieren
 
-1.4.7 verwendet das Kontotheme als Standard und speichert Ausnahmen einzeln im Abenteuer.
+1.4.8 verwendet das Kontotheme als Standard und speichert Ausnahmen einzeln im Abenteuer.
 Das Docker-Image verwendet Node 22.
 
-Für **1.4.7** zunächst die erfolgreichen UI- und Würfelmodellprüfungen des vorgesehenen
+Für **1.4.8** zunächst die erfolgreichen UI- und Würfelmodellprüfungen des vorgesehenen
 Repository-Stands prüfen. Die native Release-Pipeline veröffentlicht weiterhin erst nach allen
 Prüfungen und dem vollständigen Upload des ARM64-Archivs und seiner SHA-256-Datei.
 Ein Docker-Build aus `main` wartet nicht automatisch auf diese Release-Freigabe.
@@ -402,14 +402,14 @@ Daten und Caddy-Volumes bleiben bei normalen Containerneustarts erhalten. `docke
 würde benannte Volumes löschen und gehört nicht zu diesem Updateablauf. Wer die Nginx-Alternative
 verwendet, behält deren zusätzliche `-f`-Optionen bei und aktualisiert/startet nur `app`.
 
-Version 1.4.7 verwendet wie 1.4.0 bis 1.4.6 **SQLite-Schema 3** für kontogebundene Themes und den ausdrücklichen
-Abenteuer-Override. Beim Wechsel von 1.4.0 bis 1.4.6 gibt es keine zusätzliche Migration. Versionen
+Version 1.4.8 verwendet wie 1.4.0 bis 1.4.7 **SQLite-Schema 3** für kontogebundene Themes und den ausdrücklichen
+Abenteuer-Override. Beim Wechsel von 1.4.0 bis 1.4.7 gibt es keine zusätzliche Migration. Versionen
 1.2.0/1.3.0 bringen Schema 2 mit; ältere 1.0.x-/1.1.0-Stände werden zunächst von Schema 1 auf 2
 und anschließend auf 3 migriert. Bestehende Konten und Abenteuer
 bleiben erhalten. Die Sicherung vor dem Update aufbewahren: Für eine Rückkehr zu 1.3.0 oder
 älter werden sowohl das alte Image als auch die Vorab-Sicherung benötigt. Das alte Programm
 kann Schema 3 nicht öffnen. Die Rückkehr-Sicherung mit dem Verwaltungsbefehl des alten Images
-einspielen; der Wiederherstellungsbefehl aus 1.4.7 migriert ältere Sicherungen erneut auf Schema 3.
+einspielen; der Wiederherstellungsbefehl aus 1.4.8 migriert ältere Sicherungen erneut auf Schema 3.
 
 Die Navigation nutzt `#/…`-Adressen und benötigt keine zusätzlichen Nginx-Rewrite-Regeln.
 Nach dem Update offene Arbeit speichern, alle App-Tabs und App-Fenster schließen und erneut

@@ -21,6 +21,15 @@ export const Dsa5Angriff = z.object({
   zusatz: z.string().optional(),
 });
 
+export const grundwerte = ['lep', 'asp', 'kap', 'ini', 'aw', 'vw', 'sk', 'zk', 'gs', 'rs', 'be'] as const;
+export const werteNamen = { lep: 'LeP', asp: 'AsP', kap: 'KaP', ini: 'INI', aw: 'AW', vw: 'VW', sk: 'SK', zk: 'ZK', gs: 'GS', rs: 'RS', be: 'BE' };
+const Vorlage = z.object({
+  // Nur explizite Verweise auf den Ursprungskörper. Null Änderung bedeutet Übernahme.
+  werte: z.partialRecord(z.enum([...DSA5_EIGENSCHAFTEN, ...grundwerte]), z.number().int()),
+  angriffe: z.boolean(),
+  sonderfertigkeiten: z.boolean(),
+});
+
 export const Dsa5Kreatur = z.object({
   eigenschaften: z.object(
     Object.fromEntries(DSA5_EIGENSCHAFTEN.map((e) => [e, Wert])) as Record<
@@ -44,6 +53,7 @@ export const Dsa5Kreatur = z.object({
   sonderfertigkeiten: z.array(z.string()).default([]),
   zauber: z.array(z.object({ name: z.string(), fw: Wert })).default([]),
   typus: z.string().optional(),
+  vorlage: Vorlage.optional(),
   notizen: z.string().optional(),
 });
 export type Dsa5Kreatur = z.infer<typeof Dsa5Kreatur>;
@@ -60,6 +70,51 @@ export function leereKreatur(): Dsa5Kreatur {
     sonderfertigkeiten: [],
     zauber: [],
   };
+}
+
+export function fehlendeKampfwerte(k: Dsa5Kreatur): string[] {
+  const fehlt: string[] = [];
+  if (k.vorlage) fehlt.push('UK');
+  if (k.lep == null || !Number.isSafeInteger(k.lep) || k.lep < 1) fehlt.push('LeP');
+  if (!k.ini || !/^\d{1,6}(?:\s*\+\s*\d*W\d+)?$/i.test(k.ini.trim())) fehlt.push('INI');
+  return fehlt;
+}
+
+export function fehlendeWerte(k: Dsa5Kreatur): string[] {
+  const fehlt = fehlendeKampfwerte(k);
+  for (const key of DSA5_EIGENSCHAFTEN) if (k.eigenschaften[key] == null) fehlt.push(key);
+  for (const key of ['sk', 'zk', 'gs'] as const) if (k[key] == null) fehlt.push(werteNamen[key]);
+  return fehlt;
+}
+
+export function mitUrsprung(quelle: Dsa5Kreatur, basis: Dsa5Kreatur): Dsa5Kreatur {
+  const { vorlage, ...k } = structuredClone(quelle);
+  if (!vorlage || basis.vorlage) throw new Error('Ein konkreter Ursprungskörper ist erforderlich.');
+  const delta = vorlage.werte;
+  for (const key of DSA5_EIGENSCHAFTEN) {
+    const n = basis.eigenschaften[key];
+    if (delta[key] != null && n != null) k.eigenschaften[key] = n + delta[key];
+  }
+  for (const key of grundwerte) {
+    const d = delta[key];
+    if (d == null) continue;
+    if (key === 'ini') {
+      const match = basis.ini?.trim().match(/^(\d+)(\s*\+\s*\d*W\d+)?$/i);
+      if (match) k.ini = String(Number(match[1]) + d) + (match[2] ?? '');
+    } else {
+      const n = basis[key];
+      if (n != null) k[key] = n + d;
+    }
+  }
+  if (vorlage.angriffe) k.angriffe.push(...structuredClone(basis.angriffe));
+  if (vorlage.sonderfertigkeiten) k.sonderfertigkeiten.push(...basis.sonderfertigkeiten);
+  return k;
+}
+
+// Bereinigt Feldbezeichner, lässt Fußnoten im separat gespeicherten Quelltext stehen.
+export function normalisiereWertezeile(line: string): string {
+  return line.replace(/[−–]/g, '-')
+    .replace(/\b(MU|KL|IN|CH|FF|GE|KO|KK|LeP|AsP|KaP|INI|VW|AW|SK|ZK|GS|RS\/BE|AT|PA|FK|TP|RW)(?:\s*[*¹²³]+)?(?:\s*:)?\s*(?=[-+\d(]|UK\b)/g, '$1 ');
 }
 
 const MINUS = /[−–]/g;
@@ -85,18 +140,28 @@ export function parseDsa5Werteblock(text: string): ParseResult<Dsa5Kreatur> {
   const name = lines[0] ?? null;
   if (name) recognized.push('name');
 
-  for (const line of lines.slice(1)) {
+  for (const raw of lines.slice(1)) {
+    const line = normalisiereWertezeile(raw);
     let matched = false;
+    for (const match of line.matchAll(/\b(MU|KL|IN|CH|FF|GE|KO|KK|LeP|AsP|KaP|INI|VW|AW|SK|ZK|GS|RS|BE)\s+\(?UK\b\s*([+-]\s*\d+)?\)?(?=\s|$)/g)) {
+      const label = match[1]!;
+      const key = grundwerte.find(x => werteNamen[x] === label) ?? label as keyof Dsa5Kreatur['eigenschaften'];
+      k.vorlage ??= { werte: {}, angriffe: false, sonderfertigkeiten: false };
+      k.vorlage.werte[key] = Number(match[2]?.replace(/\s/g, '') ?? 0);
+      recognized.push('vorlage.' + key);
+      matched = true;
+    }
     for (const m of line.matchAll(/\b(MU|KL|IN|CH|FF|GE|KO|KK)\s+(\d{1,2})\b/g)) {
       k.eigenschaften[m[1] as keyof Dsa5Kreatur['eigenschaften']] = Number(m[2]);
       recognized.push(`eigenschaften.${m[1]}`);
       matched = true;
     }
-    const pools: [RegExp, 'lep' | 'asp' | 'kap' | 'vw' | 'sk' | 'zk' | 'gs'][] = [
+    const pools: [RegExp, 'lep' | 'asp' | 'kap' | 'vw' | 'aw' | 'sk' | 'zk' | 'gs'][] = [
       [/\bLeP\s+([\d−–-]+)/i, 'lep'],
       [/\bAsP\s+([\d−–-]+)/i, 'asp'],
       [/\bKaP\s+([\d−–-]+)/i, 'kap'],
       [/\bVW\s+(\d+)/, 'vw'],
+      [/\bAW\s+(\d+)/, 'aw'],
       [/\bSK\s+(-?\d+)/, 'sk'],
       [/\bZK\s+(-?\d+)/, 'zk'],
       [/\bGS\s+(\d+)/, 'gs'],
@@ -162,6 +227,11 @@ export function parseDsa5Werteblock(text: string): ParseResult<Dsa5Kreatur> {
   }
   for (const [e, v] of Object.entries(k.eigenschaften)) if (v === null) unsure.push(`eigenschaften.${e}`);
   for (const f of ['lep', 'ini', 'sk', 'zk', 'gs'] as const) if (k[f] === null) unsure.push(f);
+  if (k.vorlage) {
+    k.vorlage.angriffe = /\b(?:AT|FK)\s*\(?UK\b/.test(text);
+    k.vorlage.sonderfertigkeiten = k.sonderfertigkeiten.some(sf => /^wie UK$/i.test(sf));
+    k.sonderfertigkeiten = k.sonderfertigkeiten.filter(sf => !/^wie UK$/i.test(sf));
+  }
   return { name, value: k, recognized: [...new Set(recognized)], unsure: [...new Set(unsure)] };
 }
 
@@ -188,9 +258,9 @@ export const dsa5KreaturRules: Rule<Dsa5Kreatur, Dsa5Regeldaten | null>[] = [
     check(k) {
       const out: RuleIssue[] = [];
       for (const [e, v] of Object.entries(k.eigenschaften)) {
-        if (v === null) out.push(warn('dsa5.kreatur.pflichtwerte', 'regel.wertFehlt', `eigenschaften.${e}`, { feld: e }));
+        if (v === null && k.vorlage?.werte[e as keyof Dsa5Kreatur['eigenschaften']] == null) out.push(warn('dsa5.kreatur.pflichtwerte', 'regel.wertFehlt', `eigenschaften.${e}`, { feld: e }));
       }
-      const felder: [keyof Dsa5Kreatur, string][] = [
+      const felder: [typeof grundwerte[number], string][] = [
         ['lep', 'LeP'],
         ['ini', 'INI'],
         ['sk', 'SK'],
@@ -198,7 +268,7 @@ export const dsa5KreaturRules: Rule<Dsa5Kreatur, Dsa5Regeldaten | null>[] = [
         ['gs', 'GS'],
       ];
       for (const [f, label] of felder) {
-        if (k[f] === null || k[f] === undefined) out.push(warn('dsa5.kreatur.pflichtwerte', 'regel.wertFehlt', f, { feld: label }));
+        if (k[f] == null && k.vorlage?.werte[f] == null) out.push(warn('dsa5.kreatur.pflichtwerte', 'regel.wertFehlt', f, { feld: label }));
       }
       return out;
     },

@@ -67,25 +67,32 @@ function profiles(lines: string[], title: string) {
 export function wikiEntries(url: string, title: string, group: string, lines: string[]): LibraryEntry[] {
   const entries: LibraryEntry[] = [];
   const text = lines.join('\n');
-  if (text.length > 50_000 || !lines.some(line => /\bLeP\s*\d/i.test(line))) return entries;
+  if (text.length > 50_000) return entries;
   const source = text.match(/Publikation(?:en|\(en\))?:\s*([^\n]+?),\s*Seite\s+(\d+)/i);
   const extra = lines.findIndex(line => /^(?:unerfahren|durchschnittlich|erfahren|kompetent|meisterlich|brillant|legendär)\s*:/i.test(line));
-  const variants = profiles(extra < 0 ? lines : lines.slice(0, extra), title);
+  const normalized = (extra < 0 ? lines : lines.slice(0, extra)).map(dsa5.normalisiereWertezeile);
+  const variants = profiles(normalized, title);
   for (const profile of variants) {
-    const stats = profile.lines
-      .map(line => line.replace(/[–−]/g, '-').replace(/^RS\/BE:\s*/, 'RS/BE ').replace(/\b(MU|KL|IN|CH|FF|GE|KO|KK|LeP|AsP|KaP|INI|VW|AW|SK|ZK|GS)(?=-?\d)/g, '$1 '))
-      .filter(line => /^(MU|KL|IN|CH|FF|GE|KO|KK|LeP|AsP|KaP|INI|VW|AW|SK|ZK|GS|RS\/BE|Sonderfertigkeiten|Zauber|Typus)\b|^[^:]{1,60}:\s*(AT|FK)\s+\d/.test(line));
+    const stats = profile.lines.filter(line =>
+      /^(MU|KL|IN|CH|FF|GE|KO|KK|LeP|AsP|KaP|INI|VW|AW|SK|ZK|GS|RS\/BE|Sonderfertigkeiten|Zauber|Typus)\b|^[^:]{1,60}:\s*(AT|FK)\s+(?:\d|\(?UK\b)/.test(line));
     const { value } = dsa5.parseDsa5Werteblock([profile.name, ...stats].join('\n'));
-    if (!value.lep || value.lep < 0 || !value.ini || value.eigenschaften.MU === null) continue;
+    // Keine Fließtexte als Kreaturen und keine zwei ungetrennten Profile zusammenführen.
+    const fields = stats.join(' ').match(/\b(?:MU|KL|IN|CH|FF|GE|KO|KK|LeP|AsP|KaP|INI|VW|AW|SK|ZK|GS)\b(?=\s+(?:-?\d|\(?UK\b))/g) ?? [];
+    if (new Set(fields).size < 2 && !(fields.length && (value.typus || value.angriffe.length))) continue;
+    if (['MU', 'LeP', 'INI'].some(key => fields.filter(f => f === key).length > 1)) continue;
+    // Nach der Stufentrennung verbleibende Alternativen sind keine Einzelwerte.
+    const raw = stats.join(' ');
+    if (/\bLeP\s+\d+\s*(?:\/|[-+]\s*\d|W\d|bis\b|oder\b)/i.test(raw)) value.lep = null;
+    if (/\bINI\s+\d+(?:\s*\+\s*\d*W\d+)?\s*(?:\/|bis\b|oder\b)/i.test(raw)) value.ini = null;
     value.sonderfertigkeiten = value.sonderfertigkeiten.filter(sf => !/^(?:keine|-)$/.test(sf));
-    const aw = stats.join(' ').match(/\bAW\s+(\d+)/);
+    const status = value.vorlage ? 'Kreaturenvorlage' : dsa5.fehlendeWerte(value).length ? 'Unvollständig' : null;
     const key = variants.length === 1 ? url : url + '#' + profile.name;
     entries.push({
       id: 'dsa5:wiki:' + createHash('sha256').update(key).digest('hex'),
       name: profile.name, system: 'dsa5', kind: group === 'Kulturschaffende' ? 'nsc' : 'kreatur',
       source: { title: source?.[1] ?? 'DSA Regel-Wiki', page: source?.[2], url, license: '© Ulisses Spiele' },
-      origin: 'regeldaten', rulesetVersion: WIKI_VERSION, tags: [group], rulings: [],
-      data: { ...value, ...(aw ? { aw: Number(aw[1]) } : {}), notizen: text },
+      origin: 'regeldaten', rulesetVersion: WIKI_VERSION, tags: status ? [group, status] : [group], rulings: [],
+      data: { ...value, notizen: text },
       updatedAt: new Date().toISOString(),
     });
   }
@@ -114,10 +121,11 @@ export async function downloadPage(url: string): Promise<string | null> {
 export async function bestiary(
   load: (url: string) => Promise<string | null>,
   log: (msg: string) => void = console.log,
+  verbose = false,
 ) {
   const queue = new Map([[start, { title: 'Bestiarium', group: '' }]]);
   const entries: LibraryEntry[] = [];
-  let pages = 0, skipped = 0;
+  let pages = 0, overview = 0, missing = 0, unreadable = 0, descriptions = 0;
   for (const [url, { title, group }] of queue) {
     if (queue.size > 3000) throw new Error('Unerwartet viele Bestiarium-Seiten.');
     let html;
@@ -130,14 +138,31 @@ export async function bestiary(
     }
     const found = group ? wikiEntries(url, title, group, lines) : [];
     entries.push(...found);
-    if (!links.size && !found.length) {
-      skipped++;
-      log('Kein eindeutiger Werteblock – übersprungen: ' + url);
+    if (!found.length) {
+      let reason: string;
+      if (html === null) { missing++; reason = 'Nicht erreichbar (404/410)'; }
+      else if (links.size) { overview++; reason = 'Übersicht'; }
+      else if (!lines.length || lines.join('\n').length > 50_000 || lines.some(line => /\b(?:MU|LeP|INI)\b/.test(line))) {
+        unreadable++;
+        reason = 'Werteblock nicht sicher lesbar';
+      } else { descriptions++; reason = 'Beschreibungsseite ohne Werte'; }
+      if (verbose) log(reason + ' – ' + url);
+    } else if (verbose) {
+      for (const e of found) {
+        const k = e.data as dsa5.Dsa5Kreatur;
+        const fields = dsa5.fehlendeWerte(k);
+        const info = k.vorlage ? 'Vorlage (Ursprungskörper)' : fields.length ? 'Fehlt: ' + fields.join(', ') : 'vollständig';
+        log(e.name + ' – ' + info + ' – ' + url);
+      }
     }
     if (++pages % 25 === 0 || pages === 1) log(`Regel-Wiki: ${pages}/${queue.size} bekannte Seiten, ${entries.length} Werteblöcke`);
   }
   const nsc = entries.filter(e => e.kind === 'nsc').length;
   if (!nsc || nsc === entries.length) throw new Error('Bestiarium unvollständig – NSCs oder Kreaturen fehlen.');
-  log(`Regel-Wiki: ${entries.length - nsc} Kreaturen, ${nsc} NSCs, ${skipped} Seiten übersprungen`);
+  const templates = entries.filter(e => e.data.vorlage).length;
+  const partial = entries.filter(e => !e.data.vorlage && dsa5.fehlendeWerte(e.data as dsa5.Dsa5Kreatur).length > 0).length;
+  log(`Regel-Wiki · Kreaturen: ${entries.length - nsc} · NSCs: ${nsc}`);
+  log(`Davon vollständig: ${entries.length - templates - partial} · Vorlagen: ${templates} · Unvollständig: ${partial}`);
+  log(`Ohne Import · Übersichten: ${overview} · Beschreibungsseiten: ${descriptions} · Nicht erreichbar (404/410): ${missing} · Nicht sicher lesbar: ${unreadable}`);
   return entries;
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Abenteuer, Begegnung, dnd2024, kampfAbschliessen, kampfAendern, LibraryEntry, schadenAnwenden, Szene, type Sitzung } from '@wuerfelchronist/shared';
+import { Abenteuer, Begegnung, dnd2024, dsa5, kampfAbschliessen, kampfAendern, LibraryEntry, schadenAnwenden, Szene, type Sitzung } from '@wuerfelchronist/shared';
 import { saveData, updateData, type Doc } from '../src/lib/docs';
 import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungBeenden, sitzungStarten, trefferAnwenden } from '../src/lib/kampf';
 import { activateAccountStore, LocalStore, store } from '../src/lib/store';
@@ -18,6 +18,22 @@ async function setup(db: LocalStore = store): Promise<Doc<Abenteuer>> {
 const sitzung = async (id: string, db: LocalStore = store) => (await db.docs.get(id))!.data as unknown as Sitzung;
 
 describe('Kampf- und Sitzungszustand', () => {
+  it('hält zwei abgeleitete Gegner getrennt und startet nie mit erfundenen LeP oder INI', async () => {
+    const vorlage = dsa5.parseDsa5Werteblock('Schatten\nMU (UK) KK (UK+1) LeP (UK) INI (UK)').value;
+    const entry = LibraryEntry.parse({ id: 'dsa5:wiki:a', system: 'dsa5', kind: 'kreatur', name: 'Schatten', origin: 'regeldaten', updatedAt: new Date().toISOString(), data: vorlage });
+    await store.saveLibrary(entry);
+    const g = { libraryId: entry.id, name: entry.name, anzahl: 1 };
+    const plan = Begegnung.parse({ name: 'Nebel', gegner: [g] });
+    await expect(gegnerAusBegegnung(plan)).rejects.toThrow('UK');
+    plan.gegner[0]!.werte = dsa5.leereKreatur();
+    await expect(gegnerAusBegegnung(plan)).rejects.toThrow('LeP, INI');
+    const vorbereitet = Begegnung.parse({ name: 'Nebel', gegner: [14, 23].map(n => ({
+      ...g, werte: dsa5.mitUrsprung(vorlage, { ...dsa5.leereKreatur(), lep: n, ini: '11+1W6' }),
+    })) });
+    expect((await gegnerAusBegegnung(vorbereitet)).map(k => [k.lp, k.iniBasis])).toEqual([[14, 11], [23, 11]]);
+    expect((await store.library.get(entry.id))?.entry.data.lep).toBeNull();
+  });
+
   it('berechnet Treffer mit aktuellen Ressourcen und speichert genau das Ergebnis im Log', async () => {
     const abenteuer = await setup();
     const id = await sitzungStarten(abenteuer, null);

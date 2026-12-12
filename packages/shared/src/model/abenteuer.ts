@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Rule, RuleIssue } from '../rules/engine';
+import { Dsa5Kreatur } from '../systems/dsa5/kreatur';
 import { SystemId } from './library';
 
 /**
@@ -133,7 +134,11 @@ export type Quest = z.infer<typeof Quest>;
 export const Begegnung = z.object({
   name: z.string().min(1),
   szeneId: z.string().nullable().default(null),
-  gegner: z.array(z.object({ libraryId: z.string(), name: z.string(), anzahl: z.number().int().min(1).default(1) })).default([]),
+  gegner: z.array(z.object({
+    libraryId: z.string(), name: z.string(), anzahl: z.number().int().min(1).default(1),
+    /** Nur für lokal angepasste Gegner. Das Bibliotheksoriginal bleibt unverändert. */
+    werte: Dsa5Kreatur.optional(),
+  })).default([]),
   taktik: z.string().default(''),
 });
 export type Begegnung = z.infer<typeof Begegnung>;

@@ -7,7 +7,8 @@ import { gegnerAusBegegnung, heldenKaempfer, kampfStarten, sitzungStarten, useAk
 import { store } from '../lib/store';
 import { useSzenen } from './Abenteuer';
 import { GegnerKartenDruck } from './Druck';
-import { CloseIcon, ConfirmButton, Field, fmt, LibraryPicker, Section, TextBlock, useT } from './ui';
+import { GegnerAuswahl, GegnerWerte } from './GegnerAuswahl';
+import { CloseIcon, ConfirmButton, Field, fmt, Section, TextBlock, useT } from './ui';
 
 const L = {
   de: {
@@ -79,8 +80,10 @@ export function BegegnungenView() {
 }
 
 function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung>; abenteuer: Doc<Abenteuer>; l: Lx }) {
-  const { go } = useApp();
-  const [d, change, dirty] = useAutosave(begegnung);
+  const { go, locale } = useApp();
+  const [edit, setEdit] = useState<number | null>(null);
+  const [problem, setProblem] = useState('');
+  const [d, change, dirty, flush] = useAutosave(begegnung);
   const szenen = useSzenen(abenteuer.id);
   const sitzung = useAktiveSitzung(abenteuer.id);
   const ids = d?.gegner.map((g) => g.libraryId) ?? [];
@@ -97,15 +100,22 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
   );
   if (!d) return null;
   const set = <K extends keyof Begegnung>(k: K, v: Begegnung[K]) => change((x) => ({ ...x, [k]: v }));
-  const gegnerHinzu = (e: LibraryEntry) => {
-    const vorhanden = d.gegner.find((g) => g.libraryId === e.id);
-    set('gegner', vorhanden ? d.gegner.map((g) => (g.libraryId === e.id ? { ...g, anzahl: g.anzahl + 1 } : g)) : [...d.gegner, { libraryId: e.id, name: e.name, anzahl: 1 }]);
+  const gegnerHinzu = (e: LibraryEntry, werte?: dsa5.Dsa5Kreatur) => {
+    const vorhanden = !werte && d.gegner.find(g => !g.werte && g.libraryId === e.id);
+    set('gegner', vorhanden ? d.gegner.map(g => g === vorhanden ? { ...g, anzahl: g.anzahl + 1 } : g)
+      : [...d.gegner, { libraryId: e.id, name: e.name, anzahl: 1, werte }]);
+    setProblem('');
   };
+  const gegner = edit === null ? null : d.gegner[edit];
+  const quelle = gegner && eintraege.get(gegner.libraryId);
   const starten = async () => {
     const db = store;
     if (sitzung?.data.kampf) { go('spieltisch'); return; }
+    let gegner;
+    try { await flush(); gegner = await gegnerAusBegegnung(d, db); }
+    catch (error) { setProblem(error instanceof Error ? error.message : String(error)); return; }
     const sitzungId = sitzung?.id ?? (await sitzungStarten(abenteuer, d.szeneId ?? szenen[0]?.id ?? null, db));
-    const kaempfer = [...(await heldenKaempfer(abenteuer.data, db)), ...(await gegnerAusBegegnung(d, db))];
+    const kaempfer = [...(await heldenKaempfer(abenteuer.data, db)), ...gegner];
     await kampfStarten(sitzungId, kaempfer, begegnung.id, d.name, db);
     go('spieltisch');
   };
@@ -126,8 +136,8 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
         </div>
         <Section title={l.gegner}>
           <ul className="proben-liste">
-            {d.gegner.map((g) => (
-              <li key={g.libraryId}>
+            {d.gegner.map((g, index) => (
+              <li className="gegner-zeile" key={index}>
                 <span className="grow">
                   <strong>{g.name}</strong>
                   {eintraege.get(g.libraryId)?.source && <span className="muted"> · {eintraege.get(g.libraryId)!.source!.title}</span>}
@@ -135,17 +145,25 @@ function BegegnungEditor({ begegnung, abenteuer, l }: { begegnung: Doc<Begegnung
                 <label className="inline-field">
                   {l.anzahl}
                   <input type="number" min={1} value={g.anzahl} aria-label={`${g.name} ${l.anzahl}`}
-                    onChange={(e) => set('gegner', d.gegner.map((x) => (x.libraryId === g.libraryId ? { ...x, anzahl: Math.max(1, Math.trunc(Number(e.target.value) || 1)) } : x)))} />
+                    onChange={(e) => set('gegner', d.gegner.map((x) => (x === g ? { ...x, anzahl: Math.max(1, Math.trunc(Number(e.target.value) || 1)) } : x)))} />
                 </label>
-                <button type="button" aria-label={`${g.name} ${l.entfernen}`} onClick={() => set('gegner', d.gegner.filter((x) => x.libraryId !== g.libraryId))}><CloseIcon /></button>
+                {abenteuer.data.system === 'dsa5' && eintraege.has(g.libraryId) && <button type="button" disabled={edit !== null}
+                  onClick={() => setEdit(index)}>{locale === 'de' ? 'Werte' : 'Stats'}</button>}
+                <button type="button" disabled={edit !== null} aria-label={`${g.name} ${l.entfernen}`} onClick={() => { set('gegner', d.gegner.filter(x => x !== g)); setProblem(''); }}><CloseIcon /></button>
               </li>
             ))}
           </ul>
-          <LibraryPicker system={abenteuer.data.system} kinds={['kreatur', 'nsc']} label={l.gegnerHinzu} onPick={gegnerHinzu} />
+          {gegner && quelle ? <GegnerWerte key={gegner.libraryId} bearbeiten entry={{ ...quelle, name: gegner.name, data: gegner.werte ? { ...gegner.werte, notizen: quelle.data.notizen } : quelle.data }}
+            onCancel={() => setEdit(null)} onPick={(e, werte) => {
+              set('gegner', d.gegner.map(g => g === gegner ? { ...g, name: e.name, werte } : g));
+              setEdit(null);
+              setProblem('');
+            }} /> : <GegnerAuswahl system={abenteuer.data.system} label={l.gegnerHinzu} onPick={gegnerHinzu} />}
+          {problem && <p className="error" role="alert">{locale === 'de' ? 'Gegner vor dem Kampf prüfen' : 'Check enemies before combat'} · {problem}</p>}
         </Section>
         <TextBlock label={l.taktik} value={d.taktik} onChange={(v) => set('taktik', v)} />
         <div className="row">
-          <button type="button" className="primary" disabled={d.gegner.length === 0 && !sitzung?.data.kampf} onClick={() => void starten()}>{sitzung?.data.kampf ? l.fortsetzen : l.starten}</button>
+          <button type="button" className="primary" disabled={(d.gegner.length === 0 || edit !== null) && !sitzung?.data.kampf} onClick={() => void starten()}>{sitzung?.data.kampf ? l.fortsetzen : l.starten}</button>
           <span className="grow" />
           <ConfirmButton label={l.loeschen} confirm={l.wirklich} onConfirm={() => void removeDoc(begegnung.id)} />
         </div>
@@ -198,7 +216,7 @@ function DsaVergleich({ begegnung, eintraege, abenteuer, l }: { begegnung: Begeg
   const gegnerZeilen = useMemo(
     () =>
       begegnung.gegner.map((g) => {
-        const k = eintraege.get(g.libraryId)?.data as unknown as dsa5.Dsa5Kreatur | undefined;
+        const k = g.werte ?? eintraege.get(g.libraryId)?.data as unknown as dsa5.Dsa5Kreatur | undefined;
         const at = Math.max(...(k?.angriffe ?? []).map((a) => a.at ?? a.fk ?? 0), 0);
         const pa = Math.max(...(k?.angriffe ?? []).map((a) => a.pa ?? 0), k?.vw ?? 0, k?.aw ?? 0, 0);
         return { name: `${g.anzahl}× ${g.name}`, lep: (k?.lep ?? 0) * g.anzahl, lepEinzel: k?.lep ?? null, at: at || null, pa: pa || null, rs: k?.rs ?? null, ini: k?.ini ?? null };
@@ -219,7 +237,7 @@ function DsaVergleich({ begegnung, eintraege, abenteuer, l }: { begegnung: Begeg
       <table className="kompakt">
         <thead><tr><th>{l.gegner}</th><th>{l.lep}</th><th>{l.at}</th><th>{l.pa}</th><th>{l.rs}</th><th>{l.ini}</th></tr></thead>
         <tbody>
-          {gegnerZeilen.map((z) => <tr key={z.name}><td>{z.name}</td><td>{z.lepEinzel ?? '–'}</td><td>{z.at ?? '–'}</td><td>{z.pa ?? '–'}</td><td>{z.rs ?? '–'}</td><td>{z.ini ?? '–'}</td></tr>)}
+          {gegnerZeilen.map((z, i) => <tr key={i}><td>{z.name}</td><td>{z.lepEinzel ?? '–'}</td><td>{z.at ?? '–'}</td><td>{z.pa ?? '–'}</td><td>{z.rs ?? '–'}</td><td>{z.ini ?? '–'}</td></tr>)}
           <tr><td><strong>{l.summe}</strong></td><td><strong>{summeG}</strong></td><td colSpan={4} /></tr>
         </tbody>
       </table>

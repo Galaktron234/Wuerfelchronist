@@ -7,7 +7,7 @@
  *   wuerfelchronist sichern                                         Sicherung jetzt anlegen
  *   wuerfelchronist sicherungen                                     Sicherungen auflisten
  *   wuerfelchronist wiederherstellen <datei>                        Sicherung einspielen (nur bei gestopptem Server!)
- *   wuerfelchronist rules update [--offline]                        Regelwerke und online das DSA5-Bestiarium aktualisieren
+ *   wuerfelchronist rules update [--offline] [--verbose]            Regelwerke und online das DSA5-Bestiarium aktualisieren
  *   wuerfelchronist modelle                                         Sprach- und Würfelmodelle laden
  */
 import { existsSync, mkdirSync } from 'node:fs';
@@ -100,11 +100,11 @@ switch (befehl) {
     break;
   }
   case 'rules': {
-    if (args[0] !== 'update' || args.length > 2 || (args.length === 2 && args[1] !== '--offline')) {
-      abbruch('Aufruf: wuerfelchronist rules update [--offline]');
+    if (args[0] !== 'update' || args.slice(1).some(flag => !['--offline', '--verbose'].includes(flag)) || new Set(args).size !== args.length) {
+      abbruch('Aufruf: wuerfelchronist rules update [--offline] [--verbose]');
     }
     const { updateRules } = await import('./update-rules');
-    try { await updateRules(dataDir, args[1] === '--offline'); }
+    try { await updateRules(dataDir, args.includes('--offline'), undefined, args.includes('--verbose')); }
     catch (error) {
       console.error('Regelupdate fehlgeschlagen:', error instanceof Error ? error.message : error);
       process.exitCode = 1;
@@ -125,7 +125,7 @@ switch (befehl) {
   wuerfelchronist sichern                                         Sicherung jetzt anlegen
   wuerfelchronist sicherungen                                     Sicherungen auflisten
   wuerfelchronist wiederherstellen <datei>                        Sicherung einspielen (Server vorher stoppen!)
-  wuerfelchronist rules update [--offline]                        Regelwerke und online das DSA5-Bestiarium aktualisieren
+  wuerfelchronist rules update [--offline] [--verbose]            Regelwerke und online das DSA5-Bestiarium aktualisieren
   wuerfelchronist modelle                                         Sprach- und Würfelmodelle laden; optional: sprache | wuerfel
 
 Daten: ${dataDir}`);

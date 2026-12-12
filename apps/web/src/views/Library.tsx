@@ -5,6 +5,7 @@ import { useApp } from '../lib/app-context';
 import { useViewItem, useViewTab } from '../lib/view-state';
 import { store, type LocalStore } from '../lib/store';
 import { WerteblockImport } from './WerteblockImport';
+import { VorlagenHinweis } from './GegnerAuswahl';
 import { Dsa5RegelView } from './Dsa5Eintrag';
 
 interface Hit {
@@ -13,6 +14,7 @@ interface Hit {
   kind: string;
   origin: string;
   variantOf: string | null;
+  status?: string;
 }
 
 export interface Check {
@@ -56,9 +58,9 @@ async function searchOffline(db: LocalStore, system: SystemId, kind: string, q: 
   const rows = kind === 'alle' ? db.library.where('system').equals(system) : db.library.where('[system+kind]').equals([system, kind]);
   const all = await rows.toArray();
   const hits = all
-    .filter((e) => !needle || e.name.toLowerCase().includes(needle))
+    .filter((e) => !needle || e.name.toLowerCase().includes(needle) || e.entry.tags.some(t => t.toLowerCase().includes(needle)))
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map((e) => ({ id: e.id, name: e.name, kind: e.kind, origin: e.entry.origin, variantOf: e.entry.variantOf ?? null }));
+    .map((e) => ({ id: e.id, name: e.name, kind: e.kind, origin: e.entry.origin, status: e.entry.rulesetVersion === 'regelwiki-bestiarium' ? e.entry.tags[1] : undefined, variantOf: e.entry.variantOf ?? null }));
   return { hits: hits.slice(0, 100), total: hits.length };
 }
 
@@ -135,8 +137,8 @@ function SystemBibliothek({ system }: { system: SystemId }) {
             <ul className="library-results">
               {result.hits.map((h) => (
                 <li key={h.id}>
-                  <button type="button" className="library-entry" aria-describedby={kind === 'alle' || h.origin !== 'regeldaten' ? `library-origin-${h.id}` : undefined} aria-current={selected === h.id ? 'true' : undefined} onClick={() => setSelected(h.id)}>{h.name}</button>
-                  {(kind === 'alle' || h.origin !== 'regeldaten') && <small id={`library-origin-${h.id}`} className="muted">{kind === 'alle' ? kindLabel(system, h.kind, locale) : h.origin}</small>}
+                  <button type="button" className="library-entry" aria-describedby={kind === 'alle' || h.origin !== 'regeldaten' || h.status ? `library-origin-${h.id}` : undefined} aria-current={selected === h.id ? 'true' : undefined} onClick={() => setSelected(h.id)}>{h.name}</button>
+                  {(kind === 'alle' || h.origin !== 'regeldaten' || h.status) && <small id={`library-origin-${h.id}`} className="muted">{h.status ? locale === 'de' ? h.status : h.status === 'Kreaturenvorlage' ? 'Template' : 'Incomplete' : kind === 'alle' ? kindLabel(system, h.kind, locale) : h.origin}</small>}
                 </li>
               ))}
             </ul>
@@ -322,6 +324,7 @@ function Dsa5StatBlock({ data }: { data: dsa5.Dsa5Kreatur }) {
   const values = { LeP: data.lep, AsP: data.asp, KaP: data.kap, INI: data.ini, AW: data.aw, VW: data.vw, SK: data.sk, ZK: data.zk, GS: data.gs, RS: data.rs, BE: data.be };
   return (
     <>
+      <VorlagenHinweis k={data} />
       {data.typus && <div>{data.typus}</div>}
       {[data.eigenschaften, values].map((group, i) => (
         <div className="row" key={i}>

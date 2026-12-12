@@ -32,7 +32,8 @@ import { ereignis, gegnerAusBegegnung, heldenKaempfer, kaempferAusEintrag, kampf
 import { stopRecording } from '../lib/aufnahme';
 import { store } from '../lib/store';
 import { ProbeWaehlen, SzeneBearbeiten, useSzenen } from './Abenteuer';
-import { ConfirmButton, fmt, LibraryPicker, LiveInput, Section, useT } from './ui';
+import { GegnerAuswahl } from './GegnerAuswahl';
+import { ConfirmButton, fmt, LiveInput, Section, useT } from './ui';
 import { AufnahmeKnopf } from './Aufnahme';
 import { dsaWerteEinsetzen, KameraWurfAuswahl, passendeWuerfel } from './KameraWurfAuswahl';
 import { d20Wert, gueltigerWert, type WurfWert } from '../lib/wuerfel/werte';
@@ -648,6 +649,8 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuer.id);
   const passend = useMemo(() => [...begegnungen].sort((a, b) => Number(b.data.szeneId === szeneId) - Number(a.data.szeneId === szeneId)), [begegnungen, szeneId]);
   const [wahl, setWahl] = useState('');
+  const [problem, setProblem] = useState('');
+  const { locale } = useApp();
   const [frei, setFrei, clearFrei] = useDraftFields(`${sitzung.id}/neuer-kaempfer`, { name: '', lp: '', rs: '' });
   const freiSubmit = useDraftSubmit();
 
@@ -661,7 +664,10 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
     const beginnen = async () => {
       const db = store;
       const b = begegnungen.find((x) => x.id === wahl);
-      const kaempfer = [...(await heldenKaempfer(abenteuer.data, db)), ...(b ? await gegnerAusBegegnung(b.data, db) : [])];
+      let gegner: Kaempfer[];
+      try { gegner = b ? await gegnerAusBegegnung(b.data, db) : []; }
+      catch (error) { setProblem(error instanceof Error ? error.message : String(error)); return; }
+      const kaempfer = [...(await heldenKaempfer(abenteuer.data, db)), ...gegner];
       await kampfStarten(sitzung.id, kaempfer, b?.id ?? null, b?.data.name ?? l['kampf-start'], db);
     };
     return (
@@ -672,11 +678,12 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
         </div>
         <label className="field">
           {l.begegnung}
-          <select value={wahl} onChange={(e) => setWahl(e.target.value)}>
+          <select value={wahl} onChange={(e) => { setWahl(e.target.value); setProblem(''); }}>
             <option value="">{l.nurHelden}</option>
             {passend.map((b) => <option key={b.id} value={b.id}>{b.data.name}</option>)}
           </select>
         </label>
+        {problem && <p role="alert" className="error">{locale === 'de' ? 'Unter Begegnungen die Gegnerwerte prüfen' : 'Check enemy stats in Encounters'} · {problem}</p>}
         <button type="button" className="primary" onClick={() => void beginnen()}>{l.kampfBeginnen}</button>
       </aside>
     );
@@ -715,7 +722,10 @@ function KampfTracker({ abenteuer, sitzung, szeneId, l: lAlle }: { abenteuer: Do
       </ol>
       <details className="table-disclosure combat-tools">
         <summary>{l.kaempferVerwalten}</summary>
-        <LibraryPicker system={system} kinds={['kreatur', 'nsc']} label={l.kaempferHinzu} onPick={(e) => setKampf((x) => ({ ...x, kaempfer: [...x.kaempfer, kaempferAusEintrag(e, e.name)] }))} />
+        <GegnerAuswahl system={system} label={l.kaempferHinzu} onPick={(e, werte) => {
+          const neu = kaempferAusEintrag(werte ? { ...e, data: werte } : e, e.name);
+          void setKampf(x => ({ ...x, kaempfer: [...x.kaempfer, neu] }));
+        }} />
         <form className="row" style={{ gap: 6 }} aria-label={l.freierGegner} onSubmit={(e) => {
           e.preventDefault();
           const name = frei.name.trim();

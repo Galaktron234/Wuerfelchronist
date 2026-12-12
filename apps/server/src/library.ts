@@ -57,6 +57,7 @@ export interface SearchHit {
   kind: string;
   origin: string;
   variantOf: string | null;
+  status: string | null;
 }
 
 /** Suche mit Präfix je Wort; Namenstreffer zuerst. */
@@ -87,7 +88,8 @@ export function searchLibrary(db: DB, query: SearchQuery): { hits: SearchHit[]; 
   const total = (db.prepare(`SELECT COUNT(*) n FROM ${from} WHERE ${w}`).get(params) as { n: number }).n;
   const hits = db
     .prepare(
-      `SELECT l.id, l.name, l.kind, l.origin, l.variant_of variantOf FROM ${from} WHERE ${w} ORDER BY ${order} LIMIT @limit OFFSET @offset`,
+      `SELECT l.id, l.name, l.kind, l.origin, l.variant_of variantOf,
+         CASE WHEN l.ruleset_version = 'regelwiki-bestiarium' THEN json_extract(l.entry, '$.tags[1]') END AS status FROM ${from} WHERE ${w} ORDER BY ${order} LIMIT @limit OFFSET @offset`,
     )
     .all(params) as SearchHit[];
   return { hits, total };

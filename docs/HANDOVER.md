@@ -1,6 +1,31 @@
 # Übergabe: Würfelchronist (Stand 12.12.2026)
 
-Diese Übergabe beschreibt den Arbeitsstand **1.4.7 (Release-Kandidat)**.
+Diese Übergabe beschreibt den Arbeitsstand **1.4.8 (Release-Kandidat)**.
+
+## Arbeitsstand 1.4.8 – DSA5-Bestiarium
+
+Basis ist `main` bei `1daa923` einschließlich der Veröffentlichung über die Release-ID.
+Das Schema der SQLite-Datenbank bleibt unverändert. Nach dem Programmupdate ist einmal
+`./wuerfelchronist rules update` mit Internetzugang nötig. `--verbose` ergänzt Einzelmeldungen.
+
+Die Wiki-Quellen bleiben im Bibliothekseintrag erhalten. Die Erkennung toleriert
+Fußnoten und Doppelpunkte. UK-Verweise und ganzzahlige Zu- oder Abschläge werden
+als Vorlage gespeichert. Die Berechnung verwendet ausschließlich den gewählten Werteblock.
+Angriffe bei AT/FK (UK) und Sonderfertigkeiten bei „wie UK“ werden übernommen.
+Sonderregeln im Fließtext werden nicht automatisch ausgewertet. Mehrdeutige Blöcke mit
+wiederholten Kernwerten ohne eindeutige Stufentrennung werden ausgelassen.
+
+Geänderte Werte stehen in `Begegnung.gegner[].werte`. Der gemeinsame Bibliothekseintrag
+bleibt schreibgeschützt. Für den Kampf müssen LeP und INI vorliegen. Die gedruckten
+Karten und der Vergleich unterscheiden mehrere Varianten derselben Vorlage.
+Die Offline-Option aktualisiert weiterhin nur die Paketdaten. Vor dem Taggen die
+Workflows für UI, Modelle und ARM64-Build einschließlich Oracle-Linux-Prüfungen ausführen.
+
+Lokal unter Linux x86_64 mit Node.js 22 bestanden der Build, die Typprüfung,
+466 Projekttests und der CLI-Regressionstest. Ein zusätzlicher lokaler Playwright-Test
+prüfte Varianten, fehlende Werte, Neuladen, Druck und Kampf in Chromium, Firefox
+und WebKit mit Tablet-Profil. Der Importtest nutzte gespeicherte Wiki-Seiten
+und einen synthetischen Teilblock. Ein kompletter Live-Abruf steht noch aus.
 
 ## Arbeitsstand 1.4.7 – Linux ARM64 und Optolith-Import
 
@@ -8,7 +33,7 @@ Der native Build läuft auf `ubuntu-24.04-arm`. Er prüft das Paket auf Oracle L
 und 10. Das Release enthält ausschließlich `wuerfelchronist-1.4.7-linux-arm64.tar.gz`
 und die passende `.sha256`-Datei. Die Dateinamen für bestehende ARM64-Installationen
 bleiben gleich. Der Verwaltungsbefehl `./wuerfelchronist update` bleibt unverändert.
-Die CLI-Tests simulieren ARM64. Der echte ARM64-Lauf in GitHub Actions steht noch aus.
+Der ARM64-Build für 1.4.7 hat GitHub Actions bestanden.
 
 Der Server liest den mitgelieferten Optolith-Snapshot pro Prozess nur einmal ein.
 Beim Erstellen der Bibliothek wird die übersetzte Kampftechnik in einer Kopie ergänzt.
@@ -37,7 +62,7 @@ Regeldaten. Die Eingabe eigener Werteblöcke unterscheidet NSC und Kreatur.
 Der CLI-Befehl `rules update` lädt zusätzlich das DSA5-Bestiarium. Die Unterseiten werden über
 die Contao-Menüklasse `ulSubMenu` entdeckt und aus `#main` gelesen. Online wird der Wiki-Stand
 neu abgefragt. Die beiden lokalen Pakete bleiben auf den im Release ausgelieferten Versionen.
-Nur Werteblöcke mit MU, positiven LeP und Initiative werden übernommen. Eindeutige parallele
+Bis 1.4.7 wurden nur Werteblöcke mit MU, positiven LeP und Initiative übernommen. Eindeutige parallele
 Erfahrungsstufen werden getrennt, beschreibende Änderungen mit „statt“ bleiben als Quellenangabe.
 Fehlende Angaben sind anhand der Quelle zu prüfen. Ein geänderter URL-Pfad kann zu einem neuen
 Eintrag führen. Quellen ohne aktuellen Treffer bleiben für bestehende Verweise erhalten.
@@ -597,7 +622,7 @@ pnpm exec playwright test -c e2e/playwright.config.ts
   lokale Wurfwarteschlange gehören zu keinem dieser Backups. Gespeicherte Wurftexte und Transkripte
   gehören zu den Dokumenten. Aufbewahrung: 14 Sicherungstage.
 - Release: Paketversionen, Docker-Image/Label und aktuelle Dokumentationsbeispiele gemeinsam
-  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.7` und pusht den Tag. Nach erfolgreicher CI müssen
+  pflegen. Nach abgeschlossener Prüfung pusht der Nutzer `main`, taggt `v1.4.8` und pusht den Tag. Nach erfolgreicher CI müssen
   ARM64-Archiv und zugehörige `.sha256`-Datei vorliegen. Workflow-Validierung, UI-Workflow und echter
   Würfelmodelltest sind Pflichtgates. Erst nach veröffentlichtem vollständigem Release auf dem VPS updaten.
 

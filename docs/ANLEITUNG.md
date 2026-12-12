@@ -1,6 +1,6 @@
 # Würfelchronist: Anleitung für Spielleiter
 
-Version **1.4.7** · Stand: **12.12.2026**.
+Version **1.4.8** · Stand: **12.12.2026**.
 
 Beim Anlegen einer Szene, eines NSCs, einer Quest oder einer Begegnung zeigt die App den
 neuen Editor erst nach dem Speichern und Seitenwechsel. So bleiben Eingaben dem richtigen
@@ -116,6 +116,20 @@ Kreaturenwerte. Mit dem [Regelupdate](INSTALLATION.md#regelwerke-aktualisieren) 
 Serververwaltung NSCs und Kreaturen aus der Regel-Wiki. Suche danach etwa „Gardist“ oder
 „Waldwolf“. Vergleiche bei Warnungen die erkannten Werte unter **Notizen und Quellenwerte**
 mit der Vorlage. Wähle in **Begegnungen** einen Eintrag über **Gegner aus der Bibliothek** aus.
+
+Bei einer **Kreaturenvorlage** wie dem Peingeplagten suchst du zunächst einen
+**Ursprungskörper**. Du kannst einen eigenen NSC oder eine andere Kreatur mit konkreten
+Werten auswählen. Die Vorschau übernimmt ausdrücklich mit UK gekennzeichnete Grundwerte
+und rechnet einfache Zuschläge oder Abzüge ein. Prüfe besondere Fähigkeiten, Ausrüstung
+und Bedingungen unter **Quellenwerte**. Bleibt ein Wert offen, kannst du ihn ergänzen.
+**Gegner hinzufügen** übernimmt das Ergebnis nur für diese Begegnung. Mit **Werte**
+änderst du es später. Für zwei verschiedene Ursprungskörper füge die Vorlage zweimal hinzu.
+
+Bei einem **unvollständigen Werteblock** bleiben nicht erkannte Felder leer.
+Zum Kämpfen brauchst du positive LeP und eine Initiative wie `12` oder `12+1W6`.
+Andere fehlende Grundwerte werden angezeigt und können offen bleiben.
+Am Spieltisch steht dieselbe Auswahl unter **Kämpfer hinzufügen** zur Verfügung.
+Die Bibliothek kannst du nach „Kreaturenvorlage“ oder „Unvollständig“ durchsuchen.
 
 Unter **Werteblock einfügen** wählst du **NSC** oder **Kreatur**, fügst den
 Text ein, klickst auf **Werte erkennen** und gibst die Quelle an. Nach dem Speichern

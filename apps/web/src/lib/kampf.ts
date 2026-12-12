@@ -4,7 +4,7 @@ import { store, type LocalStore } from './store';
 
 /** Kämpfer aus Bibliothekseinträgen und Helden bauen; laufende Sitzung finden und fortschreiben. */
 
-export function kaempferAusEintrag(e: LibraryEntry, name: string): Kaempfer {
+export function kaempferAusEintrag(e: Pick<LibraryEntry, 'id' | 'system' | 'data'>, name: string): Kaempfer {
   if (e.system === 'dnd2024') {
     const m = e.data as unknown as dnd2024.DndMonster;
     const hp = m.hp ?? 1;
@@ -12,10 +12,12 @@ export function kaempferAusEintrag(e: LibraryEntry, name: string): Kaempfer {
     return { id: crypto.randomUUID(), name, seite: 'gegner', ref: e.id, ini: null, iniBasis: m.initiative ?? dnd2024.abilityModifier(dex), lp: hp, lpMax: hp, ap: null, apMax: null, rs: m.ac ?? 0, zustaende: [], besiegt: false };
   }
   const k = e.data as unknown as dsa5.Dsa5Kreatur;
-  const lep = k.lep ?? 1;
-  const iniBasis = Number.parseInt(String(k.ini ?? '').trim(), 10);
+  const fehlt = dsa5.fehlendeKampfwerte(k);
+  if (fehlt.length || k.lep == null) throw new Error(name + ' · ' + fehlt.join(', '));
+  const lep = k.lep;
+  const iniBasis = Number.parseInt(k.ini!, 10);
   const ap = k.asp ?? k.kap ?? null;
-  return { id: crypto.randomUUID(), name, seite: 'gegner', ref: e.id, ini: null, iniBasis: Number.isNaN(iniBasis) ? 0 : iniBasis, lp: lep, lpMax: lep, ap, apMax: ap, rs: k.rs ?? 0, zustaende: [], besiegt: false };
+  return { id: crypto.randomUUID(), name, seite: 'gegner', ref: e.id, ini: null, iniBasis, lp: lep, lpMax: lep, ap, apMax: ap, rs: k.rs ?? 0, zustaende: [], besiegt: false };
 }
 
 export function kaempferAusHeld(id: string, h: dsa5.Dsa5Held): Kaempfer {
@@ -28,9 +30,9 @@ export function kaempferAusHeld(id: string, h: dsa5.Dsa5Held): Kaempfer {
 export async function gegnerAusBegegnung(b: Begegnung, db: LocalStore = store): Promise<Kaempfer[]> {
   const out: Kaempfer[] = [];
   for (const g of b.gegner) {
-    const e = (await db.library.get(g.libraryId))?.entry;
-    if (!e) continue;
-    for (let i = 1; i <= g.anzahl; i++) out.push(kaempferAusEintrag(e, g.anzahl > 1 ? `${g.name} ${i}` : g.name));
+    const entry = g.werte ? { id: g.libraryId, system: 'dsa5' as const, data: g.werte } : (await db.library.get(g.libraryId))?.entry;
+    if (!entry) throw new Error(g.name);
+    for (let i = 1; i <= g.anzahl; i++) out.push(kaempferAusEintrag(entry, g.anzahl > 1 ? `${g.name} ${i}` : g.name));
   }
   return out;
 }

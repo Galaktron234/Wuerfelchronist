@@ -157,29 +157,39 @@ function SzeneDruck({ szene: d, nr, szenen, nscs, geheim, l }: { szene: Szene; n
 
 function GegnerKarten({ abenteuer, l }: { abenteuer: Doc<Abenteuer>; l: Lx }) {
   const begegnungen = useDocs<Begegnung>('begegnung', abenteuer.id);
-  const ids = [...new Set(begegnungen.flatMap((b) => b.data.gegner.map((g) => g.libraryId)))];
+  const gegner = begegnungen.flatMap(b => b.data.gegner);
+  const ids = [...new Set(gegner.map(g => g.libraryId))];
   const eintraege = useLive(
-    async () => (await store.library.bulkGet(ids)).filter(Boolean).map((x) => x!.entry),
+    async () => new Map((await store.library.bulkGet(ids)).filter(Boolean).map(x => [x!.id, x!.entry])),
     [ids.join(',')],
-    [] as LibraryEntry[],
+    new Map<string, LibraryEntry>(),
   );
+  // Nur unveränderte Gegner teilen sich eine Karte. Vorlagen können mehrere Körper haben.
+  const karten = new Map<string, Begegnung['gegner'][number]>();
+  gegner.forEach((g, index) => {
+    const key = g.werte ? 'variante:' + index : g.libraryId;
+    if ((karten.get(key)?.anzahl ?? 0) < g.anzahl) karten.set(key, g);
+  });
   return (
     <section className="druck-block druck-neue-seite">
       <h2>{l.gegner}</h2>
-      {eintraege.length === 0 && <p>{l.keineGegner}</p>}
+      {karten.size === 0 && <p>{l.keineGegner}</p>}
       <div className="gegner-karten">
-        {eintraege.map((e) => {
-          const anzahl = begegnungen.flatMap((b) => b.data.gegner).filter((g) => g.libraryId === e.id).reduce((s, g) => Math.max(s, g.anzahl), 0);
+        {[...karten].map(([key, g]) => {
+          const e = eintraege.get(g.libraryId);
+          const { anzahl } = g;
+          if (!e && !g.werte) return null;
           return (
-            <article key={e.id} className="gegner-karte">
-              <h3>{e.name}{anzahl > 1 ? <span className="druck-zusatz"> · {l.anzahl.replace('{n}', String(anzahl))}</span> : null}</h3>
-              {e.system === 'dsa5' ? <Dsa5Karte k={e.data as unknown as dsa5.Dsa5Kreatur} l={l} /> : <DndMonsterView m={e.data as unknown as dnd2024.DndMonster} />}
+            <article key={key} className="gegner-karte">
+              <h3>{g.name}{anzahl > 1 ? <span className="druck-zusatz"> · {l.anzahl.replace('{n}', String(anzahl))}</span> : null}</h3>
+              {e?.system === 'dnd2024' ? <DndMonsterView m={e.data as unknown as dnd2024.DndMonster} /> :
+                <Dsa5Karte k={g.werte ?? e!.data as dsa5.Dsa5Kreatur} l={l} />}
               {anzahl > 0 && (
                 <div className="lp-kaestchen" aria-hidden="true">
                   {Array.from({ length: Math.min(anzahl, 8) }, (_, i) => <span key={i}>{i + 1}: ________</span>)}
                 </div>
               )}
-              {e.source?.title && <p className="druck-quelle">{e.source.title}{e.source.page ? `, S. ${e.source.page}` : ''}</p>}
+              {e?.source?.title && <p className="druck-quelle">{e.source.title}{e.source.page ? `, S. ${e.source.page}` : ''}</p>}
             </article>
           );
         })}

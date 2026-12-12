@@ -13,7 +13,7 @@ Würfelchronist – Verwaltung
   start | stop | restart | status | logs [--follow] | version
   backup [--list]              Datenbanksicherung erstellen/auflisten
   restore DATEI               Datenbank bei gestopptem Dienst wiederherstellen
-  rules update [--offline]    Regelwerke und online das DSA5-Bestiarium aktualisieren
+  rules update [--offline] [--verbose]    Regelwerke und online das DSA5-Bestiarium aktualisieren
   update [VERSION | ARCHIV]   Offizielles Release oder geprüftes lokales Archiv installieren
   konto NAME "Anzeigename" [--admin] | passwort NAME | konten | modelle [sprache | wuerfel | MODELL]
 Konfiguration: ~/wuerfelchronist/configuration/environment

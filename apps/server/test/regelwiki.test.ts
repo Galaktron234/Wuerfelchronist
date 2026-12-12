@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { dsa5, normalizeLibraryEntry } from '@wuerfelchronist/shared';
 import { updateRules } from '../scripts/update-rules';
 import { openDatabase } from '../src/db/database';
 import { getEntry, searchLibrary, upsertEntry } from '../src/library';
@@ -48,6 +49,66 @@ describe('Regel-Wiki', () => {
     expect(entries.map(e => e.data.lep)).toEqual([16, 18, 23]);
     expect(entries[2]).toMatchObject({ name: 'Bote (meisterlich)', data: { ini: '13+1W6', angriffe: [{ fk: 11, rw: '10/20/30' }] } });
     expect(new Set(entries.map(e => e.id)).size).toBe(3);
+  });
+
+  it.each(['LeP* 16', 'LeP**:16', 'LeP: 16', 'LeP16', 'LeP¹ 16'])('liest %s und bewahrt Fußnoten im Original', label => {
+    const lines = ['Feuerwesen', 'MU 20 KL 6', label + ' INI:10+1W6', 'Biss: AT* 8 TP 1W6+2(+Feuer)** RW kurz', '*) Besondere Regel'];
+    const [row] = wikiEntries(base + 'f.html', 'Feuerwesen', 'Untote', lines);
+    expect(row?.data).toMatchObject({ lep: 16, ini: '10+1W6', angriffe: [{ at: 8, tp: '1W6+2' }], notizen: lines.join('\n') });
+  });
+
+  it('übernimmt nur ausgewiesene UK-Werte, erhält feste Werte und verändert keinen der beiden Einträge', () => {
+    const [row] = wikiEntries(base + 'v.html', 'Vorlage', 'Untote', [
+      'Vorlage', 'MU (UK) KL 7 CH (UK -1) GE (UK − 1) KK (UK+2)', 'LeP (UK) AsP (UK) KaP - INI (UK+2)',
+      'AW (UK) SK (UK+2) ZK (UK+1) GS (UK)', 'Angriff: AT (UK) TP nach Waffe', 'Sonderfertigkeiten: wie UK',
+    ]);
+    const template = normalizeLibraryEntry(row).data as dsa5.Dsa5Kreatur;
+    const body = dsa5.parseDsa5Werteblock('Wache\nMU 13 KL 14 CH 9 GE 12 KK 11\nLeP 22 KaP 20 INI 10+1W6 AW 5 SK -1 ZK 0 GS 7\nBiss: AT 12 TP 1W6\nSonderfertigkeiten: Finte').value;
+    const before = structuredClone([template, body]);
+    const result = dsa5.mitUrsprung(template, body);
+    expect(result).toMatchObject({ eigenschaften: { MU: 13, KL: 7, CH: 8, GE: 11, KK: 13 }, lep: 22, ini: '12+1W6', aw: 5, sk: 1, zk: 1, gs: 7, angriffe: [{ at: 12 }], sonderfertigkeiten: ['Finte'] });
+    expect(result.kap).toBeNull();
+    expect(result.asp).toBeUndefined();
+    expect(dsa5.fehlendeKampfwerte(result)).toEqual([]);
+    expect(dsa5.fehlendeKampfwerte(dsa5.mitUrsprung(template, dsa5.leereKreatur()))).toEqual(['LeP', 'INI']);
+    expect(() => dsa5.mitUrsprung(template, template)).toThrow('Ursprungskörper');
+    result.angriffe[0]!.at = 1;
+    expect([template, body]).toEqual(before);
+  });
+
+  it('trennt Teilwerte, Vorlagen, Übersichten, Beschreibungen, unlesbare Seiten und 404/410', async () => {
+    const pages = new Map([
+      [base + 'bestiarium.html', menu],
+      [base + 'k.html', person],
+      [base + 't.html', ['a', 'b', 'c', 'd', 'e'].map(x => link(x + '.html', x)).join('')],
+      [base + 'a.html', '<div id="main"><p>MU 13 KK 9</p><p>LeP 10</p></div>'],
+      [base + 'b.html', '<div id="main"><p>MU (UK) LeP (UK)</p></div>'],
+      [base + 'c.html', '<div id="main"><p>Der Schwarm lebt im Wald.</p></div>'],
+      [base + 'd.html', '<div id="main"><p>MU 12 LeP 10</p><p>MU 9 LeP 13</p></div>'],
+    ]);
+    const load = async (url: string) => pages.get(url) ?? null;
+    const log: string[] = [];
+    const quiet = await bestiary(load, msg => log.push(msg));
+    expect(quiet).toHaveLength(3);
+    expect(log.join(' ')).not.toContain('https://');
+    expect(log.join(' ')).toContain('Übersichten: 2 · Beschreibungsseiten: 1 · Nicht erreichbar (404/410): 1 · Nicht sicher lesbar: 1');
+    await bestiary(load, msg => log.push(msg), true);
+    expect(log.join(' ')).toContain('a – Fehlt: INI');
+    expect(log.join(' ')).toContain('Vorlage (Ursprungskörper)');
+    expect(log.join(' ')).toContain('Nicht erreichbar (404/410) – ' + base + 'e.html');
+    const db = openDatabase(':memory:');
+    try {
+      applyRulesets(db, [quiet]);
+      expect(searchLibrary(db, { system: 'dsa5', q: 'Kreaturenvorlage' }).hits[0]?.status).toBe('Kreaturenvorlage');
+      expect(searchLibrary(db, { system: 'dsa5', q: 'Unvollständig' }).total).toBe(1);
+      expect(applyRulesets(db, [quiet])[0]?.unchanged).toBe(3);
+    } finally { db.close(); }
+  });
+
+  it('verwendet bei ungelösten Alternativen keinen willkürlichen Kampfwert', () => {
+    const [row] = wikiEntries(base + 'f.html', 'Formwandler', 'Tiere', ['MU 14 KL 10', 'LeP 8/12 INI 7/9+1W6']);
+    expect(row?.data).toMatchObject({ lep: null, ini: null });
+    expect(row?.tags).toContain('Unvollständig');
   });
 
   it('weist leere und strukturell defekte Importe zurück', async () => {

@@ -7,7 +7,7 @@ import { applyRulesets, readOptolithEntries, readSrd } from '../src/rules-import
 import { bestiary, downloadPage } from '../src/regelwiki';
 
 /** Eigene SQLite-Datei für Fortsetzung und Prozesssperre, auch ohne systemd im Container. */
-export async function updateRules(dataDir: string, offline: boolean, fetchPage = downloadPage) {
+export async function updateRules(dataDir: string, offline: boolean, fetchPage = downloadPage, verbose = false) {
   mkdirSync(dataDir, { recursive: true });
   const cache = new Database(join(dataDir, 'regelwiki-cache.db'), { timeout: 0 });
   try {
@@ -33,7 +33,7 @@ export async function updateRules(dataDir: string, offline: boolean, fetchPage =
         const html = await fetchPage(url);
         if (html) save.run(url, html, Date.now());
         return html;
-      });
+      }, console.log, verbose);
       batches.push(wiki);
     }
     const db = openDatabase(join(dataDir, 'wuerfelchronist.db'));
