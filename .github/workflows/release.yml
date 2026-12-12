@@ -65,7 +65,20 @@ jobs:
           (cd dist && sha256sum -c "$archive.sha256")
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
-          release_api="repos/$GH_REPO/releases/tags/$GITHUB_REF_NAME"
+          # Die Abfrage per Tag liefert nur veröffentlichte Releases. Die Liste enthält auch Entwürfe.
+          releases="repos/$GH_REPO/releases"
+          release_id=$(gh api --paginate "$releases?per_page=100" | jq -ser --arg tag "$GITHUB_REF_NAME" '
+            [.[][] | select(.tag_name == $tag)] |
+            if length > 1 then error("Mehrere Releases für denselben Tag")
+            elif length == 1 then .[0].id
+            else "new" end')
+          if [[ $release_id == new ]]; then
+            gh api "repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME" --silent
+            release_id=$(gh api --method POST "$releases" -f tag_name="$GITHUB_REF_NAME" \
+              -f name="Würfelchronist $GITHUB_REF_NAME" -F draft=true -F generate_release_notes=true --jq '.id')
+          fi
+          [[ $release_id =~ ^[0-9]+$ ]]
+          release_api="$releases/$release_id"
           verify_assets() {
             gh api "$release_api" > "$work/release.json"
             python3 - "$work/release.json" "$GITHUB_REF_NAME" "$1" "${files[@]}" <<'PY'
@@ -89,18 +102,13 @@ jobs:
                       raise SystemExit(f'Upload-Prüfung fehlgeschlagen: {path.name}. Release bleibt Entwurf.')
           PY
           }
-          if gh api "$release_api" > "$work/release.json"; then
-            draft=$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["draft"]).lower())' "$work/release.json")
-            if [[ $draft == false ]]; then
-              # Published binaries are immutable, including on a later workflow rerun.
-              verify_assets published
-              printf 'Release %s ist bereits vollständig veröffentlicht.\n' "$GITHUB_REF_NAME"
-              exit 0
-            fi
-          else
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-              --title "Würfelchronist $GITHUB_REF_NAME" --generate-notes
+          gh api "$release_api" > "$work/release.json"
+          jq -e --arg tag "$GITHUB_REF_NAME" '.tag_name == $tag and (.draft | type == "boolean")' "$work/release.json" >/dev/null
+          if jq -e '.draft == false' "$work/release.json" >/dev/null; then
+            verify_assets published
+            printf 'Release %s ist bereits vollständig veröffentlicht.\n' "$GITHUB_REF_NAME"
+            exit 0
           fi
           gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           verify_assets draft
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          gh api --method PATCH "$release_api" -F draft=false -f make_latest=true --silent
